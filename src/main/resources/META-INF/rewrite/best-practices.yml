@@ -36,6 +36,7 @@ recipeList:
   - org.openrewrite.gradle.migrate.tasks.RemoveNonReproducibleArchiveSettings
   - org.openrewrite.gradle.migrate.logging.UseLoggingGetLogger
   - org.openrewrite.gradle.migrate.plugins.UsePluginsBlock
+  - org.openrewrite.gradle.migrate.plugins.RemoveDuplicatePlugins
   - org.openrewrite.gradle.migrate.plugins.UseWithPluginInsteadOfHasPlugin
   - org.openrewrite.gradle.migrate.tasks.ChangeTaskToTasksRegister
   # Absorbed from `org.openrewrite.gradle.GradleBestPractices`, which this bundle replaces. These keep their
