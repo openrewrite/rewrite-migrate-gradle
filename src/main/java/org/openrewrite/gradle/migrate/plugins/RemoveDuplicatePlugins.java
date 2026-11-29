@@ -47,10 +47,10 @@ public class RemoveDuplicatePlugins extends Recipe {
     String displayName = "Remove duplicate plugin declarations";
 
     @Getter
-    String description = "Remove a plugin declared more than once, identically, in the `plugins` block of a build script, " +
-            "keeping the first declaration. Gradle fails such a build with \"Plugin with id '...' was already requested\". " +
-            "Declarations that differ, in version or in `apply false`, are left alone, since removing one of them changes " +
-            "which plugin version is applied and that is a decision for the build's author.";
+    String description = "Remove a plugin declared more than once in the `plugins` block of a build script, with the same " +
+            "version and `apply` flag, keeping the first declaration. Gradle fails such a build with \"Plugin with id '...' " +
+            "was already requested\". Declarations that differ in version or in `apply false` are left alone, since which " +
+            "one to keep is a decision for the build's author, and so are version catalog aliases.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
