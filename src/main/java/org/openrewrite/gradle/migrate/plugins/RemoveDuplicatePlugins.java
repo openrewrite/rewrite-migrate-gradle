@@ -18,26 +18,30 @@ package org.openrewrite.gradle.migrate.plugins;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.gradle.IsBuildGradle;
+import org.openrewrite.gradle.trait.GradlePlugin;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Statement;
+import org.openrewrite.kotlin.tree.K;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
 public class RemoveDuplicatePlugins extends Recipe {
 
-    private static final Pattern ID_DECLARATION = Pattern.compile("^id\"([^\"]+)\"(.*)$");
+    private static final GradlePlugin.Matcher PLUGIN = new GradlePlugin.Matcher();
+    private static final MethodMatcher VERSION = new MethodMatcher("* version(..)", false);
 
     @Getter
     String displayName = "Remove duplicate plugin declarations";
@@ -58,8 +62,10 @@ public class RemoveDuplicatePlugins extends Recipe {
                     return b;
                 }
                 Set<String> seen = new HashSet<>();
-                return b.withStatements(ListUtils.map(b.getStatements(), statement ->
-                        seen.add(declarationKey(statement)) ? statement : null));
+                return b.withStatements(ListUtils.map(b.getStatements(), statement -> {
+                    String key = declarationKey(statement);
+                    return key == null || seen.add(key) ? statement : null;
+                }));
             }
 
             private boolean isPluginsBlock() {
@@ -73,15 +79,30 @@ public class RemoveDuplicatePlugins extends Recipe {
                        call.getArguments().contains(parent);
             }
 
-            /// Two declarations are the same when they print the same once quoting, parentheses, backticks and
-            /// whitespace are ignored, so `id 'java'` and `id("java")` match. Anything that differs, such as a
-            /// version, stays distinct.
-            private String declarationKey(Statement statement) {
-                String printed = statement.printTrimmed(getCursor().getParentTreeCursor())
-                        .replace('\'', '"')
-                        .replaceAll("[\\s()`]", "");
-                Matcher id = ID_DECLARATION.matcher(printed);
-                return id.matches() ? id.group(1) + id.group(2) : printed;
+            /// The trait reports a non-literal version as `null`, the same as no version at all, so a declaration
+            /// with one is given no key rather than risk matching a different version.
+            private @Nullable String declarationKey(Statement statement) {
+                J declaration = unwrap(statement);
+                if (declaration == null) {
+                    return null;
+                }
+                GradlePlugin plugin = PLUGIN.get(new Cursor(getCursor(), declaration)).orElse(null);
+                if (plugin == null || plugin.getPluginId() == null ||
+                    plugin.getVersion() == null && declaration instanceof J.MethodInvocation &&
+                    VERSION.matches((J.MethodInvocation) declaration, true)) {
+                    return null;
+                }
+                return plugin.getPluginId() + ":" + plugin.getVersion() + ":" + plugin.isApplied();
+            }
+
+            private @Nullable J unwrap(Statement statement) {
+                if (statement instanceof J.Return) {
+                    return ((J.Return) statement).getExpression();
+                }
+                if (statement instanceof K.ExpressionStatement) {
+                    return ((K.ExpressionStatement) statement).getExpression();
+                }
+                return statement;
             }
         });
     }

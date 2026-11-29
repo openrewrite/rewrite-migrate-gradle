@@ -182,6 +182,39 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
     }
 
     @Test
+    void doNotChangeInterpolatedVersions() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'org.springframework.boot' version "${bootVersion}"
+                  id 'org.springframework.boot' version "${otherBootVersion}"
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void kotlinShorthandAndFullIdAreTheSameDeclaration() {
+        rewriteRun(
+          buildGradleKts(
+            """
+              plugins {
+                  kotlin("jvm") version "2.1.0"
+                  id("org.jetbrains.kotlin.jvm") version "2.1.0"
+              }
+              """,
+            """
+              plugins {
+                  kotlin("jvm") version "2.1.0"
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void doNotChangeWhenApplyFlagDiffers() {
         rewriteRun(
           buildGradle(
