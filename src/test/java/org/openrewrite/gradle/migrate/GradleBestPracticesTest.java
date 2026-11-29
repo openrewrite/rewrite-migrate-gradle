@@ -38,7 +38,6 @@ class GradleBestPracticesTest implements RewriteTest {
     @Test
     void groovyBuild() {
         rewriteRun(
-          spec -> spec.expectedCyclesThatMakeChanges(2),
           settingsGradle(
             """
               include 'app'
@@ -101,7 +100,6 @@ class GradleBestPracticesTest implements RewriteTest {
     @Test
     void kotlinBuild() {
         rewriteRun(
-          spec -> spec.expectedCyclesThatMakeChanges(2),
           settingsGradleKts(
             """
               rootProject.name = "example"

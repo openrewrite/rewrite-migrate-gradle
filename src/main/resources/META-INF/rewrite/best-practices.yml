@@ -21,11 +21,13 @@ displayName: Apply Gradle best practices
 description: >-
   Apply the [Gradle best practices](https://docs.gradle.org/current/userguide/best_practices_general.html) that can be
   applied mechanically, including the practices whose fix was already a recipe in `rewrite-gradle` and used to be
-  carried by `org.openrewrite.gradle.GradleBestPractices`. Leads with `MigrateToGradle9`, since most of these are the
+  carried by `org.openrewrite.gradle.GradleBestPractices`. Runs `MigrateToGradle9` early, since most of these are the
   conventions the current Gradle expects and several of the recipes below only apply cleanly once the build is on it.
   Practices whose fix needs a judgement the build files do not contain are deliberately left out, each with its reason
   below.
 recipeList:
+  # Before `MigrateToGradle9`, whose `AddToolingParallelProperty` only acts where `org.gradle.parallel` is enabled
+  - org.openrewrite.gradle.EnableGradleParallelExecution
   - org.openrewrite.gradle.migrate.MigrateToGradle9
   - org.openrewrite.gradle.migrate.wrapper.AddGradleWrapperChecksum
   - org.openrewrite.gradle.migrate.properties.UseUtf8FileEncoding
@@ -42,7 +44,6 @@ recipeList:
   # Absorbed from `org.openrewrite.gradle.GradleBestPractices`, which this bundle replaces. These keep their
   # `org.openrewrite.gradle.*` ids: they are generic building blocks that stay in `rewrite-gradle`.
   - org.openrewrite.gradle.EnableGradleBuildCache
-  - org.openrewrite.gradle.EnableGradleParallelExecution
   - org.openrewrite.gradle.RemoveRedundantDependencyVersions
   - org.openrewrite.gradle.RemoveRedundantSecurityResolutionRules
   - org.openrewrite.gradle.SortDependencies
