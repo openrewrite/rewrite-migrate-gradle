@@ -215,6 +215,27 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
     }
 
     @Test
+    void applyFalseWithoutVersionDeclaredTwice() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java-library'
+                  id 'org.springframework.boot' apply false
+                  id 'org.springframework.boot' apply false
+              }
+              """,
+            """
+              plugins {
+                  id 'java-library'
+                  id 'org.springframework.boot' apply false
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void doNotChangeWhenApplyFlagDiffers() {
         rewriteRun(
           buildGradle(
