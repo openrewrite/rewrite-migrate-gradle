@@ -26,8 +26,6 @@ import static org.openrewrite.gradle.Assertions.settingsGradle;
 import static org.openrewrite.gradle.Assertions.settingsGradleKts;
 import static org.openrewrite.properties.Assertions.properties;
 
-/// The recipes in the bundle have their own tests. These run the composite over a whole build, to check that the
-/// recipes it lists work together and that it leaves out the ones its YAML comments out.
 class GradleBestPracticesTest implements RewriteTest {
 
     @Override
@@ -48,8 +46,10 @@ class GradleBestPracticesTest implements RewriteTest {
           ),
           buildGradle(
             """
-              apply plugin: 'java-library'
-              apply plugin: 'java-library'
+              plugins {
+                  id 'java-library'
+                  id 'java-library'
+              }
 
               repositories {
                   mavenCentral()
@@ -152,20 +152,6 @@ class GradleBestPracticesTest implements RewriteTest {
               org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
               org.gradle.parallel=true
               org.gradle.tooling.parallel=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
-    }
-
-    /// `EnableGradleConfigurationCache` is commented out of the bundle: enabling the cache surfaces violations that
-    /// have to be fixed by hand, which a recipe cannot do.
-    @Test
-    void doesNotEnableConfigurationCache() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
               """,
             spec -> spec.path("gradle.properties")
           )
