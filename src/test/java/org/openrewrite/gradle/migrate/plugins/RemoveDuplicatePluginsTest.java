@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.plugins;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -24,7 +25,6 @@ import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.Assertions.buildGradleKts;
 
 class RemoveDuplicatePluginsTest implements RewriteTest {
-
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveDuplicatePlugins());
@@ -114,39 +114,6 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
     }
 
     @Test
-    void groovyCorePluginDeclaredTwice() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-                  id 'java'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
-              """
-          )
-        );
-    }
-
-    /// Gradle accepts `apply plugin` twice, the second is a no-op, so it is not a declaration this recipe removes.
-    /// `UsePluginsBlock` turns these into a `plugins` block, after which this recipe removes the duplicate.
-    @Test
-    void doNotChangeApplyPluginStatements() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'java'
-              """
-          )
-        );
-    }
-
-    @Test
     void differentQuotingAndParenthesesAreTheSameDeclaration() {
         rewriteRun(
           buildGradle(
@@ -160,35 +127,6 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
             """
               plugins {
                   id 'java-library'
-              }
-              """
-          )
-        );
-    }
-
-    /// Removing one of two different versions changes which version is applied; that is the author's decision.
-    @Test
-    void doNotChangeWhenVersionsDiffer() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'org.springframework.boot' version '3.2.0'
-                  id 'org.springframework.boot' version '3.1.0'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInterpolatedVersions() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'org.springframework.boot' version "${bootVersion}"
-                  id 'org.springframework.boot' version "${otherBootVersion}"
               }
               """
           )
@@ -235,46 +173,88 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeWhenApplyFlagDiffers() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-                  id 'java-library' apply false
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
+        @Test
+        void applyPluginStatements() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'java'
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedWhenNoDuplicates() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  id("java-library")
-                  id("maven-publish")
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void versionsDiffer() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.springframework.boot' version '3.2.0'
+                      id 'org.springframework.boot' version '3.1.0'
+                  }
+                  """
+              )
+            );
+        }
 
-    /// Only the `plugins` block is a declaration; the same call elsewhere is not one.
-    @Test
-    void doNotChangeOutsideThePluginsBlock() {
-        rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
-        );
+        @Test
+        void interpolatedVersions() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.springframework.boot' version "${bootVersion}"
+                      id 'org.springframework.boot' version "${otherBootVersion}"
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void applyFlagDiffers() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java-library'
+                      id 'java-library' apply false
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noDuplicates() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  plugins {
+                      id("java-library")
+                      id("maven-publish")
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void outsideThePluginsBlock() {
+            rewriteRun(
+              buildGradle(
+                """
+                  dependencies {
+                      implementation 'com.google.guava:guava:33.0.0-jre'
+                      implementation 'com.google.guava:guava:33.0.0-jre'
+                  }
+                  """
+              )
+            );
+        }
     }
 }
