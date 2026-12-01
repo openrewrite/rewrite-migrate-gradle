@@ -29,3 +29,4 @@ recipeList:
   - org.openrewrite.gradle.migrate.search.FindConfigurationTimeExecute
   - org.openrewrite.gradle.migrate.search.FindInternalImpldepImports
   - org.openrewrite.gradle.migrate.search.FindRemovedPlugins
+  - org.openrewrite.gradle.migrate.search.FindZipToAndUnzipTo

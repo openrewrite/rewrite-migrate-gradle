@@ -511,6 +511,65 @@ class FindGradleUpgradeBlockersTest {
     }
 
     @Nested
+    class ZipTo implements RewriteTest {
+        private static final String ZIP = "/*~~(`zipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Zip` task)~~>*/";
+        private static final String UNZIP = "/*~~(`unzipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Copy` task using `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`)~~>*/";
+
+        @Override
+        public void defaults(RecipeSpec spec) {
+            spec.recipe(new FindZipToAndUnzipTo());
+        }
+
+        @Test
+        void importedFunctions() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  import org.gradle.kotlin.dsl.support.unzipTo
+                  import org.gradle.kotlin.dsl.support.zipTo
+
+                  tasks.register("repack") {
+                      doLast {
+                          unzipTo(file("out"), file("in.zip"))
+                          zipTo(file("out.zip"), file("out"))
+                      }
+                  }
+                  """,
+                """
+                  import org.gradle.kotlin.dsl.support.unzipTo
+                  import org.gradle.kotlin.dsl.support.zipTo
+
+                  tasks.register("repack") {
+                      doLast {
+                          %sunzipTo(file("out"), file("in.zip"))
+                          %szipTo(file("out.zip"), file("out"))
+                      }
+                  }
+                  """.formatted(UNZIP, ZIP)
+              )
+            );
+        }
+
+        @Test
+        void doNotMarkWithoutImportOrInGroovy() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  fun zipTo(a: String, b: String) = a + b
+
+                  println(zipTo("a", "b"))
+                  """
+              ),
+              buildGradle(
+                """
+                  zipTo(file('out.zip'), file('out'))
+                  """
+              )
+            );
+        }
+    }
+
+    @Nested
     class RemovedPlugins implements RewriteTest {
         @Override
         public void defaults(RecipeSpec spec) {
