@@ -551,6 +551,69 @@ class FindGradleUpgradeBlockersTest {
         }
 
         @Test
+        void wildcardImportInSettings() {
+            rewriteRun(
+              settingsGradleKts(
+                """
+                  import org.gradle.kotlin.dsl.support.*
+
+                  unzipTo(file("out"), file("in.zip"))
+                  """,
+                """
+                  import org.gradle.kotlin.dsl.support.*
+
+                  %sunzipTo(file("out"), file("in.zip"))
+                  """.formatted(UNZIP)
+              )
+            );
+        }
+
+        @Test
+        void aliasedImport() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  import org.gradle.kotlin.dsl.support.zipTo as zip
+
+                  zip(file("out.zip"), file("out"))
+                  """,
+                """
+                  import org.gradle.kotlin.dsl.support.zipTo as zip
+
+                  %szip(file("out.zip"), file("out"))
+                  """.formatted(ZIP)
+              )
+            );
+        }
+
+        @Test
+        void fullyQualifiedCall() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  org.gradle.kotlin.dsl.support.zipTo(file("out.zip"), file("out"))
+                  """,
+                """
+                  %sorg.gradle.kotlin.dsl.support.zipTo(file("out.zip"), file("out"))
+                  """.formatted(ZIP)
+              )
+            );
+        }
+
+        @Test
+        void doNotMarkOtherPackageImport() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  import com.example.zipTo
+
+                  zipTo(file("out.zip"), file("out"))
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotMarkWithoutImportOrInGroovy() {
             rewriteRun(
               buildGradleKts(
