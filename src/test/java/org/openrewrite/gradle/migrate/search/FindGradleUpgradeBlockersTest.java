@@ -513,7 +513,7 @@ class FindGradleUpgradeBlockersTest {
     @Nested
     class ZipTo implements RewriteTest {
         private static final String ZIP = "/*~~(`zipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Zip` task)~~>*/";
-        private static final String UNZIP = "/*~~(`unzipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Copy` task using `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`)~~>*/";
+        private static final String UNZIP = "/*~~(`unzipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Copy` task with `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`)~~>*/";
 
         @Override
         public void defaults(RecipeSpec spec) {

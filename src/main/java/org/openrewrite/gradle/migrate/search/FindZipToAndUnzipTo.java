@@ -72,7 +72,7 @@ public class FindZipToAndUnzipTo extends Recipe {
                 if ((m.getSelect() == null && imported) || qualified) {
                     String replacement = "zipTo".equals(name) ?
                             "a `Zip` task" :
-                            "a `Copy` task using `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`";
+                            "a `Copy` task with `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`";
                     return SearchResult.found(m, "`" + name + "` is deprecated in Gradle 9.9 and removed in Gradle 10: use " + replacement);
                 }
                 return m;
