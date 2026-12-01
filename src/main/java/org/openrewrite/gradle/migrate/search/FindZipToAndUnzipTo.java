@@ -17,7 +17,6 @@ package org.openrewrite.gradle.migrate.search;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
-import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -28,17 +27,13 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JavaSourceFile;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.TypeUtils;
 import org.openrewrite.marker.SearchResult;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
 public class FindZipToAndUnzipTo extends Recipe {
 
-    private static final String ZIP_KT = "org.gradle.kotlin.dsl.support.ZipKt";
-    private static final MethodMatcher ZIP_FUNCTIONS = new MethodMatcher(ZIP_KT + " *zipTo(..)");
+    private static final MethodMatcher ZIP_FUNCTIONS = new MethodMatcher("org.gradle.kotlin.dsl.support.ZipKt *zipTo(..)");
 
     String displayName = "Find Kotlin DSL `zipTo` and `unzipTo` calls";
 
@@ -51,37 +46,19 @@ public class FindZipToAndUnzipTo extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.and(Preconditions.or(new IsBuildGradle<>(), new IsSettingsGradle<>()), new UsesMethod<>(ZIP_KT + " *(..)")),
+                Preconditions.and(Preconditions.or(new IsBuildGradle<>(), new IsSettingsGradle<>()), new UsesMethod<>(ZIP_FUNCTIONS)),
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                        String function = deprecatedFunctionCalled(m.getMethodType());
-                        if (function == null) {
+                        if (!ZIP_FUNCTIONS.matches(m)) {
                             return m;
                         }
+                        String function = m.getSimpleName();
                         String replacement = "zipTo".equals(function) ?
                                 "a `Zip` task" :
                                 "a `Copy` task with `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`";
                         return SearchResult.found(m, "`" + function + "` is deprecated in Gradle 9.9 and removed in Gradle 10: use " + replacement);
-                    }
-
-                    private @Nullable String deprecatedFunctionCalled(JavaType.@Nullable Method type) {
-                        if (ZIP_FUNCTIONS.matches(type)) {
-                            return type.getName();
-                        }
-                        if (type == null || !TypeUtils.isOfClassType(type.getDeclaringType(), ZIP_KT)) {
-                            return null;
-                        }
-                        // A call through an aliased import has a method type named after the alias
-                        for (J.Import anImport : getCursor().firstEnclosingOrThrow(JavaSourceFile.class).getImports()) {
-                            J.Identifier alias = anImport.getAlias();
-                            if (alias != null && alias.getSimpleName().equals(type.getName()) &&
-                                    ZIP_FUNCTIONS.matches(type.withName(anImport.getQualid().getSimpleName()))) {
-                                return anImport.getQualid().getSimpleName();
-                            }
-                        }
-                        return null;
                     }
                 });
     }

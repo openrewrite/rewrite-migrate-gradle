@@ -81,24 +81,6 @@ class FindZipToAndUnzipToTest implements RewriteTest {
     }
 
     @Test
-    void aliasedImport() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              import org.gradle.kotlin.dsl.support.zipTo as zip
-
-              zip(file("out.zip"), file("out"))
-              """,
-            """
-              import org.gradle.kotlin.dsl.support.zipTo as zip
-
-              %szip(file("out.zip"), file("out"))
-              """.formatted(ZIP)
-          )
-        );
-    }
-
-    @Test
     void fullyQualifiedCall() {
         rewriteRun(
           buildGradleKts(
