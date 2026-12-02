@@ -66,13 +66,13 @@ class UpgradePluginsForJava25Test implements RewriteTest {
         );
     }
 
-    @ParameterizedTest
     @CsvSource({
       "net.ltgt.errorprone, 3.1.0, 4.1.",
       "org.gradle.test-retry, 1.6.2, 1.6.",
       "com.bmuschko.docker-java-application, 9.4.0, 10.0.",
       "com.bmuschko.docker-spring-boot-application, 9.4.0, 10.0.",
     })
+    @ParameterizedTest
     void upgradePluginBrokenOnJava25(String pluginId, String oldVersion, String newVersionPrefix) {
         rewriteRun(
           buildGradle(

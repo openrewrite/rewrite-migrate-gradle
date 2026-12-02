@@ -65,7 +65,6 @@ class UpgradePluginsForGradle9Test implements RewriteTest {
         );
     }
 
-    @ParameterizedTest
     @CsvSource({
       "org.gradle.toolchains.foojay-resolver-convention, 0.5.0, 1.0.",
       "nebula.netflixoss, 11.6.0, 12.0.",
@@ -94,6 +93,7 @@ class UpgradePluginsForGradle9Test implements RewriteTest {
       "nu.studer.jooq, 8.2, 8.2.",
       "com.bmuschko.docker-java-application, 8.1.0, 9.",
     })
+    @ParameterizedTest
     void upgradePluginBrokenOnGradle9(String pluginId, String oldVersion, String newVersionPrefix) {
         rewriteRun(
           buildGradle(

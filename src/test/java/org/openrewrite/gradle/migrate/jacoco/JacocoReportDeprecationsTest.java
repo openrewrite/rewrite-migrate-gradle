@@ -577,7 +577,7 @@ class JacocoReportDeprecationsTest implements RewriteTest {
         }
 
         @Test
-        void testSuiteTaskInGroovy() {
+        void suiteTaskInGroovy() {
             rewriteRun(
               buildGradle(
                 """
@@ -627,7 +627,7 @@ class JacocoReportDeprecationsTest implements RewriteTest {
         }
 
         @Test
-        void testSuitesDeclaredInOtherForms() {
+        void suitesDeclaredInOtherForms() {
             rewriteRun(
               buildGradle(
                 """

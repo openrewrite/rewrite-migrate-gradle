@@ -261,7 +261,7 @@ class MigrateTaskOutputPropertiesTest implements RewriteTest {
     }
 
     @Test
-    void testSuiteTasks() {
+    void suiteTasks() {
         rewriteRun(
           buildGradle(
             """
