@@ -162,12 +162,12 @@ public class ReplaceBuiltInWrapperTask extends Recipe {
                 if (expression instanceof J.Identifier) {
                     return "Wrapper".equals(((J.Identifier) expression).getSimpleName());
                 }
-                return expression instanceof J.FieldAccess && WRAPPER_TYPE.equals(((J.FieldAccess) expression).printTrimmed());
+                return expression instanceof J.FieldAccess && WRAPPER_TYPE.equals(((J.FieldAccess) expression).printTrimmed(getCursor()));
             }
 
             private boolean importsAnotherWrapper(JavaSourceFile sourceFile) {
                 for (J.Import anImport : sourceFile.getImports()) {
-                    String imported = anImport.getQualid().printTrimmed();
+                    String imported = anImport.getQualid().printTrimmed(getCursor());
                     if (imported.endsWith(".Wrapper") && !WRAPPER_TYPE.equals(imported)) {
                         return true;
                     }
