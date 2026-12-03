@@ -233,7 +233,7 @@ public class MigrateArchiveClassifier extends Recipe {
             return false;
         }
         for (J.Import anImport : cu.getImports()) {
-            String imported = anImport.getQualid().printTrimmed();
+            String imported = anImport.getQualid().printTrimmed(new Cursor(new Cursor(null, Cursor.ROOT_VALUE), cu));
             if (anImport.getAlias() != null && simple.equals(anImport.getAlias().getSimpleName()) ||
                 (imported.endsWith("." + simple) || imported.endsWith(".*")) &&
                 !qualified.equals(imported) && !"org.gradle.api.tasks.bundling.*".equals(imported) &&

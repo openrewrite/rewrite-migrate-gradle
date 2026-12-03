@@ -443,7 +443,7 @@ public final class TaskScope {
 
     private boolean isImportedAsSomethingElse(String simple, String qualified) {
         for (J.Import anImport : sourceFile.getImports()) {
-            String imported = anImport.getQualid().printTrimmed();
+            String imported = anImport.getQualid().printTrimmed(new Cursor(new Cursor(null, Cursor.ROOT_VALUE), sourceFile));
             if (anImport.getAlias() != null) {
                 if (simple.equals(anImport.getAlias().getSimpleName())) {
                     return true;
