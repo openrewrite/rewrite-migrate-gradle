@@ -79,7 +79,7 @@ public class MigrateArchiveClassifier extends Recipe {
                             if ("task".equals(m.getSimpleName()) && m.getSelect() == null &&
                                 m.getArguments().size() == 1 && m.getArguments().get(0) instanceof J.MethodInvocation) {
                                 J.MethodInvocation declaration = (J.MethodInvocation) m.getArguments().get(0);
-                                if (declaration.getSelect() == null && hasArchiveType(declaration, cu)) {
+                                if (declaration.getSelect() == null && hasArchiveType(declaration, getCursor())) {
                                     taskNames.add(declaration.getSimpleName());
                                     typedTasks.add(declaration.getId());
                                 }
@@ -87,7 +87,7 @@ public class MigrateArchiveClassifier extends Recipe {
                                        ("register".equals(m.getSimpleName()) || "create".equals(m.getSimpleName())) &&
                                        m.getArguments().size() >= 2 && m.getArguments().get(0) instanceof J.Literal &&
                                        ((J.Literal) m.getArguments().get(0)).getValue() instanceof String &&
-                                       isArchiveType(m.getArguments().get(1), cu)) {
+                                       isArchiveType(m.getArguments().get(1), getCursor())) {
                                 taskNames.add((String) ((J.Literal) m.getArguments().get(0)).getValue());
                                 typedTasks.add(m.getId());
                             }
@@ -121,7 +121,7 @@ public class MigrateArchiveClassifier extends Recipe {
                         boolean proven = typedTasks.contains(owner.getId()) ||
                                 projectLevel && !lexicalNames.contains("tasks") && isTasksSelect(owner) &&
                                 "withType".equals(owner.getSimpleName()) && !owner.getArguments().isEmpty() &&
-                                isArchiveType(owner.getArguments().get(0), cu);
+                                isArchiveType(owner.getArguments().get(0), getCursor());
                         if (!proven && projectLevel && !lexicalNames.contains("tasks") && isTasksSelect(owner) &&
                             "named".equals(owner.getSimpleName()) && owner.getArguments().size() == 2 &&
                             owner.getArguments().get(0) instanceof J.Literal) {
@@ -192,12 +192,12 @@ public class MigrateArchiveClassifier extends Recipe {
         return m.getSelect() instanceof J.Identifier && "tasks".equals(((J.Identifier) m.getSelect()).getSimpleName());
     }
 
-    private static boolean hasArchiveType(J.MethodInvocation declaration, G.CompilationUnit cu) {
+    private static boolean hasArchiveType(J.MethodInvocation declaration, Cursor cursor) {
         for (Expression argument : declaration.getArguments()) {
             if (argument instanceof G.MapEntry) {
                 G.MapEntry entry = (G.MapEntry) argument;
                 if (entry.getKey() instanceof J.Literal && "type".equals(((J.Literal) entry.getKey()).getValue())) {
-                    return isArchiveType(entry.getValue(), cu);
+                    return isArchiveType(entry.getValue(), cursor);
                 }
             }
         }
@@ -216,7 +216,7 @@ public class MigrateArchiveClassifier extends Recipe {
         return "";
     }
 
-    private static boolean isArchiveType(Expression expression, G.CompilationUnit cu) {
+    private static boolean isArchiveType(Expression expression, Cursor cursor) {
         if (TypeUtils.isAssignableTo("org.gradle.api.tasks.bundling.AbstractArchiveTask", expression.getType())) {
             return true;
         }
@@ -232,8 +232,9 @@ public class MigrateArchiveClassifier extends Recipe {
         if (!simple.equals(name)) {
             return false;
         }
+        G.CompilationUnit cu = cursor.firstEnclosingOrThrow(G.CompilationUnit.class);
         for (J.Import anImport : cu.getImports()) {
-            String imported = anImport.getQualid().printTrimmed(new Cursor(new Cursor(null, Cursor.ROOT_VALUE), cu));
+            String imported = anImport.getQualid().printTrimmed(cursor);
             if (anImport.getAlias() != null && simple.equals(anImport.getAlias().getSimpleName()) ||
                 (imported.endsWith("." + simple) || imported.endsWith(".*")) &&
                 !qualified.equals(imported) && !"org.gradle.api.tasks.bundling.*".equals(imported) &&

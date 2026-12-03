@@ -97,7 +97,7 @@ public final class TaskScope {
 
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation m, Integer p) {
-                recordDeclaration(m);
+                recordDeclaration(m, getCursor());
                 recordTestSuite(m, getCursor());
                 return super.visitMethodInvocation(m, p);
             }
@@ -177,7 +177,7 @@ public final class TaskScope {
         return expression instanceof J.Identifier && name.equals(((J.Identifier) expression).getSimpleName());
     }
 
-    private void recordDeclaration(J.MethodInvocation m) {
+    private void recordDeclaration(J.MethodInvocation m, Cursor cursor) {
         String name = null;
         Expression type = declaredType(m);
         if ("task".equals(m.getSimpleName()) && m.getSelect() == null) {
@@ -196,7 +196,7 @@ public final class TaskScope {
             name = literalName(m);
         }
         if (name != null) {
-            (type != null && isProvenType(type) ? provenNames : otherNames).add(name);
+            (type != null && isProvenType(type, cursor) ? provenNames : otherNames).add(name);
         }
     }
 
@@ -329,12 +329,12 @@ public final class TaskScope {
         boolean onTasks = isTasks(select) || select == null && isDirectlyInTasksBlock(cursor);
         if (onTasks && "withType".equals(name)) {
             Expression type = declaredType(m);
-            return type != null && isProvenType(type);
+            return type != null && isProvenType(type, cursor);
         }
         if (onTasks && TYPED_LOOKUPS.contains(name)) {
             Expression type = declaredType(m);
             if (type != null) {
-                return isProvenType(type);
+                return isProvenType(type, cursor);
             }
             String taskName = literalName(m);
             return taskName != null && ("named".equals(name) || "getByName".equals(name)) && isKnown(taskName);
@@ -342,14 +342,14 @@ public final class TaskScope {
         if ("task".equals(name) && select == null) {
             // task<Jar>("x") { }, task('x', type: Jar) { }
             Expression type = declaredType(m);
-            return type != null && isProvenType(type);
+            return type != null && isProvenType(type, cursor);
         }
         Object parent = cursor.getParentTreeCursor().getValue();
         if (parent instanceof J.MethodInvocation && "task".equals(((J.MethodInvocation) parent).getSimpleName()) &&
             ((J.MethodInvocation) parent).getSelect() == null) {
             // task x(type: Jar) { }
             Expression type = declaredType(m);
-            return type != null && isProvenType(type);
+            return type != null && isProvenType(type, cursor);
         }
         // jar { }, tasks.jar { }, tasks { jar { } }. In Kotlin a bare `test { }` outside of `tasks { }` is no task.
         return m.getArguments().size() == 1 &&
@@ -422,7 +422,7 @@ public final class TaskScope {
         return "";
     }
 
-    private boolean isProvenType(Expression expression) {
+    private boolean isProvenType(Expression expression, Cursor cursor) {
         Expression type = unwrapClassLiteral(expression);
         for (String fqn : taskTypes.values()) {
             if (TypeUtils.isAssignableTo(fqn, type.getType())) {
@@ -438,12 +438,12 @@ public final class TaskScope {
         if (name.equals(qualified)) {
             return true;
         }
-        return name.equals(simple) && !localTypes.contains(simple) && !isImportedAsSomethingElse(simple, qualified);
+        return name.equals(simple) && !localTypes.contains(simple) && !isImportedAsSomethingElse(simple, qualified, cursor);
     }
 
-    private boolean isImportedAsSomethingElse(String simple, String qualified) {
+    private boolean isImportedAsSomethingElse(String simple, String qualified, Cursor cursor) {
         for (J.Import anImport : sourceFile.getImports()) {
-            String imported = anImport.getQualid().printTrimmed(new Cursor(new Cursor(null, Cursor.ROOT_VALUE), sourceFile));
+            String imported = anImport.getQualid().printTrimmed(cursor);
             if (anImport.getAlias() != null) {
                 if (simple.equals(anImport.getAlias().getSimpleName())) {
                     return true;
