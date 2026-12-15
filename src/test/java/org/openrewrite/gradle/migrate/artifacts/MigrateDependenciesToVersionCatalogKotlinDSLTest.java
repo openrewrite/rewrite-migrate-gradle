@@ -65,7 +65,7 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
               }
 
               dependencies {
-                  implementation(libs.springCore)
+                  implementation(libs.spring.core)
                   testImplementation(libs.junit)
                   runtimeOnly(libs.h2)
               }
@@ -135,8 +135,8 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
               }
 
               dependencies {
-                  implementation(libs.commonsLang3)
-                  testImplementation(libs.mockitoCore)
+                  implementation(libs.commons.lang3)
+                  testImplementation(libs.mockito.core)
               }
               """,
             spec -> spec.path("build.gradle.kts")
@@ -195,7 +195,7 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
 
               dependencies {
                   implementation(project(":core"))
-                  implementation(libs.springCore)
+                  implementation(libs.spring.core)
                   testImplementation(project(":test-utils"))
               }
               """,
@@ -262,9 +262,9 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
               }
 
               dependencies {
-                  implementation(libs.springCore)
-                  implementation(libs.springContext)
-                  implementation(libs.springWeb) {
+                  implementation(libs.spring.core)
+                  implementation(libs.spring.context)
+                  implementation(libs.spring.web) {
                       exclude(group = "commons-logging")
                   }
               }
@@ -334,7 +334,7 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
 
               dependencies {
                   testImplementation(libs.junit)
-                  testImplementation(libs.mockitoCore)
+                  testImplementation(libs.mockito.core)
               }
               """,
             spec -> spec.path("build.gradle.kts")
@@ -395,11 +395,61 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
               }
 
               dependencies {
-                  implementation(libs.springCore)
+                  implementation(libs.spring.core)
                   testImplementation(libs.junit)
               }
               """,
             spec -> spec.path("build.gradle.kts")
+          )
+        );
+    }
+
+    @Test
+    void referenceMultiSegmentAliasesWithNestedAccessors() {
+        rewriteRun(
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation("org.apache.logging.log4j:log4j-1.2-api:2.20.0")
+                  testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.0")
+              }
+              """,
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation(libs.log4j12.api)
+                  testImplementation(libs.junit.jupiter.api)
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              log4j12-api = "2.20.0"
+              junit-jupiter-api = "5.10.0"
+
+              [libraries]
+              log4j12-api = { group = "org.apache.logging.log4j", name = "log4j-1.2-api", version.ref = "log4j12-api" }
+              junit-jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit-jupiter-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
           )
         );
     }

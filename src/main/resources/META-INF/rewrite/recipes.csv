@@ -17,7 +17,7 @@ maven,org.openrewrite.recipe:rewrite-migrate-gradle,org.openrewrite.gradle.migra
 
 The recipe will:
  * Create a `gradle/libs.versions.toml` file with version declarations
- * Replace dependency declarations with catalog references (e.g., `libs.springCore`)
+ * Replace dependency declarations with catalog references (e.g., `libs.spring.core`)
  * Migrate version properties from `gradle.properties` to the version catalog
  * Preserve project dependencies unchanged
 

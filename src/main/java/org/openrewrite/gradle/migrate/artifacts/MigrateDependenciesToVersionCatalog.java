@@ -71,7 +71,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 " * Property references: `\"group:artifact:$version\"` or `\"group:artifact:${version}\"`\n\n" +
                 "The recipe will:\n" +
                 " * Create a `gradle/libs.versions.toml` file with version declarations\n" +
-                " * Replace dependency declarations with catalog references (e.g., `libs.springCore`)\n" +
+                " * Replace dependency declarations with catalog references (e.g., `libs.spring.core`)\n" +
                 " * Migrate version properties from `gradle.properties` to the version catalog\n" +
                 " * Preserve project dependencies unchanged\n\n" +
                 "**Note:** If a version catalog already exists, the recipe will not modify it.";
@@ -103,29 +103,47 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             this.configuration = configuration;
         }
 
+        /**
+         * Hyphenated catalog alias whose segments start with a letter, so that Gradle generates a property accessor for each segment.
+         */
         String getTomlAliasName() {
-            // Keep hyphenated names for TOML file
             return gav.getArtifactId().toLowerCase()
                     .replaceAll("[^a-z0-9-]", "-")
                     .replaceAll("-+", "-")
-                    .replaceAll("^-|-$", "");
+                    .replaceAll("^-|-$", "")
+                    .replaceAll("-(?=[0-9])", "");
         }
 
-        String getAliasName() {
-            // Convert to camelCase for use in build.gradle
-            String cleaned = getTomlAliasName();
-            String[] parts = cleaned.split("-");
-            StringBuilder result = new StringBuilder(parts[0]);
-            for (int i = 1; i < parts.length; i++) {
-                if (parts[i].length() > 0) {
-                    result.append(Character.toUpperCase(parts[i].charAt(0)));
-                    if (parts[i].length() > 1) {
-                        result.append(parts[i].substring(1));
-                    }
-                }
-            }
-            return result.toString();
+        /**
+         * Accessor path Gradle generates for the catalog alias, such as {@code junit.jupiter.api} for {@code junit-jupiter-api}.
+         */
+        String getAccessorPath() {
+            return getTomlAliasName().replace('-', '.');
         }
+    }
+
+    /**
+     * Builds the nested field access, such as {@code libs.junit.jupiter.api}, that references a catalog library.
+     */
+    private static J.FieldAccess catalogReference(Space prefix, Markers markers, DependencyInfo dep) {
+        Expression reference = new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(), "libs", null, null);
+        String[] segments = dep.getTomlAliasName().split("-");
+        for (int i = 0; i < segments.length; i++) {
+            boolean outermost = i == segments.length - 1;
+            reference = new J.FieldAccess(
+                    Tree.randomId(),
+                    outermost ? prefix : Space.EMPTY,
+                    outermost ? markers : Markers.EMPTY,
+                    reference,
+                    new JLeftPadded<>(
+                            Space.EMPTY,
+                            new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(), segments[i], null, null),
+                            Markers.EMPTY
+                    ),
+                    null
+            );
+        }
+        return (J.FieldAccess) reference;
     }
 
     @Override
@@ -426,36 +444,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                                 // Preserve the prefix space from the first argument
                                 Space prefixSpace = m.getArguments().isEmpty() ? Space.EMPTY : m.getArguments().get(0).getPrefix();
 
-                                J.Identifier libs = new J.Identifier(
-                                        Tree.randomId(),
-                                        Space.EMPTY,
-                                        Markers.EMPTY,
-                                        emptyList(),
-                                        "libs",
-                                        null,
-                                        null
-                                );
-
-                                J.FieldAccess catalogRef = new J.FieldAccess(
-                                        Tree.randomId(),
-                                        prefixSpace,  // Preserve the space before the first argument
-                                        new Markers(Tree.randomId(), singletonList(new OmitParentheses(Tree.randomId()))),
-                                        libs,
-                                        new JLeftPadded<>(
-                                                Space.EMPTY,
-                                                new J.Identifier(
-                                                        Tree.randomId(),
-                                                        Space.EMPTY,
-                                                        Markers.EMPTY,
-                                                        emptyList(),
-                                                        dep.getAliasName(),
-                                                        null,
-                                                        null
-                                                ),
-                                                Markers.EMPTY
-                                        ),
-                                        null
-                                );
+                                J.FieldAccess catalogRef = catalogReference(prefixSpace, new Markers(Tree.randomId(), singletonList(new OmitParentheses(Tree.randomId()))), dep);
 
                                 m = m.withArguments(singletonList(catalogRef));
                             }
@@ -492,7 +481,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                         if (dep != null) {
                             boolean hasMultipleArgs = methodInvocation.getArguments().size() > 1;
 
-                            Expression catalogRef = JavaTemplate.apply("libs.#{}", new Cursor(getCursor(), arg), arg.getCoordinates().replace(), dep.getAliasName());
+                            Expression catalogRef = JavaTemplate.apply("libs.#{}", new Cursor(getCursor(), arg), arg.getCoordinates().replace(), dep.getAccessorPath());
 
                             catalogRef = catalogRef.withPrefix(literal.getPrefix());
 
@@ -521,7 +510,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                                 if (dep.gav.getGroupId().equals(group) && dep.gav.getArtifactId().equals(artifact)) {
                                     boolean hasMultipleArgs = methodInvocation.getArguments().size() > 1;
 
-                                    Expression catalogRef = JavaTemplate.apply("libs.#{}", new Cursor(getCursor(), arg), arg.getCoordinates().replace(), dep.getAliasName());
+                                    Expression catalogRef = JavaTemplate.apply("libs.#{}", new Cursor(getCursor(), arg), arg.getCoordinates().replace(), dep.getAccessorPath());
 
                                     catalogRef = catalogRef.withPrefix(gstring.getPrefix());
 
@@ -567,40 +556,11 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                             // Only omit parentheses if this is the only argument (no closure/lambda following)
                             boolean hasMultipleArgs = methodInvocation.getArguments().size() > 1;
 
-                            J.Identifier libs = new J.Identifier(
-                                    Tree.randomId(),
-                                    Space.EMPTY,
-                                    Markers.EMPTY,
-                                    emptyList(),
-                                    "libs",
-                                    null,
-                                    null
-                            );
-
                             Markers markers = hasMultipleArgs ?
                                     Markers.EMPTY :
                                     new Markers(Tree.randomId(), singletonList(new OmitParentheses(Tree.randomId())));
 
-                            return new J.FieldAccess(
-                                    Tree.randomId(),
-                                    map.getPrefix(),  // Preserve the space before the argument
-                                    markers,
-                                    libs,
-                                    new JLeftPadded<>(
-                                            Space.EMPTY,
-                                            new J.Identifier(
-                                                    Tree.randomId(),
-                                                    Space.EMPTY,
-                                                    Markers.EMPTY,
-                                                    emptyList(),
-                                                    dep.getAliasName(),
-                                                    null,
-                                                    null
-                                            ),
-                                            Markers.EMPTY
-                                    ),
-                                    null
-                            );
+                            return catalogReference(map.getPrefix(), markers, dep);
                         }
                     }
                 }
@@ -732,36 +692,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                             // Preserve the prefix space from the first argument
                             Space prefixSpace = m.getArguments().isEmpty() ? Space.EMPTY : m.getArguments().get(0).getPrefix();
 
-                            J.Identifier libs = new J.Identifier(
-                                    Tree.randomId(),
-                                    Space.EMPTY,
-                                    Markers.EMPTY,
-                                    emptyList(),
-                                    "libs",
-                                    null,
-                                    null
-                            );
-
-                            J.FieldAccess catalogRef = new J.FieldAccess(
-                                    Tree.randomId(),
-                                    prefixSpace,
-                                    Markers.EMPTY,
-                                    libs,
-                                    new JLeftPadded<>(
-                                            Space.EMPTY,
-                                            new J.Identifier(
-                                                    Tree.randomId(),
-                                                    Space.EMPTY,
-                                                    Markers.EMPTY,
-                                                    emptyList(),
-                                                    dep.getAliasName(),
-                                                    null,
-                                                    null
-                                            ),
-                                            Markers.EMPTY
-                                    ),
-                                    null
-                            );
+                            J.FieldAccess catalogRef = catalogReference(prefixSpace, Markers.EMPTY, dep);
 
                             m = m.withArguments(singletonList(catalogRef));
                         }
@@ -796,36 +727,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     DependencyInfo dep = acc.dependencies.get(depString);
 
                     if (dep != null) {
-                        J.Identifier libs = new J.Identifier(
-                                Tree.randomId(),
-                                Space.EMPTY,
-                                Markers.EMPTY,
-                                emptyList(),
-                                "libs",
-                                null,
-                                null
-                        );
-
-                        return new J.FieldAccess(
-                                Tree.randomId(),
-                                literal.getPrefix(),
-                                Markers.EMPTY,
-                                libs,
-                                new JLeftPadded<>(
-                                        Space.EMPTY,
-                                        new J.Identifier(
-                                                Tree.randomId(),
-                                                Space.EMPTY,
-                                                Markers.EMPTY,
-                                                emptyList(),
-                                                dep.getAliasName(),
-                                                null,
-                                                null
-                                        ),
-                                        Markers.EMPTY
-                                ),
-                                null
-                        );
+                        return catalogReference(literal.getPrefix(), Markers.EMPTY, dep);
                     }
                 }
             } else if (arg instanceof K.StringTemplate) {
@@ -842,36 +744,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                         // Look for this dependency in our accumulator by group:artifact
                         for (DependencyInfo dep : acc.dependencies.values()) {
                             if (dep.gav.getGroupId().equals(group) && dep.gav.getArtifactId().equals(artifact)) {
-                                J.Identifier libs = new J.Identifier(
-                                        Tree.randomId(),
-                                        Space.EMPTY,
-                                        Markers.EMPTY,
-                                        emptyList(),
-                                        "libs",
-                                        null,
-                                        null
-                                );
-
-                                return new J.FieldAccess(
-                                        Tree.randomId(),
-                                        template.getPrefix(),
-                                        Markers.EMPTY,
-                                        libs,
-                                        new JLeftPadded<>(
-                                                Space.EMPTY,
-                                                new J.Identifier(
-                                                        Tree.randomId(),
-                                                        Space.EMPTY,
-                                                        Markers.EMPTY,
-                                                        emptyList(),
-                                                        dep.getAliasName(),
-                                                        null,
-                                                        null
-                                                ),
-                                                Markers.EMPTY
-                                        ),
-                                        null
-                                );
+                                return catalogReference(template.getPrefix(), Markers.EMPTY, dep);
                             }
                         }
                     }
