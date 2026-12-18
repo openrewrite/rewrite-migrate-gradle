@@ -17,11 +17,7 @@ package org.openrewrite.gradle.migrate.wrapper;
 
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
-import org.openrewrite.Checksum;
-import org.openrewrite.ExecutionContext;
-import org.openrewrite.HttpSenderExecutionContextView;
-import org.openrewrite.Recipe;
-import org.openrewrite.TreeVisitor;
+import org.openrewrite.*;
 import org.openrewrite.gradle.util.GradleWrapper;
 import org.openrewrite.properties.AddProperty;
 import org.openrewrite.properties.PropertiesVisitor;
