@@ -447,4 +447,442 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void qualifyAliasesWithGroupWhenArtifactIdsClash() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  compileOnly 'io.dropwizard.metrics:metrics-core:3.2.5'
+                  compileOnly 'io.dropwizard.metrics5:metrics-core:5.0.0-rc17'
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  compileOnly libs.dropwizard.metrics.core
+                  compileOnly libs.dropwizard.metrics5.core
+              }
+              """,
+            spec -> spec.path("build.gradle")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              dropwizard-metrics-core = "3.2.5"
+              dropwizard-metrics5-core = "5.0.0-rc17"
+
+              [libraries]
+              dropwizard-metrics-core = { group = "io.dropwizard.metrics", name = "metrics-core", version.ref = "dropwizard-metrics-core" }
+              dropwizard-metrics5-core = { group = "io.dropwizard.metrics5", name = "metrics-core", version.ref = "dropwizard-metrics5-core" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void keepDeclaredVersionWhenProjectsDisagree() {
+        rewriteRun(
+          settingsGradle(
+            """
+              rootProject.name = 'test'
+              include 'a'
+              include 'b'
+              """
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  testImplementation 'junit:junit:3.8.1'
+              }
+              """,
+            spec -> spec.path("a/build.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  testImplementation 'junit:junit:4.13.1'
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  testImplementation libs.junit
+              }
+              """,
+            spec -> spec.path("b/build.gradle")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              junit = "4.13.1"
+
+              [libraries]
+              junit = { group = "junit", name = "junit", version.ref = "junit" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void keepVersionPropertyReferencedByUnmigratedDeclaration() {
+        rewriteRun(
+          properties(
+            """
+              junit3Version=3.8.1
+              junit4Version=4.13.1
+              """,
+            """
+              junit3Version=3.8.1
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          settingsGradle(
+            """
+              rootProject.name = 'test'
+              include 'a'
+              include 'b'
+              """
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  testImplementation "junit:junit:$junit3Version"
+              }
+              """,
+            spec -> spec.path("a/build.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  testImplementation "junit:junit:$junit4Version"
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  testImplementation libs.junit
+              }
+              """,
+            spec -> spec.path("b/build.gradle")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              junit = "4.13.1"
+
+              [libraries]
+              junit = { group = "junit", name = "junit", version.ref = "junit" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void keepParenthesesOfDeclarations() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java-library'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  api("com.google.guava:guava:33.0.0-jre")
+                  implementation 'org.slf4j:slf4j-api:2.0.13'
+              }
+              """,
+            """
+              plugins {
+                  id 'java-library'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  api(libs.guava)
+                  implementation libs.slf4j.api
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void doNotMigrateBuildscriptClasspath() {
+        rewriteRun(
+          buildGradle(
+            """
+              buildscript {
+                  repositories {
+                      mavenCentral()
+                  }
+                  dependencies {
+                      classpath 'com.google.guava:guava:33.0.0-jre'
+                  }
+              }
+
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'org.slf4j:slf4j-api:2.0.13'
+              }
+              """,
+            """
+              buildscript {
+                  repositories {
+                      mavenCentral()
+                  }
+                  dependencies {
+                      classpath 'com.google.guava:guava:33.0.0-jre'
+                  }
+              }
+
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation libs.slf4j.api
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void doNotMigrateBuildSrc() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+              """,
+            spec -> spec.path("buildSrc/build.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'com.google.guava:guava:33.0.0-jre'
+              }
+              """,
+            spec -> spec.path("buildSrc/src/main/groovy/conventions.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'org.slf4j:slf4j-api:2.0.13'
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation libs.slf4j.api
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void keepPropertyReferencedOutsideDependencies() {
+        rewriteRun(
+          properties(
+            """
+              guavaVersion=33.0.0-jre
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              description = "Built with Guava $guavaVersion"
+
+              dependencies {
+                  implementation "com.google.guava:guava:$guavaVersion"
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              description = "Built with Guava $guavaVersion"
+
+              dependencies {
+                  implementation libs.guava
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
 }

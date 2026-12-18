@@ -21,13 +21,12 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.gradle.IsBuildGradle;
 import org.openrewrite.gradle.trait.GradleDependency;
+import org.openrewrite.gradle.trait.VersionCatalog;
+import org.openrewrite.gradle.trait.VersionCatalogLibrary;
 import org.openrewrite.groovy.GroovyIsoVisitor;
 import org.openrewrite.groovy.tree.G;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
-import org.openrewrite.java.JavaTemplate;
-import org.openrewrite.java.MethodMatcher;
-import org.openrewrite.java.marker.OmitParentheses;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JLeftPadded;
@@ -35,7 +34,8 @@ import org.openrewrite.java.tree.Space;
 import org.openrewrite.kotlin.tree.K;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.marker.SearchResult;
-import org.openrewrite.maven.tree.GroupArtifactVersion;
+import org.openrewrite.maven.tree.GroupArtifact;
+import org.openrewrite.maven.tree.Version;
 import org.openrewrite.properties.PropertiesVisitor;
 import org.openrewrite.properties.tree.Properties;
 import org.openrewrite.toml.TomlParser;
@@ -55,10 +55,6 @@ import static org.openrewrite.internal.ListUtils.mapFirst;
 @EqualsAndHashCode(callSuper = false)
 public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateDependenciesToVersionCatalog.DependencyAccumulator> {
 
-    private static final MethodMatcher DEPENDENCY_DSL_MATCHER = new MethodMatcher("DependencyHandlerSpec *(..)");
-    private static final MethodMatcher PROJECT_MATCHER = new MethodMatcher("DependencyHandlerSpec project(..)");
-    private static final Pattern DEPENDENCY_STRING_PATTERN = Pattern.compile("([^:]+):([^:]+):([^:@]+)(@.+)?");
-    private static final Pattern DEPENDENCY_MAP_PATTERN = Pattern.compile("group:\\s*['\"]([^'\"]+)['\"],\\s*name:\\s*['\"]([^'\"]+)['\"],\\s*version:\\s*['\"]([^'\"]+)['\"]");
     private static final String CATALOG_PATH = "gradle/libs.versions.toml";
     private static final String GRADLE_PROPERTIES = "gradle.properties";
 
@@ -77,57 +73,341 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 "**Note:** If a version catalog already exists, the recipe will not modify it.";
 
     static class DependencyAccumulator {
-        final Map<String, DependencyInfo> dependencies = new LinkedHashMap<>();
-        final Set<String> configurations = new LinkedHashSet<>();
-        final Set<String> propertyNamesToRemove = new LinkedHashSet<>();
+        final List<Declaration> declarations = new ArrayList<>();
         final Map<String, String> propertyValues = new LinkedHashMap<>();
+        final List<String> scriptTexts = new ArrayList<>();
+        final List<Path> settingsDirectories = new ArrayList<>();
+        final Map<String, CatalogEntry> existingLibraries = new LinkedHashMap<>();
         boolean catalogExists = false;
+
+        @Nullable
+        Map<String, CatalogEntry> catalog;
+
+        /**
+         * Catalog entries keyed by {@code group:artifact}, preferring libraries of an existing catalog and otherwise holding the highest declared version under a unique alias.
+         */
+        Map<String, CatalogEntry> getCatalog() {
+            if (catalog != null) {
+                return catalog;
+            }
+
+            Map<String, Declaration> highestDeclarations = new LinkedHashMap<>();
+            for (Declaration declaration : declarations) {
+                if (isMigratable(declaration)) {
+                    highestDeclarations.merge(declaration.getGroupArtifact(), declaration, (a, b) ->
+                            new Version(resolveVersion(b.version)).compareTo(new Version(resolveVersion(a.version))) > 0 ? b : a);
+                }
+            }
+
+            Map<String, Integer> artifactAliasCounts = new HashMap<>();
+            for (Declaration declaration : highestDeclarations.values()) {
+                artifactAliasCounts.merge(toAlias(declaration.artifact), 1, Integer::sum);
+            }
+
+            Set<String> existingAliases = new HashSet<>();
+            for (CatalogEntry existing : existingLibraries.values()) {
+                existingAliases.add(existing.alias);
+            }
+            Set<String> usedAliases = new HashSet<>(existingAliases);
+            for (Declaration declaration : highestDeclarations.values()) {
+                String artifactAlias = toAlias(declaration.artifact);
+                if (artifactAliasCounts.get(artifactAlias) == 1) {
+                    usedAliases.add(artifactAlias);
+                }
+            }
+
+            catalog = new LinkedHashMap<>();
+            for (Declaration declaration : highestDeclarations.values()) {
+                String group = declaration.group;
+                String artifact = declaration.artifact;
+                String artifactAlias = toAlias(artifact);
+                CatalogEntry existing = existingLibraries.get(declaration.getGroupArtifact());
+                if (existing != null) {
+                    catalog.put(declaration.getGroupArtifact(), existing);
+                    continue;
+                }
+                String alias = artifactAliasCounts.get(artifactAlias) == 1 && !existingAliases.contains(artifactAlias) ?
+                        artifactAlias :
+                        uniqueAlias(usedAliases, qualifiedAlias(group, artifact, true), qualifiedAlias(group, artifact, false));
+                catalog.put(declaration.getGroupArtifact(), new CatalogEntry(group, artifact, resolveVersion(declaration.version), alias));
+            }
+            return catalog;
+        }
+
+        /**
+         * Catalog entry the declaration is replaced with, or {@code null} if it stays as written.
+         */
+        @Nullable
+        CatalogEntry migrationTarget(Declaration declaration) {
+            if (!isMigratable(declaration)) {
+                return null;
+            }
+            CatalogEntry entry = getCatalog().get(declaration.getGroupArtifact());
+            return entry != null && entry.version.equals(resolveVersion(declaration.version)) ? entry : null;
+        }
+
+        /**
+         * Whether a declaration can reference the catalog, which requires a known version in a script that sees the root build's catalog.
+         */
+        private boolean isMigratable(Declaration declaration) {
+            return declaration.eligible &&
+                   (declaration.versionVariable == null || propertyValues.containsKey(declaration.versionVariable)) &&
+                   isProjectBuildScript(declaration.sourcePath);
+        }
+
+        private boolean isProjectBuildScript(Path sourcePath) {
+            String fileName = sourcePath.getFileName().toString();
+            if (!"build.gradle".equals(fileName) && !"build.gradle.kts".equals(fileName)) {
+                return false;
+            }
+            for (Path segment : sourcePath) {
+                if ("buildSrc".equals(segment.toString())) {
+                    return false;
+                }
+            }
+            Path rootDirectory = null;
+            for (Path settingsDirectory : settingsDirectories) {
+                if (rootDirectory == null || settingsDirectory.getNameCount() < rootDirectory.getNameCount()) {
+                    rootDirectory = settingsDirectory;
+                }
+            }
+            for (Path settingsDirectory : settingsDirectories) {
+                if (!settingsDirectory.equals(rootDirectory) && sourcePath.startsWith(settingsDirectory)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /**
+         * Whether a property can be removed because every script reference to it is a migrated declaration or its {@code by project} delegate.
+         */
+        boolean canRemoveProperty(String name) {
+            if (!propertyValues.containsKey(name)) {
+                return false;
+            }
+            int migratedReferences = 0;
+            for (Declaration declaration : declarations) {
+                if (name.equals(declaration.versionVariable) && migrationTarget(declaration) != null) {
+                    migratedReferences += declaration.variableReferences;
+                }
+            }
+            if (migratedReferences == 0) {
+                return false;
+            }
+            Pattern reference = Pattern.compile("(?<!\\w)" + Pattern.quote(name) + "(?!\\w)");
+            Pattern delegate = Pattern.compile("\\bval\\s+" + Pattern.quote(name) + "\\s*(:\\s*[\\w.?]+\\s*)?by\\s+project\\b");
+            int references = 0;
+            int delegates = 0;
+            for (String text : scriptTexts) {
+                references += count(reference, text);
+                delegates += count(delegate, text);
+            }
+            return references == migratedReferences + delegates;
+        }
+
+        String resolveVersion(String version) {
+            return propertyValues.getOrDefault(version, version);
+        }
     }
 
-    static class DependencyCoordinates {
+    @Value
+    static class Declaration {
         String group;
         String artifact;
         String version;
 
-        boolean isComplete() {
-            return group != null && artifact != null && version != null;
+        @Nullable
+        String versionVariable;
+
+        /**
+         * Number of times the declaration mentions its version variable.
+         */
+        int variableReferences;
+
+        /**
+         * Whether the notation holds nothing but coordinates in a block where the {@code libs} accessor resolves.
+         */
+        boolean eligible;
+
+        Path sourcePath;
+
+        String getGroupArtifact() {
+            return group + ":" + artifact;
+        }
+
+        static @Nullable Declaration of(GradleDependency dependency, Path sourcePath) {
+            String group = dependency.getDeclaredGroupId();
+            String artifact = dependency.getDeclaredArtifactId();
+            String version = dependency.getDeclaredVersion();
+            if (group == null || artifact == null || version == null) {
+                return null;
+            }
+            J.MethodInvocation m = dependency.getTree();
+            String versionVariable = dependency.getVersionVariable();
+            int variableReferences = versionVariable == null ? 0 :
+                    count(Pattern.compile("(?<!\\w)" + Pattern.quote(versionVariable) + "(?!\\w)"), m.printTrimmed(dependency.getCursor().getParentOrThrow()));
+            boolean eligible = hasOnlyCoordinates(m) && isCatalogAccessible(dependency.getCursor(), sourcePath);
+            return new Declaration(group, artifact, version, versionVariable, variableReferences, eligible, sourcePath);
         }
     }
 
-    static class DependencyInfo {
-        final GroupArtifactVersion gav;
-        final String configuration;
+    @Value
+    static class CatalogEntry {
+        String group;
+        String artifact;
+        String version;
+        String alias;
+    }
 
-        DependencyInfo(String group, String artifact, String version, String configuration) {
-            this.gav = new GroupArtifactVersion(group, artifact, version);
-            this.configuration = configuration;
+    private static int count(Pattern pattern, String text) {
+        Matcher matcher = pattern.matcher(text);
+        int count = 0;
+        while (matcher.find()) {
+            count++;
         }
+        return count;
+    }
 
-        /**
-         * Hyphenated catalog alias whose segments start with a letter, so that Gradle generates a property accessor for each segment.
-         */
-        String getTomlAliasName() {
-            return gav.getArtifactId().toLowerCase()
-                    .replaceAll("[^a-z0-9-]", "-")
-                    .replaceAll("-+", "-")
-                    .replaceAll("^-|-$", "")
-                    .replaceAll("-(?=[0-9])", "");
-        }
+    /**
+     * Hyphenated catalog alias whose segments start with a letter, so that Gradle generates a property accessor for each segment.
+     */
+    static String toAlias(String name) {
+        return name.toLowerCase()
+                .replaceAll("[^a-z0-9-]", "-")
+                .replaceAll("-+", "-")
+                .replaceAll("^-|-$", "")
+                .replaceAll("-(?=[0-9])", "");
+    }
 
-        /**
-         * Accessor path Gradle generates for the catalog alias, such as {@code junit.jupiter.api} for {@code junit-jupiter-api}.
-         */
-        String getAccessorPath() {
-            return getTomlAliasName().replace('-', '.');
+    /**
+     * Alias prefixed with the group, such as {@code dropwizard-metrics5-core} for {@code io.dropwizard.metrics5:metrics-core}.
+     */
+    static String qualifiedAlias(String group, String artifact, boolean omitTopLevelDomain) {
+        List<String> groupSegments = new ArrayList<>(Arrays.asList(toAlias(group).split("-")));
+        if (omitTopLevelDomain && groupSegments.size() > 1) {
+            groupSegments.remove(0);
         }
+        List<String> artifactSegments = new ArrayList<>(Arrays.asList(toAlias(artifact).split("-")));
+        if (artifactSegments.size() > 1 && groupSegments.get(groupSegments.size() - 1).startsWith(artifactSegments.get(0))) {
+            artifactSegments.remove(0);
+        }
+        return toAlias(String.join("-", groupSegments) + "-" + String.join("-", artifactSegments));
+    }
+
+    /**
+     * Claims the first unused candidate, falling back to a numbered variant of the last candidate.
+     */
+    static String uniqueAlias(Set<String> usedAliases, String... candidates) {
+        for (String candidate : candidates) {
+            if (usedAliases.add(candidate)) {
+                return candidate;
+            }
+        }
+        String last = candidates[candidates.length - 1];
+        for (int i = 2; ; i++) {
+            String candidate = last + "-v" + i;
+            if (usedAliases.add(candidate)) {
+                return candidate;
+            }
+        }
+    }
+
+    /**
+     * Whether {@code libs} resolves at the cursor, which it does not in {@code buildscript} or, for Kotlin scripts, in blocks configuring other projects.
+     */
+    private static boolean isCatalogAccessible(Cursor cursor, Path sourcePath) {
+        boolean kotlin = sourcePath.toString().endsWith(".kts");
+        for (Cursor c = cursor.getParent(); c != null; c = c.getParent()) {
+            if (c.getValue() instanceof J.MethodInvocation) {
+                String name = ((J.MethodInvocation) c.getValue()).getSimpleName();
+                if ("buildscript".equals(name) ||
+                    kotlin && ("subprojects".equals(name) || "allprojects".equals(name) || "configure".equals(name))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Finds the catalog entry that replaces the dependency declared by the method invocation at the cursor.
+     */
+    private static @Nullable CatalogEntry findCatalogEntry(Cursor cursor, DependencyAccumulator acc) {
+        Path sourcePath = cursor.firstEnclosingOrThrow(SourceFile.class).getSourcePath();
+        return new GradleDependency.Matcher().get(cursor)
+                .map(dep -> Declaration.of(dep, sourcePath))
+                .map(acc::migrationTarget)
+                .orElse(null);
+    }
+
+    private static void collectExistingLibraries(SourceFile catalogFile, DependencyAccumulator acc) {
+        new VersionCatalog.Matcher().get(new Cursor(new Cursor(null, Cursor.ROOT_VALUE), catalogFile)).ifPresent(catalog -> {
+            Map<String, String> declarations = catalog.getVersionDeclarations();
+            for (VersionCatalog.Entry library : catalog.getLibraryVersions().values()) {
+                String version = library.getResolvedVersion(declarations);
+                if (version != null && library instanceof VersionCatalogLibrary) {
+                    VersionCatalogLibrary catalogLibrary = (VersionCatalogLibrary) library;
+                    Toml.KeyValue keyValue = catalogLibrary.getTree();
+                    if (keyValue.getKey() instanceof Toml.Identifier) {
+                        // Gradle treats '-', '_' and '.' in an alias as accessor separators
+                        String alias = ((Toml.Identifier) keyValue.getKey()).getName().replaceAll("[_.]", "-");
+                        GroupArtifact ga = catalogLibrary.getGroupArtifact();
+                        acc.existingLibraries.put(ga.getGroupId() + ":" + ga.getArtifactId(),
+                                new CatalogEntry(ga.getGroupId(), ga.getArtifactId(), version, alias));
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Whether the dependency notation declares only group, artifact and version, so a catalog reference can replace it.
+     */
+    private static boolean hasOnlyCoordinates(J.MethodInvocation m) {
+        if (m.getArguments().isEmpty()) {
+            return false;
+        }
+        Expression notation = m.getArguments().get(0);
+        if (notation instanceof G.MapEntry || notation instanceof J.Assignment) {
+            for (Expression arg : m.getArguments()) {
+                if (arg instanceof G.MapEntry && !isCoordinateKey(((G.MapEntry) arg).getKey()) ||
+                    arg instanceof J.Assignment && !isCoordinateKey(((J.Assignment) arg).getVariable())) {
+                    return false;
+                }
+            }
+            return true;
+        } else if (notation instanceof G.MapLiteral) {
+            for (G.MapEntry entry : ((G.MapLiteral) notation).getElements()) {
+                if (!isCoordinateKey(entry.getKey())) {
+                    return false;
+                }
+            }
+            return true;
+        } else if (notation instanceof J.Literal) {
+            Object value = ((J.Literal) notation).getValue();
+            return value instanceof String && ((String) value).split(":", -1).length == 3 && !((String) value).contains("@");
+        }
+        List<J> strings = notation instanceof G.GString ? ((G.GString) notation).getStrings() :
+                notation instanceof K.StringTemplate ? ((K.StringTemplate) notation).getStrings() :
+                        emptyList();
+        // A template ending in its version expression has no classifier or extension after the version
+        return strings.size() == 2 && strings.get(0) instanceof J.Literal && !(strings.get(1) instanceof J.Literal);
+    }
+
+    private static boolean isCoordinateKey(Expression key) {
+        String name = key instanceof J.Literal ? String.valueOf(((J.Literal) key).getValue()) :
+                key instanceof J.Identifier ? ((J.Identifier) key).getSimpleName() :
+                        null;
+        return "group".equals(name) || "name".equals(name) || "version".equals(name);
     }
 
     /**
      * Builds the nested field access, such as {@code libs.junit.jupiter.api}, that references a catalog library.
      */
-    private static J.FieldAccess catalogReference(Space prefix, Markers markers, DependencyInfo dep) {
+    private static J.FieldAccess catalogReference(Space prefix, Markers markers, CatalogEntry entry) {
         Expression reference = new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(), "libs", null, null);
-        String[] segments = dep.getTomlAliasName().split("-");
+        String[] segments = entry.alias.split("-");
         for (int i = 0; i < segments.length; i++) {
             boolean outermost = i == segments.length - 1;
             reference = new J.FieldAccess(
@@ -146,6 +426,11 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         return (J.FieldAccess) reference;
     }
 
+    private static boolean isGradleScript(Path path) {
+        String fileName = path.toString();
+        return fileName.endsWith(".gradle") || fileName.endsWith(".gradle.kts");
+    }
+
     @Override
     public DependencyAccumulator getInitialValue(ExecutionContext ctx) {
         return new DependencyAccumulator();
@@ -160,9 +445,8 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     @Override
                     public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
                         if (tree instanceof SourceFile) {
-                            SourceFile sourceFile = (SourceFile) tree;
-                            Path path = sourceFile.getSourcePath();
-                            if (path.endsWith(GRADLE_PROPERTIES) || path.endsWith(CATALOG_PATH)) {
+                            Path path = ((SourceFile) tree).getSourcePath();
+                            if (path.endsWith(GRADLE_PROPERTIES) || path.endsWith(CATALOG_PATH) || isGradleScript(path)) {
                                 return SearchResult.found(tree);
                             }
                         }
@@ -178,128 +462,50 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     }
 
                     SourceFile sourceFile = (SourceFile) tree;
+                    Path sourcePath = sourceFile.getSourcePath();
 
-                // Check if version catalog already exists
-                if (sourceFile.getSourcePath().endsWith(CATALOG_PATH)) {
-                    acc.catalogExists = true;
-                    return tree;
-                }
-
-                // Parse gradle.properties to extract property values
-                if (sourceFile.getSourcePath().endsWith(GRADLE_PROPERTIES) && sourceFile instanceof Properties.File) {
-                    Properties.File propertiesFile = (Properties.File) sourceFile;
-                    for (Properties.Content content : propertiesFile.getContent()) {
-                        if (content instanceof Properties.Entry) {
-                            Properties.Entry entry = (Properties.Entry) content;
-                            acc.propertyValues.put(entry.getKey(), entry.getValue().getText());
-                        }
-                    }
-                    return tree;
-                }
-
-                // Scan Gradle files for dependencies
-                if (sourceFile.getSourcePath().toString().endsWith(".gradle")) {
-                    // Extract property references from source text (handles GStrings)
-                    String sourceText = sourceFile.printAll();
-                    Pattern propRefPattern = Pattern.compile("\\$\\{?([a-zA-Z][a-zA-Z0-9_]*)\\}?");
-                    Matcher propMatcher = propRefPattern.matcher(sourceText);
-                    while (propMatcher.find()) {
-                        String propName = propMatcher.group(1);
-                        acc.propertyNamesToRemove.add(propName);
+                    if (sourcePath.endsWith(CATALOG_PATH)) {
+                        acc.catalogExists = true;
+                        collectExistingLibraries(sourceFile, acc);
+                        return tree;
                     }
 
-                    GradleDependency.Matcher matcher = new GradleDependency.Matcher();
-                    return matcher.asVisitor((dep, ctx2) -> {
-                        if (!PROJECT_MATCHER.matches(dep.getTree())) {
-                            String groupId = dep.getDeclaredGroupId();
-                            String artifactId = dep.getDeclaredArtifactId();
-                            String version = dep.getDeclaredVersion();
-                            String configurationName = dep.getConfigurationName();
-
-                            if (groupId != null && artifactId != null && version != null) {
-                                acc.configurations.add(configurationName);
-
-                                String versionVariable = dep.getVersionVariable();
-                                if (versionVariable != null) {
-                                    acc.propertyNamesToRemove.add(versionVariable);
-                                }
-
-                                String depKey = groupId + ":" + artifactId + ":" + version;
-                                DependencyInfo depInfo = new DependencyInfo(groupId, artifactId, version, configurationName);
-                                acc.dependencies.put(depKey, depInfo);
+                    if (sourcePath.endsWith(GRADLE_PROPERTIES) && sourceFile instanceof Properties.File) {
+                        for (Properties.Content content : ((Properties.File) sourceFile).getContent()) {
+                            if (content instanceof Properties.Entry) {
+                                Properties.Entry entry = (Properties.Entry) content;
+                                acc.propertyValues.put(entry.getKey(), entry.getValue().getText());
                             }
+                        }
+                        return tree;
+                    }
+
+                    if (!isGradleScript(sourcePath)) {
+                        return tree;
+                    }
+
+                    acc.scriptTexts.add(sourceFile.printAll());
+                    String fileName = sourcePath.getFileName().toString();
+                    if (fileName.equals("settings.gradle") || fileName.equals("settings.gradle.kts")) {
+                        Path directory = sourcePath.getParent();
+                        acc.settingsDirectories.add(directory == null ? Paths.get("") : directory);
+                        return tree;
+                    }
+
+                    return new GradleDependency.Matcher().asVisitor((dep, ctx2) -> {
+                        Declaration declaration = Declaration.of(dep, sourcePath);
+                        if (declaration != null) {
+                            acc.declarations.add(declaration);
                         }
                         return dep.getTree();
                     }).visitNonNull(sourceFile, ctx);
                 }
-
-                // Scan Kotlin Gradle files for dependencies
-                if (sourceFile.getSourcePath().toString().endsWith(".gradle.kts")) {
-                    // Extract property references from source text (handles Kotlin string templates)
-                    String sourceText = sourceFile.printAll();
-                    Pattern propRefPattern = Pattern.compile("\\$\\{?([a-zA-Z][a-zA-Z0-9_]*)\\}?");
-                    Matcher propMatcher = propRefPattern.matcher(sourceText);
-                    while (propMatcher.find()) {
-                        String propName = propMatcher.group(1);
-                        acc.propertyNamesToRemove.add(propName);
-                    }
-
-                    GradleDependency.Matcher matcher = new GradleDependency.Matcher();
-                    return matcher.asVisitor((dep, ctx2) -> {
-                        if (!PROJECT_MATCHER.matches(dep.getTree()) && !"project".equals(dep.getTree().getSimpleName())) {
-                            String groupId = dep.getDeclaredGroupId();
-                            String artifactId = dep.getDeclaredArtifactId();
-                            String version = dep.getDeclaredVersion();
-                            String configurationName = dep.getConfigurationName();
-
-                            if (groupId != null && artifactId != null && version != null) {
-                                acc.configurations.add(configurationName);
-
-                                String versionVariable = dep.getVersionVariable();
-                                if (versionVariable != null) {
-                                    acc.propertyNamesToRemove.add(versionVariable);
-                                }
-
-                                String depKey = groupId + ":" + artifactId + ":" + version;
-                                DependencyInfo depInfo = new DependencyInfo(groupId, artifactId, version, configurationName);
-                                acc.dependencies.put(depKey, depInfo);
-                            }
-                        }
-                        return dep.getTree();
-                    }).visitNonNull(sourceFile, ctx);
-                }
-
-                return tree;
-            }
-        });
-    }
-
-    private static String extractStringValue(Expression expr) {
-        if (expr instanceof J.Literal) {
-            J.Literal literal = (J.Literal) expr;
-            if (literal.getValue() instanceof String) {
-                return (String) literal.getValue();
-            }
-        } else if (expr instanceof J.Identifier) {
-            return ((J.Identifier) expr).getSimpleName();
-        }
-        return null;
-    }
-
-    private static void extractDependencyCoordinate(String key, String value, DependencyCoordinates coords) {
-        if ("group".equals(key)) {
-            coords.group = value;
-        } else if ("name".equals(key)) {
-            coords.artifact = value;
-        } else if ("version".equals(key)) {
-            coords.version = value;
-        }
+            });
     }
 
     @Override
     public Collection<? extends SourceFile> generate(DependencyAccumulator acc, ExecutionContext ctx) {
-        // Check if we should skip generation
-        if (acc.dependencies.isEmpty() || acc.catalogExists) {
+        if (acc.getCatalog().isEmpty() || acc.catalogExists) {
             return emptyList();
         }
 
@@ -319,41 +525,16 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         StringBuilder sb = new StringBuilder();
 
         sb.append("[versions]\n");
-        Map<String, String> versionRefs = new LinkedHashMap<>();
-        Map<String, DependencyInfo> uniqueDeps = new LinkedHashMap<>();
-
-        // Collect unique dependencies preserving order
-        for (Map.Entry<String, DependencyInfo> entry : acc.dependencies.entrySet()) {
-            DependencyInfo dep = entry.getValue();
-            String key = dep.gav.getGroupId() + ":" + dep.gav.getArtifactId();
-            if (!uniqueDeps.containsKey(key)) {
-                // Resolve version from properties if it's a property reference
-                String resolvedVersion = dep.gav.getVersion();
-                if (acc.propertyValues.containsKey(dep.gav.getVersion())) {
-                    resolvedVersion = acc.propertyValues.get(dep.gav.getVersion());
-                }
-
-                // Create a new DependencyInfo with resolved version
-                DependencyInfo resolvedDep = new DependencyInfo(dep.gav.getGroupId(), dep.gav.getArtifactId(), resolvedVersion, dep.configuration);
-                uniqueDeps.put(key, resolvedDep);
-                String versionKey = resolvedDep.getTomlAliasName();
-                versionRefs.put(key, versionKey);
-                sb.append(versionKey).append(" = \"").append(resolvedVersion).append("\"\n");
-            }
+        for (CatalogEntry entry : acc.getCatalog().values()) {
+            sb.append(entry.alias).append(" = \"").append(entry.version).append("\"\n");
         }
 
         sb.append("\n[libraries]\n");
-
-        // Generate libraries in same order
-        for (Map.Entry<String, DependencyInfo> entry : uniqueDeps.entrySet()) {
-            DependencyInfo dep = entry.getValue();
-            String alias = dep.getTomlAliasName(); // Use hyphenated name in TOML
-            String versionRef = versionRefs.get(entry.getKey());
-
-            sb.append(alias).append(" = { ");
-            sb.append("group = \"").append(dep.gav.getGroupId()).append("\", ");
-            sb.append("name = \"").append(dep.gav.getArtifactId()).append("\", ");
-            sb.append("version.ref = \"").append(versionRef).append("\"");
+        for (CatalogEntry entry : acc.getCatalog().values()) {
+            sb.append(entry.alias).append(" = { ");
+            sb.append("group = \"").append(entry.group).append("\", ");
+            sb.append("name = \"").append(entry.artifact).append("\", ");
+            sb.append("version.ref = \"").append(entry.alias).append("\"");
             sb.append(" }\n");
         }
 
@@ -362,7 +543,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor(DependencyAccumulator acc) {
-        if (acc.dependencies.isEmpty()) {
+        if (acc.getCatalog().isEmpty()) {
             return TreeVisitor.noop();
         }
 
@@ -384,192 +565,36 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         };
     }
 
-    private class GradleFileVisitor extends GroovyIsoVisitor<ExecutionContext> {
+    private static class GradleFileVisitor extends GroovyIsoVisitor<ExecutionContext> {
         private final DependencyAccumulator acc;
 
         GradleFileVisitor(DependencyAccumulator acc) {
             this.acc = acc;
         }
 
-            @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
+        @Override
+        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+            J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
 
-                // Skip project dependencies
-                if (PROJECT_MATCHER.matches(m)) {
-                    return m;
-                }
-
-                // Check if this is a dependency DSL method call
-                if (!DEPENDENCY_DSL_MATCHER.matches(m)) {
-                    return m;
-                }
-
-                // Process method invocations that have arguments and are in our accumulator
-                if (m.getArguments() != null && !m.getArguments().isEmpty()) {
-                    String methodName = m.getSimpleName();
-
-                    // Check if this method was identified as a dependency configuration
-                    if (acc.configurations.contains(methodName)) {
-                        // Check for map notation dependency
-                        DependencyCoordinates coords = new DependencyCoordinates();
-                        boolean isMapNotation = false;
-
-                        for (Expression arg : m.getArguments()) {
-                            if (arg instanceof G.MapEntry) {
-                                isMapNotation = true;
-                                G.MapEntry entry = (G.MapEntry) arg;
-                                String key = extractStringValue(entry.getKey());
-                                String value = extractStringValue(entry.getValue());
-                                extractDependencyCoordinate(key, value, coords);
-                            }
-                        }
-
-                        if (isMapNotation && coords.isComplete()) {
-                            String depKey = coords.group + ":" + coords.artifact + ":" + coords.version;
-                            DependencyInfo dep = acc.dependencies.get(depKey);
-
-                            // If not found by exact version, search by group:artifact only
-                            if (dep == null) {
-                                for (DependencyInfo candidate : acc.dependencies.values()) {
-                                    if (candidate.gav.getGroupId().equals(coords.group) && candidate.gav.getArtifactId().equals(coords.artifact)) {
-                                        dep = candidate;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            if (dep != null) {
-                                // Replace all map entries with a single field access for the catalog with OmitParentheses marker
-                                // Preserve the prefix space from the first argument
-                                Space prefixSpace = m.getArguments().isEmpty() ? Space.EMPTY : m.getArguments().get(0).getPrefix();
-
-                                J.FieldAccess catalogRef = catalogReference(prefixSpace, new Markers(Tree.randomId(), singletonList(new OmitParentheses(Tree.randomId()))), dep);
-
-                                m = m.withArguments(singletonList(catalogRef));
-                            }
-                        } else {
-                            // Handle regular string dependencies
-                            List<Expression> newArgs = new ArrayList<>();
-                            boolean changed = false;
-
-                            for (Expression arg : m.getArguments()) {
-                                Expression newArg = transformDependencyToVersionCatalog(arg, m, acc);
-                                if (newArg != arg) {
-                                    changed = true;
-                                }
-                                newArgs.add(newArg);
-                            }
-
-                            if (changed) {
-                                m = m.withArguments(newArgs);
-                            }
-                        }
-                    }
-                }
-
+            CatalogEntry entry = findCatalogEntry(getCursor(), acc);
+            if (entry == null) {
                 return m;
             }
 
-            private Expression transformDependencyToVersionCatalog(Expression arg, J.MethodInvocation methodInvocation, DependencyAccumulator acc) {
-                if (arg instanceof J.Literal) {
-                    J.Literal literal = (J.Literal) arg;
-                    if (literal.getValue() instanceof String) {
-                        String depString = (String) literal.getValue();
-                        DependencyInfo dep = acc.dependencies.get(depString);
-
-                        if (dep != null) {
-                            boolean hasMultipleArgs = methodInvocation.getArguments().size() > 1;
-
-                            Expression catalogRef = JavaTemplate.apply("libs.#{}", new Cursor(getCursor(), arg), arg.getCoordinates().replace(), dep.getAccessorPath());
-
-                            catalogRef = catalogRef.withPrefix(literal.getPrefix());
-
-                            if (!hasMultipleArgs) {
-                                catalogRef = catalogRef.withMarkers(
-                                    catalogRef.getMarkers().add(new OmitParentheses(Tree.randomId()))
-                                );
-                            }
-
-                            return catalogRef;
-                        }
-                    }
-                } else if (arg instanceof G.GString) {
-                    // Handle GString dependencies (e.g., "group:artifact:$version")
-                    G.GString gstring = (G.GString) arg;
-                    List<J> strings = gstring.getStrings();
-                    if (strings.size() >= 2 && strings.get(0) instanceof J.Literal && ((J.Literal) strings.get(0)).getValue() != null) {
-                        String firstPart = (String) ((J.Literal) strings.get(0)).getValue();
-                        String[] parts = firstPart.split(":", -1);
-                        if (parts.length >= 2) {
-                            String group = parts[0];
-                            String artifact = parts[1];
-
-                            // Look for this dependency in our accumulator by group:artifact
-                            for (DependencyInfo dep : acc.dependencies.values()) {
-                                if (dep.gav.getGroupId().equals(group) && dep.gav.getArtifactId().equals(artifact)) {
-                                    boolean hasMultipleArgs = methodInvocation.getArguments().size() > 1;
-
-                                    Expression catalogRef = JavaTemplate.apply("libs.#{}", new Cursor(getCursor(), arg), arg.getCoordinates().replace(), dep.getAccessorPath());
-
-                                    catalogRef = catalogRef.withPrefix(gstring.getPrefix());
-
-                                    if (!hasMultipleArgs) {
-                                        catalogRef = catalogRef.withMarkers(
-                                            catalogRef.getMarkers().add(new OmitParentheses(Tree.randomId()))
-                                        );
-                                    }
-
-                                    return catalogRef;
-                                }
-                            }
-                        }
-                    }
-                } else if (arg instanceof G.MapLiteral) {
-                    // Handle map notation - transform to catalog reference
-                    G.MapLiteral map = (G.MapLiteral) arg;
-                    DependencyCoordinates coords = new DependencyCoordinates();
-
-                    for (G.MapEntry entry : map.getElements()) {
-                        String key = extractStringValue(entry.getKey());
-                        String value = extractStringValue(entry.getValue());
-                        extractDependencyCoordinate(key, value, coords);
-                    }
-
-                    if (coords.isComplete()) {
-                        String depKey = coords.group + ":" + coords.artifact + ":" + coords.version;
-                        DependencyInfo dep = acc.dependencies.get(depKey);
-
-                        // If not found by exact version, search by group:artifact only
-                        if (dep == null) {
-                            for (DependencyInfo candidate : acc.dependencies.values()) {
-                                if (candidate.gav.getGroupId().equals(coords.group) && candidate.gav.getArtifactId().equals(coords.artifact)) {
-                                    dep = candidate;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (dep != null) {
-                            // Create a field access for the catalog reference with OmitParentheses marker
-                            // Keep the original argument's prefix space for proper formatting
-                            // Only omit parentheses if this is the only argument (no closure/lambda following)
-                            boolean hasMultipleArgs = methodInvocation.getArguments().size() > 1;
-
-                            Markers markers = hasMultipleArgs ?
-                                    Markers.EMPTY :
-                                    new Markers(Tree.randomId(), singletonList(new OmitParentheses(Tree.randomId())));
-
-                            return catalogReference(map.getPrefix(), markers, dep);
-                        }
-                    }
-                }
-
-                return arg;
+            Expression notation = m.getArguments().get(0);
+            if (notation instanceof G.MapEntry) {
+                // Replace all map entries with a single catalog reference that keeps the first entry's formatting
+                return m.withArguments(singletonList(catalogReference(notation.getPrefix(), notation.getMarkers(), entry)));
             }
+
+            return m.withArguments(mapFirst(m.getArguments(), arg ->
+                    (arg instanceof J.Literal && ((J.Literal) arg).getValue() instanceof String) || arg instanceof G.GString || arg instanceof G.MapLiteral ?
+                            catalogReference(arg.getPrefix(), arg.getMarkers(), entry) :
+                            arg));
+        }
     }
 
-    private class KotlinGradleFileVisitor extends JavaIsoVisitor<ExecutionContext> {
+    private static class KotlinGradleFileVisitor extends JavaIsoVisitor<ExecutionContext> {
         private final DependencyAccumulator acc;
         private boolean removedPropertyDelegations = false;
 
@@ -581,23 +606,13 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         public  J.@Nullable VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
             J.VariableDeclarations vd = super.visitVariableDeclarations(multiVariable, ctx);
 
-            // Check if this is a Kotlin property delegation (val propertyName: String by project)
-            // The property name should be in our list of properties to remove
+            // Remove a property delegation (val propertyName: String by project) whose property the recipe removes
             for (J.VariableDeclarations.NamedVariable variable : vd.getVariables()) {
-                String propertyName = variable.getSimpleName();
-                if (acc.propertyNamesToRemove.contains(propertyName)) {
-                    // Check if this looks like a property delegation by checking the initializer
-                    // For Kotlin property delegations, the initializer is typically an identifier (e.g., "project")
-                    if (variable.getInitializer() instanceof J.Identifier) {
-                        J.Identifier init = (J.Identifier) variable.getInitializer();
-                        // If it's "project", this is likely a "by project" delegation
-                        if ("project".equals(init.getSimpleName())) {
-                            // Mark that we removed a property delegation
-                            removedPropertyDelegations = true;
-                            // Return null to remove this variable declaration
-                            return null;
-                        }
-                    }
+                if (acc.canRemoveProperty(variable.getSimpleName()) &&
+                    variable.getInitializer() instanceof J.Identifier &&
+                    "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName())) {
+                    removedPropertyDelegations = true;
+                    return null;
                 }
             }
 
@@ -637,125 +652,25 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 }
             }
 
-            // Skip project dependencies
-            // Use MethodMatcher if type attribution is available, otherwise check by name
-            if (m.getMethodType() != null && PROJECT_MATCHER.matches(m)) {
-                return m;
-            } else if (m.getMethodType() == null && "project".equals(m.getSimpleName())) {
-                // Without type attribution, check method name directly
+            CatalogEntry entry = findCatalogEntry(getCursor(), acc);
+            if (entry == null) {
                 return m;
             }
 
-            // Only check DEPENDENCY_DSL_MATCHER if type attribution is available
-            if (m.getMethodType() != null && !DEPENDENCY_DSL_MATCHER.matches(m)) {
-                return m;
+            if (m.getArguments().get(0) instanceof J.Assignment) {
+                // Replace all named arguments with a single catalog reference, preserving the prefix of the first argument
+                Space prefixSpace = m.getArguments().get(0).getPrefix();
+                return m.withArguments(singletonList(catalogReference(prefixSpace, Markers.EMPTY, entry)));
             }
 
-            // Process method invocations that have arguments and are in our accumulator
-            if (m.getArguments() != null && !m.getArguments().isEmpty()) {
-                String methodName = m.getSimpleName();
-
-                // Check if this method was identified as a dependency configuration
-                if (acc.configurations.contains(methodName)) {
-                    // Check for map notation dependency (Kotlin named arguments)
-                    DependencyCoordinates coords = new DependencyCoordinates();
-                    boolean isMapNotation = false;
-
-                    for (Expression arg : m.getArguments()) {
-                        if (arg instanceof J.Assignment) {
-                            isMapNotation = true;
-                            J.Assignment assignment = (J.Assignment) arg;
-                            if (assignment.getVariable() instanceof J.Identifier) {
-                                String key = ((J.Identifier) assignment.getVariable()).getSimpleName();
-                                String value = extractStringValue(assignment.getAssignment());
-                                extractDependencyCoordinate(key, value, coords);
-                            }
-                        }
-                    }
-
-                    if (isMapNotation && coords.isComplete()) {
-                        String depKey = coords.group + ":" + coords.artifact + ":" + coords.version;
-                        DependencyInfo dep = acc.dependencies.get(depKey);
-
-                        // If not found by exact version, search by group:artifact only
-                        if (dep == null) {
-                            for (DependencyInfo candidate : acc.dependencies.values()) {
-                                if (candidate.gav.getGroupId().equals(coords.group) && candidate.gav.getArtifactId().equals(coords.artifact)) {
-                                    dep = candidate;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (dep != null) {
-                            // Replace all map entries with a single field access for the catalog
-                            // Preserve the prefix space from the first argument
-                            Space prefixSpace = m.getArguments().isEmpty() ? Space.EMPTY : m.getArguments().get(0).getPrefix();
-
-                            J.FieldAccess catalogRef = catalogReference(prefixSpace, Markers.EMPTY, dep);
-
-                            m = m.withArguments(singletonList(catalogRef));
-                        }
-                    } else {
-                        // Handle regular string dependencies
-                        List<Expression> newArgs = new ArrayList<>();
-                        boolean changed = false;
-
-                        for (Expression arg : m.getArguments()) {
-                            Expression newArg = transformDependencyToVersionCatalog(arg, m, acc);
-                            if (newArg != arg) {
-                                changed = true;
-                            }
-                            newArgs.add(newArg);
-                        }
-
-                        if (changed) {
-                            m = m.withArguments(newArgs);
-                        }
-                    }
-                }
-            }
-
-            return m;
-        }
-
-        private Expression transformDependencyToVersionCatalog(Expression arg, J.MethodInvocation methodInvocation, DependencyAccumulator acc) {
-            if (arg instanceof J.Literal) {
-                J.Literal literal = (J.Literal) arg;
-                if (literal.getValue() instanceof String) {
-                    String depString = (String) literal.getValue();
-                    DependencyInfo dep = acc.dependencies.get(depString);
-
-                    if (dep != null) {
-                        return catalogReference(literal.getPrefix(), Markers.EMPTY, dep);
-                    }
-                }
-            } else if (arg instanceof K.StringTemplate) {
-                // Handle Kotlin string template dependencies
-                K.StringTemplate template = (K.StringTemplate) arg;
-                List<J> strings = template.getStrings();
-                if (strings.size() >= 2 && strings.get(0) instanceof J.Literal && ((J.Literal) strings.get(0)).getValue() != null) {
-                    String firstPart = (String) ((J.Literal) strings.get(0)).getValue();
-                    String[] parts = firstPart.split(":", -1);
-                    if (parts.length >= 2) {
-                        String group = parts[0];
-                        String artifact = parts[1];
-
-                        // Look for this dependency in our accumulator by group:artifact
-                        for (DependencyInfo dep : acc.dependencies.values()) {
-                            if (dep.gav.getGroupId().equals(group) && dep.gav.getArtifactId().equals(artifact)) {
-                                return catalogReference(template.getPrefix(), Markers.EMPTY, dep);
-                            }
-                        }
-                    }
-                }
-            }
-
-            return arg;
+            return m.withArguments(mapFirst(m.getArguments(), arg ->
+                    (arg instanceof J.Literal && ((J.Literal) arg).getValue() instanceof String) || arg instanceof K.StringTemplate ?
+                            catalogReference(arg.getPrefix(), Markers.EMPTY, entry) :
+                            arg));
         }
     }
 
-    private class PropertiesFileVisitor extends PropertiesVisitor<ExecutionContext> {
+    private static class PropertiesFileVisitor extends PropertiesVisitor<ExecutionContext> {
         private final DependencyAccumulator acc;
 
         PropertiesFileVisitor(DependencyAccumulator acc) {
@@ -765,15 +680,9 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         @Override
         public Properties visitFile(Properties.File file, ExecutionContext ctx) {
             Properties.File f = (Properties.File) super.visitFile(file, ctx);
-            if (acc.propertyNamesToRemove.isEmpty()) {
-                return f;
-            }
             Properties.File mapped = f.withContent(ListUtils.map(f.getContent(), content -> {
-                if (content instanceof Properties.Entry) {
-                    Properties.Entry entry = (Properties.Entry) content;
-                    if (acc.propertyNamesToRemove.contains(entry.getKey())) {
-                        return null; // Remove this entry
-                    }
+                if (content instanceof Properties.Entry && acc.canRemoveProperty(((Properties.Entry) content).getKey())) {
+                    return null;
                 }
                 return content;
             }));
