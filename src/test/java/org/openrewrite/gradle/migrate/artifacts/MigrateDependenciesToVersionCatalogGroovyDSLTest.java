@@ -645,4 +645,244 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepParenthesesOfDeclarations() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java-library'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  api("com.google.guava:guava:33.0.0-jre")
+                  implementation 'org.slf4j:slf4j-api:2.0.13'
+              }
+              """,
+            """
+              plugins {
+                  id 'java-library'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  api(libs.guava)
+                  implementation libs.slf4j.api
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void doNotMigrateBuildscriptClasspath() {
+        rewriteRun(
+          buildGradle(
+            """
+              buildscript {
+                  repositories {
+                      mavenCentral()
+                  }
+                  dependencies {
+                      classpath 'com.google.guava:guava:33.0.0-jre'
+                  }
+              }
+
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'org.slf4j:slf4j-api:2.0.13'
+              }
+              """,
+            """
+              buildscript {
+                  repositories {
+                      mavenCentral()
+                  }
+                  dependencies {
+                      classpath 'com.google.guava:guava:33.0.0-jre'
+                  }
+              }
+
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation libs.slf4j.api
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void doNotMigrateBuildSrc() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+              """,
+            spec -> spec.path("buildSrc/build.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'com.google.guava:guava:33.0.0-jre'
+              }
+              """,
+            spec -> spec.path("buildSrc/src/main/groovy/conventions.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'org.slf4j:slf4j-api:2.0.13'
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation libs.slf4j.api
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void keepPropertyReferencedOutsideDependencies() {
+        rewriteRun(
+          properties(
+            """
+              guavaVersion=33.0.0-jre
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              description = "Built with Guava $guavaVersion"
+
+              dependencies {
+                  implementation "com.google.guava:guava:$guavaVersion"
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              description = "Built with Guava $guavaVersion"
+
+              dependencies {
+                  implementation libs.guava
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
 }

@@ -659,4 +659,133 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doNotMigrateVersionsFromScriptVariables() {
+        rewriteRun(
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              val junitVersion = "4.13.2"
+
+              dependencies {
+                  implementation("com.google.guava:guava:33.0.0-jre")
+                  testImplementation("junit:junit:$junitVersion")
+              }
+              """,
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              val junitVersion = "4.13.2"
+
+              dependencies {
+                  implementation(libs.guava)
+                  testImplementation("junit:junit:$junitVersion")
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void doNotMigrateDependenciesConfiguredForOtherProjects() {
+        rewriteRun(
+          settingsGradle(
+            """
+              rootProject.name = "test"
+              include("a")
+              """,
+            spec -> spec.path("settings.gradle.kts")
+          ),
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation("org.slf4j:slf4j-api:2.0.13")
+              }
+
+              subprojects {
+                  apply(plugin = "java")
+                  repositories {
+                      mavenCentral()
+                  }
+                  dependencies {
+                      implementation("com.google.guava:guava:33.0.0-jre")
+                  }
+              }
+              """,
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation(libs.slf4j.api)
+              }
+
+              subprojects {
+                  apply(plugin = "java")
+                  repositories {
+                      mavenCentral()
+                  }
+                  dependencies {
+                      implementation("com.google.guava:guava:33.0.0-jre")
+                  }
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          ),
+          buildGradleKts(
+            "",
+            spec -> spec.path("a/build.gradle.kts")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              slf4j-api = "2.0.13"
+
+              [libraries]
+              slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j-api" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
 }
