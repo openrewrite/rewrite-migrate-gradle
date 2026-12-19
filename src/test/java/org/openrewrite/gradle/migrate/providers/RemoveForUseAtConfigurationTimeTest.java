@@ -28,6 +28,7 @@ import static org.openrewrite.gradle.Assertions.settingsGradle;
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
+import static org.openrewrite.ruby.Assertions.ruby;
 
 class RemoveForUseAtConfigurationTimeTest implements RewriteTest {
 
@@ -355,6 +356,18 @@ class RemoveForUseAtConfigurationTimeTest implements RewriteTest {
             """
               def foo = helper.forUseAtConfigurationTime('foo')
               """
+          )
+        );
+    }
+
+    @Test
+    void doNotChangeARubyFile() {
+        rewriteRun(
+          ruby(
+            """
+              token = providers.gradleProperty('token').forUseAtConfigurationTime
+              """,
+            spec -> spec.path("Dangerfile")
           )
         );
     }

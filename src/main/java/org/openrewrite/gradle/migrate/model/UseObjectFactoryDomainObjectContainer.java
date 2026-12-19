@@ -19,9 +19,11 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
+import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.Tree;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.gradle.migrate.internal.GradleBuildLogic;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.tree.*;
@@ -52,7 +54,7 @@ public class UseObjectFactoryDomainObjectContainer extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return new JavaIsoVisitor<ExecutionContext>() {
+        return Preconditions.check(GradleBuildLogic.isScriptOrPluginSource(), new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
@@ -85,7 +87,7 @@ public class UseObjectFactoryDomainObjectContainer extends Recipe {
                 }
                 return select instanceof J.Identifier && "project".equals(((J.Identifier) select).getSimpleName());
             }
-        };
+        });
     }
 
     private static boolean isScript(JavaSourceFile source) {
