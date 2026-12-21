@@ -885,4 +885,183 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doNotMigrateIncludedBuildBesideRootBuild() {
+        rewriteRun(
+          settingsGradle(
+            """
+              rootProject.name = 'build-logic'
+              """,
+            spec -> spec.path("build-logic/settings.gradle")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'com.google.guava:guava:33.0.0-jre'
+              }
+              """,
+            spec -> spec.path("build-logic/build.gradle")
+          ),
+          settingsGradle(
+            """
+              rootProject.name = 'test'
+              includeBuild 'build-logic'
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotMigrateMapNotationVersionFromScriptVariable() {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              ext.guavaVersion = '33.0.0-jre'
+
+              dependencies {
+                  implementation version: guavaVersion, group: 'com.google.guava', name: 'guava'
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepPropertyReferencedInDependencyClosure() {
+        rewriteRun(
+          properties(
+            """
+              guavaVersion=33.0.0-jre
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation("com.google.guava:guava:$guavaVersion") {
+                      because "Guava $guavaVersion fixes a CVE"
+                  }
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation(libs.guava) {
+                      because "Guava $guavaVersion fixes a CVE"
+                  }
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
+    void ignoreCatalogOfIncludedBuild() {
+        rewriteRun(
+          toml(
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava-lib = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("build-logic/gradle/libs.versions.toml")
+          ),
+          settingsGradle(
+            """
+              rootProject.name = 'build-logic'
+              """,
+            spec -> spec.path("build-logic/settings.gradle")
+          ),
+          settingsGradle(
+            """
+              rootProject.name = 'test'
+              includeBuild 'build-logic'
+              """
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation 'com.google.guava:guava:33.0.0-jre'
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation libs.guava
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
 }

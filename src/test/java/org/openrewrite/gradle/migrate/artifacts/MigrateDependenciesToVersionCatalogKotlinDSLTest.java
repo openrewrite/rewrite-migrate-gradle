@@ -788,4 +788,90 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doNotMigrateVersionPropertyShadowedByScriptVariable() {
+        rewriteRun(
+          properties(
+            """
+              junitVersion=4.12
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              val junitVersion = "4.13.2"
+
+              dependencies {
+                  testImplementation("junit:junit:$junitVersion")
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          )
+        );
+    }
+
+    @Test
+    void keepPropertyReadThroughExtraPropertiesDelegate() {
+        rewriteRun(
+          properties(
+            """
+              junitVersion=4.13.2
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              val junitVersion: String by project.extra
+
+              dependencies {
+                  testImplementation("junit:junit:$junitVersion")
+              }
+              """,
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              val junitVersion: String by project.extra
+
+              dependencies {
+                  testImplementation(libs.junit)
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              junit = "4.13.2"
+
+              [libraries]
+              junit = { group = "junit", name = "junit", version.ref = "junit" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
 }

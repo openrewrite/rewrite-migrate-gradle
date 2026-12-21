@@ -48,6 +48,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static java.util.Collections.emptyList;
+import static java.util.Collections.emptyMap;
 import static java.util.Collections.singletonList;
 import static org.openrewrite.internal.ListUtils.mapFirst;
 
@@ -77,8 +78,8 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         final Map<String, String> propertyValues = new LinkedHashMap<>();
         final List<String> scriptTexts = new ArrayList<>();
         final List<Path> settingsDirectories = new ArrayList<>();
-        final Map<String, CatalogEntry> existingLibraries = new LinkedHashMap<>();
-        boolean catalogExists = false;
+        final Map<Path, Map<String, CatalogEntry>> librariesByCatalogDirectory = new HashMap<>();
+        final Map<String, Boolean> assignedVariables = new HashMap<>();
 
         @Nullable
         Map<String, CatalogEntry> catalog;
@@ -104,6 +105,8 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 artifactAliasCounts.merge(toAlias(declaration.artifact), 1, Integer::sum);
             }
 
+            boolean catalogExists = catalogExists();
+            Map<String, CatalogEntry> existingLibraries = librariesByCatalogDirectory.getOrDefault(rootDirectory(), emptyMap());
             Set<String> existingAliases = new HashSet<>();
             for (CatalogEntry existing : existingLibraries.values()) {
                 existingAliases.add(existing.alias);
@@ -154,8 +157,28 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
          */
         private boolean isMigratable(Declaration declaration) {
             return declaration.eligible &&
-                   (declaration.versionVariable == null || propertyValues.containsKey(declaration.versionVariable)) &&
+                   (declaration.versionVariable == null ||
+                    propertyValues.containsKey(declaration.versionVariable) && !isAssignedInScripts(declaration.versionVariable)) &&
                    isProjectBuildScript(declaration.sourcePath);
+        }
+
+        /**
+         * Whether a script assigns the variable, which then shadows the {@code gradle.properties} value of the same name.
+         */
+        private boolean isAssignedInScripts(String name) {
+            return assignedVariables.computeIfAbsent(name, n -> {
+                String quoted = Pattern.quote(n);
+                Pattern assignment = Pattern.compile(
+                        "(?<![\\w\"'])" + quoted + "\\s*(:\\s*[\\w.?<>]+\\s*)?=(?!=)" +
+                        "|\\[\\s*[\"']" + quoted + "[\"']\\s*]\\s*=(?!=)" +
+                        "|\\bset\\(\\s*[\"']" + quoted + "[\"']");
+                for (String text : scriptTexts) {
+                    if (assignment.matcher(text).find()) {
+                        return true;
+                    }
+                }
+                return false;
+            });
         }
 
         private boolean isProjectBuildScript(Path sourcePath) {
@@ -168,18 +191,36 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     return false;
                 }
             }
-            Path rootDirectory = null;
-            for (Path settingsDirectory : settingsDirectories) {
-                if (rootDirectory == null || settingsDirectory.getNameCount() < rootDirectory.getNameCount()) {
-                    rootDirectory = settingsDirectory;
-                }
-            }
+            Path rootDirectory = rootDirectory();
             for (Path settingsDirectory : settingsDirectories) {
                 if (!settingsDirectory.equals(rootDirectory) && sourcePath.startsWith(settingsDirectory)) {
                     return false;
                 }
             }
             return true;
+        }
+
+        /**
+         * Whether the root build already has a version catalog, ignoring those of included builds.
+         */
+        boolean catalogExists() {
+            return librariesByCatalogDirectory.containsKey(rootDirectory());
+        }
+
+        private Path rootDirectory() {
+            Path rootDirectory = Paths.get("");
+            boolean found = false;
+            for (Path settingsDirectory : settingsDirectories) {
+                if (!found || depth(settingsDirectory) < depth(rootDirectory)) {
+                    rootDirectory = settingsDirectory;
+                    found = true;
+                }
+            }
+            return rootDirectory;
+        }
+
+        private static int depth(Path directory) {
+            return directory.toString().isEmpty() ? 0 : directory.getNameCount();
         }
 
         /**
@@ -199,7 +240,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 return false;
             }
             Pattern reference = Pattern.compile("(?<!\\w)" + Pattern.quote(name) + "(?!\\w)");
-            Pattern delegate = Pattern.compile("\\bval\\s+" + Pattern.quote(name) + "\\s*(:\\s*[\\w.?]+\\s*)?by\\s+project\\b");
+            Pattern delegate = Pattern.compile("\\bval\\s+" + Pattern.quote(name) + "\\s*(:\\s*[\\w.?]+\\s*)?by\\s+project(?![\\w.])");
             int references = 0;
             int delegates = 0;
             for (String text : scriptTexts) {
@@ -248,9 +289,25 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             }
             J.MethodInvocation m = dependency.getTree();
             String versionVariable = dependency.getVersionVariable();
-            int variableReferences = versionVariable == null ? 0 :
-                    count(Pattern.compile("(?<!\\w)" + Pattern.quote(versionVariable) + "(?!\\w)"), m.printTrimmed(dependency.getCursor().getParentOrThrow()));
-            boolean eligible = hasOnlyCoordinates(m) && isCatalogAccessible(dependency.getCursor(), sourcePath);
+            boolean knownVersion = true;
+            if (versionVariable == null) {
+                Expression versionValue = mapVersionValue(m);
+                if (versionValue instanceof J.Identifier) {
+                    versionVariable = ((J.Identifier) versionValue).getSimpleName();
+                } else if (versionValue != null && !(versionValue instanceof J.Literal)) {
+                    knownVersion = false;
+                }
+            }
+            int variableReferences = 0;
+            if (versionVariable != null) {
+                Pattern reference = Pattern.compile("(?<!\\w)" + Pattern.quote(versionVariable) + "(?!\\w)");
+                for (Expression arg : m.getArguments()) {
+                    if (!(arg instanceof J.Lambda)) {
+                        variableReferences += count(reference, arg.printTrimmed(dependency.getCursor()));
+                    }
+                }
+            }
+            boolean eligible = knownVersion && hasOnlyCoordinates(m) && isCatalogAccessible(dependency.getCursor(), sourcePath);
             return new Declaration(group, artifact, version, versionVariable, variableReferences, eligible, sourcePath);
         }
     }
@@ -345,6 +402,9 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
     }
 
     private static void collectExistingLibraries(SourceFile catalogFile, DependencyAccumulator acc) {
+        Path catalogDirectory = catalogFile.getSourcePath().getParent().getParent();
+        Map<String, CatalogEntry> libraries = acc.librariesByCatalogDirectory.computeIfAbsent(
+                catalogDirectory == null ? Paths.get("") : catalogDirectory, d -> new LinkedHashMap<>());
         new VersionCatalog.Matcher().get(new Cursor(new Cursor(null, Cursor.ROOT_VALUE), catalogFile)).ifPresent(catalog -> {
             Map<String, String> declarations = catalog.getVersionDeclarations();
             for (VersionCatalog.Entry library : catalog.getLibraryVersions().values()) {
@@ -356,7 +416,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                         // Gradle treats '-', '_' and '.' in an alias as accessor separators
                         String alias = ((Toml.Identifier) keyValue.getKey()).getName().replaceAll("[_.]", "-");
                         GroupArtifact ga = catalogLibrary.getGroupArtifact();
-                        acc.existingLibraries.put(ga.getGroupId() + ":" + ga.getArtifactId(),
+                        libraries.put(ga.getGroupId() + ":" + ga.getArtifactId(),
                                 new CatalogEntry(ga.getGroupId(), ga.getArtifactId(), version, alias));
                     }
                 }
@@ -398,11 +458,30 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         return strings.size() == 2 && strings.get(0) instanceof J.Literal && !(strings.get(1) instanceof J.Literal);
     }
 
+    private static @Nullable Expression mapVersionValue(J.MethodInvocation m) {
+        List<Expression> entries = new ArrayList<>(m.getArguments());
+        if (!entries.isEmpty() && entries.get(0) instanceof G.MapLiteral) {
+            entries = new ArrayList<>(((G.MapLiteral) entries.get(0)).getElements());
+        }
+        for (Expression entry : entries) {
+            if (entry instanceof G.MapEntry && "version".equals(keyName(((G.MapEntry) entry).getKey()))) {
+                return ((G.MapEntry) entry).getValue();
+            } else if (entry instanceof J.Assignment && "version".equals(keyName(((J.Assignment) entry).getVariable()))) {
+                return ((J.Assignment) entry).getAssignment();
+            }
+        }
+        return null;
+    }
+
     private static boolean isCoordinateKey(Expression key) {
-        String name = key instanceof J.Literal ? String.valueOf(((J.Literal) key).getValue()) :
+        String name = keyName(key);
+        return "group".equals(name) || "name".equals(name) || "version".equals(name);
+    }
+
+    private static @Nullable String keyName(Expression key) {
+        return key instanceof J.Literal ? String.valueOf(((J.Literal) key).getValue()) :
                 key instanceof J.Identifier ? ((J.Identifier) key).getSimpleName() :
                         null;
-        return "group".equals(name) || "name".equals(name) || "version".equals(name);
     }
 
     /**
@@ -468,7 +547,6 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     Path sourcePath = sourceFile.getSourcePath();
 
                     if (sourcePath.endsWith(CATALOG_PATH)) {
-                        acc.catalogExists = true;
                         collectExistingLibraries(sourceFile, acc);
                         return tree;
                     }
@@ -508,7 +586,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
 
     @Override
     public Collection<? extends SourceFile> generate(DependencyAccumulator acc, ExecutionContext ctx) {
-        if (acc.getCatalog().isEmpty() || acc.catalogExists) {
+        if (acc.getCatalog().isEmpty() || acc.catalogExists()) {
             return emptyList();
         }
 
