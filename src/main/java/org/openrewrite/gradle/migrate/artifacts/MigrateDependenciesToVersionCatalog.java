@@ -33,6 +33,8 @@ import org.openrewrite.java.tree.Space;
 import org.openrewrite.kotlin.tree.K;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.marker.SearchResult;
+import org.openrewrite.maven.tree.Dependency;
+import org.openrewrite.maven.tree.DependencyNotation;
 import org.openrewrite.maven.tree.GroupArtifact;
 import org.openrewrite.maven.tree.Version;
 import org.openrewrite.properties.PropertiesVisitor;
@@ -445,7 +447,9 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             return true;
         } else if (notation instanceof J.Literal) {
             Object value = ((J.Literal) notation).getValue();
-            return value instanceof String && ((String) value).split(":", -1).length == 3 && !((String) value).contains("@");
+            Dependency dependency = value instanceof String ? DependencyNotation.parse((String) value) : null;
+            return dependency != null && dependency.getVersion() != null &&
+                   dependency.getClassifier() == null && dependency.getType() == null;
         }
         List<J> strings = notation instanceof G.GString ? ((G.GString) notation).getStrings() :
                 notation instanceof K.StringTemplate ? ((K.StringTemplate) notation).getStrings() :
