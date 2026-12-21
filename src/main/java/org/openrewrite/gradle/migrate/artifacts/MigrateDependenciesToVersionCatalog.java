@@ -74,7 +74,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 " * Replace dependency declarations with catalog references (e.g., `libs.spring.core`)\n" +
                 " * Migrate version properties from `gradle.properties` to the version catalog\n" +
                 " * Preserve project dependencies unchanged\n\n" +
-                "**Note:** If a version catalog already exists, the recipe will not modify it.";
+                "**Note:** If a version catalog already exists, the recipe does not modify it and replaces only declarations of libraries that catalog already defines.";
 
     static class DependencyAccumulator {
         final List<Declaration> declarations = new ArrayList<>();
