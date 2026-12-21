@@ -126,6 +126,9 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     catalog.put(declaration.getGroupArtifact(), existing);
                     continue;
                 }
+                if (catalogExists) {
+                    continue;
+                }
                 String alias = artifactAliasCounts.get(artifactAlias) == 1 && !existingAliases.contains(artifactAlias) ?
                         artifactAlias :
                         uniqueAlias(usedAliases, qualifiedAlias(group, artifact, true), qualifiedAlias(group, artifact, false));

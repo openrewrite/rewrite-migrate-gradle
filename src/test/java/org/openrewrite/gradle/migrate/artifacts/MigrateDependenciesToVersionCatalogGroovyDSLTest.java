@@ -350,10 +350,8 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
         );
     }
 
-    /// When a version catalog already exists, the recipe will not modify it.
-    /// This is the current behavior - merging is not yet implemented.
     @Test
-    void whenVersionCatalogAlreadyExists() {
+    void referenceOnlyLibrariesOfExistingCatalog() {
         rewriteRun(
           toml(
             """
@@ -376,6 +374,7 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               }
 
               dependencies {
+                  implementation 'com.google.guava:guava:31.0-jre'
                   implementation 'org.springframework:spring-core:5.3.0'
                   testImplementation 'junit:junit:4.13.2'
               }
@@ -390,8 +389,9 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               }
 
               dependencies {
-                  implementation libs.spring.core
-                  testImplementation libs.junit
+                  implementation libs.guava
+                  implementation 'org.springframework:spring-core:5.3.0'
+                  testImplementation 'junit:junit:4.13.2'
               }
               """
           )
