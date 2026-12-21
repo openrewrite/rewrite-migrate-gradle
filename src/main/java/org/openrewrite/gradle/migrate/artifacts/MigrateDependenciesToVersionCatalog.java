@@ -19,7 +19,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
-import org.openrewrite.gradle.IsBuildGradle;
 import org.openrewrite.gradle.trait.GradleDependency;
 import org.openrewrite.gradle.trait.VersionCatalog;
 import org.openrewrite.gradle.trait.VersionCatalogLibrary;
@@ -48,7 +47,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static java.util.Collections.emptyList;
-import static java.util.Collections.emptyMap;
 import static java.util.Collections.singletonList;
 import static org.openrewrite.internal.ListUtils.mapFirst;
 
@@ -80,6 +78,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         final List<Path> settingsDirectories = new ArrayList<>();
         final Map<Path, Map<String, CatalogEntry>> librariesByCatalogDirectory = new HashMap<>();
         final Map<String, Boolean> assignedVariables = new HashMap<>();
+        final Map<String, Boolean> removableProperties = new HashMap<>();
 
         @Nullable
         Map<String, CatalogEntry> catalog;
@@ -100,39 +99,34 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                 }
             }
 
+            catalog = new LinkedHashMap<>();
+            Map<String, CatalogEntry> existingLibraries = librariesByCatalogDirectory.get(rootDirectory());
+            if (existingLibraries != null) {
+                for (String groupArtifact : highestDeclarations.keySet()) {
+                    CatalogEntry existing = existingLibraries.get(groupArtifact);
+                    if (existing != null) {
+                        catalog.put(groupArtifact, existing);
+                    }
+                }
+                return catalog;
+            }
+
             Map<String, Integer> artifactAliasCounts = new HashMap<>();
             for (Declaration declaration : highestDeclarations.values()) {
                 artifactAliasCounts.merge(toAlias(declaration.artifact), 1, Integer::sum);
             }
-
-            boolean catalogExists = catalogExists();
-            Map<String, CatalogEntry> existingLibraries = librariesByCatalogDirectory.getOrDefault(rootDirectory(), emptyMap());
-            Set<String> existingAliases = new HashSet<>();
-            for (CatalogEntry existing : existingLibraries.values()) {
-                existingAliases.add(existing.alias);
-            }
-            Set<String> usedAliases = new HashSet<>(existingAliases);
-            for (Declaration declaration : highestDeclarations.values()) {
-                String artifactAlias = toAlias(declaration.artifact);
-                if (artifactAliasCounts.get(artifactAlias) == 1) {
-                    usedAliases.add(artifactAlias);
+            Set<String> usedAliases = new HashSet<>();
+            for (Map.Entry<String, Integer> aliasCount : artifactAliasCounts.entrySet()) {
+                if (aliasCount.getValue() == 1) {
+                    usedAliases.add(aliasCount.getKey());
                 }
             }
 
-            catalog = new LinkedHashMap<>();
             for (Declaration declaration : highestDeclarations.values()) {
                 String group = declaration.group;
                 String artifact = declaration.artifact;
                 String artifactAlias = toAlias(artifact);
-                CatalogEntry existing = existingLibraries.get(declaration.getGroupArtifact());
-                if (existing != null) {
-                    catalog.put(declaration.getGroupArtifact(), existing);
-                    continue;
-                }
-                if (catalogExists) {
-                    continue;
-                }
-                String alias = artifactAliasCounts.get(artifactAlias) == 1 && !existingAliases.contains(artifactAlias) ?
+                String alias = artifactAliasCounts.get(artifactAlias) == 1 ?
                         artifactAlias :
                         uniqueAlias(usedAliases, qualifiedAlias(group, artifact, true), qualifiedAlias(group, artifact, false));
                 catalog.put(declaration.getGroupArtifact(), new CatalogEntry(group, artifact, resolveVersion(declaration.version), alias));
@@ -227,6 +221,10 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
          * Whether a property can be removed because every script reference to it is a migrated declaration or its {@code by project} delegate.
          */
         boolean canRemoveProperty(String name) {
+            return removableProperties.computeIfAbsent(name, this::isOnlyReferencedByMigratedDeclarations);
+        }
+
+        private boolean isOnlyReferencedByMigratedDeclarations(String name) {
             if (!propertyValues.containsKey(name)) {
                 return false;
             }
@@ -239,7 +237,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             if (migratedReferences == 0) {
                 return false;
             }
-            Pattern reference = Pattern.compile("(?<!\\w)" + Pattern.quote(name) + "(?!\\w)");
+            Pattern reference = referencePattern(name);
             Pattern delegate = Pattern.compile("\\bval\\s+" + Pattern.quote(name) + "\\s*(:\\s*[\\w.?]+\\s*)?by\\s+project(?![\\w.])");
             int references = 0;
             int delegates = 0;
@@ -264,9 +262,6 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         @Nullable
         String versionVariable;
 
-        /**
-         * Number of times the declaration mentions its version variable.
-         */
         int variableReferences;
 
         /**
@@ -300,7 +295,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             }
             int variableReferences = 0;
             if (versionVariable != null) {
-                Pattern reference = Pattern.compile("(?<!\\w)" + Pattern.quote(versionVariable) + "(?!\\w)");
+                Pattern reference = referencePattern(versionVariable);
                 for (Expression arg : m.getArguments()) {
                     if (!(arg instanceof J.Lambda)) {
                         variableReferences += count(reference, arg.printTrimmed(dependency.getCursor()));
@@ -318,6 +313,10 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         String artifact;
         String version;
         String alias;
+    }
+
+    private static Pattern referencePattern(String name) {
+        return Pattern.compile("(?<!\\w)" + Pattern.quote(name) + "(?!\\w)");
     }
 
     private static int count(Pattern pattern, String text) {
@@ -390,9 +389,6 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         return true;
     }
 
-    /**
-     * Finds the catalog entry that replaces the dependency declared by the method invocation at the cursor.
-     */
     private static @Nullable CatalogEntry findCatalogEntry(Cursor cursor, DependencyAccumulator acc) {
         Path sourcePath = cursor.firstEnclosingOrThrow(SourceFile.class).getSourcePath();
         return new GradleDependency.Matcher().get(cursor)
@@ -521,21 +517,18 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
     @Override
     public TreeVisitor<?, ExecutionContext> getScanner(DependencyAccumulator acc) {
         return Preconditions.check(
-            Preconditions.or(
-                new IsBuildGradle<>(),
-                new TreeVisitor<Tree, ExecutionContext>() {
-                    @Override
-                    public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
-                        if (tree instanceof SourceFile) {
-                            Path path = ((SourceFile) tree).getSourcePath();
-                            if (path.endsWith(GRADLE_PROPERTIES) || path.endsWith(CATALOG_PATH) || isGradleScript(path)) {
-                                return SearchResult.found(tree);
-                            }
+            new TreeVisitor<Tree, ExecutionContext>() {
+                @Override
+                public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                    if (tree instanceof SourceFile) {
+                        Path path = ((SourceFile) tree).getSourcePath();
+                        if (path.endsWith(GRADLE_PROPERTIES) || path.endsWith(CATALOG_PATH) || isGradleScript(path)) {
+                            return SearchResult.found(tree);
                         }
-                        return tree;
                     }
+                    return tree;
                 }
-            ),
+            },
             new TreeVisitor<Tree, ExecutionContext>() {
                 @Override
                 public Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
@@ -664,7 +657,6 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
 
             Expression notation = m.getArguments().get(0);
             if (notation instanceof G.MapEntry) {
-                // Replace all map entries with a single catalog reference that keeps the first entry's formatting
                 return m.withArguments(singletonList(catalogReference(notation.getPrefix(), notation.getMarkers(), entry)));
             }
 
@@ -689,9 +681,9 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
 
             // Remove a property delegation (val propertyName: String by project) whose property the recipe removes
             for (J.VariableDeclarations.NamedVariable variable : vd.getVariables()) {
-                if (acc.canRemoveProperty(variable.getSimpleName()) &&
-                    variable.getInitializer() instanceof J.Identifier &&
-                    "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName())) {
+                if (variable.getInitializer() instanceof J.Identifier &&
+                    "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName()) &&
+                    acc.canRemoveProperty(variable.getSimpleName())) {
                     removedPropertyDelegations = true;
                     return null;
                 }
@@ -739,7 +731,6 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             }
 
             if (m.getArguments().get(0) instanceof J.Assignment) {
-                // Replace all named arguments with a single catalog reference, preserving the prefix of the first argument
                 Space prefixSpace = m.getArguments().get(0).getPrefix();
                 return m.withArguments(singletonList(catalogReference(prefixSpace, Markers.EMPTY, entry)));
             }
