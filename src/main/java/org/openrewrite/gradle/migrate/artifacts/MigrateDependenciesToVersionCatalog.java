@@ -19,6 +19,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
+import org.openrewrite.gradle.trait.ExtraProperty;
 import org.openrewrite.gradle.trait.GradleDependency;
 import org.openrewrite.gradle.trait.VersionCatalog;
 import org.openrewrite.gradle.trait.VersionCatalogLibrary;
@@ -31,6 +32,7 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JLeftPadded;
 import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.Space;
+import org.openrewrite.kotlin.marker.By;
 import org.openrewrite.kotlin.tree.K;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.marker.SearchResult;
@@ -46,8 +48,6 @@ import org.openrewrite.toml.tree.Toml;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
@@ -79,10 +79,10 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
     static class DependencyAccumulator {
         final List<Declaration> declarations = new ArrayList<>();
         final Map<String, String> propertyValues = new LinkedHashMap<>();
-        final List<String> scriptTexts = new ArrayList<>();
+        final Set<String> assignedNames = new HashSet<>();
+        final Map<String, Integer> referenceCounts = new HashMap<>();
         final List<Path> settingsDirectories = new ArrayList<>();
         final Map<Path, Map<String, CatalogEntry>> librariesByCatalogDirectory = new HashMap<>();
-        final Map<String, Boolean> assignedVariables = new HashMap<>();
         final Map<String, Boolean> removableProperties = new HashMap<>();
 
         @Nullable
@@ -157,27 +157,8 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         private boolean isMigratable(Declaration declaration) {
             return declaration.eligible &&
                    (declaration.versionVariable == null ||
-                    propertyValues.containsKey(declaration.versionVariable) && !isAssignedInScripts(declaration.versionVariable)) &&
+                    propertyValues.containsKey(declaration.versionVariable) && !assignedNames.contains(declaration.versionVariable)) &&
                    isProjectBuildScript(declaration.sourcePath);
-        }
-
-        /**
-         * Whether a script assigns the variable, which then shadows the {@code gradle.properties} value of the same name.
-         */
-        private boolean isAssignedInScripts(String name) {
-            return assignedVariables.computeIfAbsent(name, n -> {
-                String quoted = Pattern.quote(n);
-                Pattern assignment = Pattern.compile(
-                        "(?<![\\w\"'])" + quoted + "\\s*(:\\s*[\\w.?<>]+\\s*)?=(?!=)" +
-                        "|\\[\\s*[\"']" + quoted + "[\"']\\s*]\\s*=(?!=)" +
-                        "|\\bset\\(\\s*[\"']" + quoted + "[\"']");
-                for (String text : scriptTexts) {
-                    if (assignment.matcher(text).find()) {
-                        return true;
-                    }
-                }
-                return false;
-            });
         }
 
         private boolean isProjectBuildScript(Path sourcePath) {
@@ -239,18 +220,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     migratedReferences += declaration.variableReferences;
                 }
             }
-            if (migratedReferences == 0) {
-                return false;
-            }
-            Pattern reference = referencePattern(name);
-            Pattern delegate = Pattern.compile("\\bval\\s+" + Pattern.quote(name) + "\\s*(:\\s*[\\w.?]+\\s*)?by\\s+project(?![\\w.])");
-            int references = 0;
-            int delegates = 0;
-            for (String text : scriptTexts) {
-                references += count(reference, text);
-                delegates += count(delegate, text);
-            }
-            return references == migratedReferences + delegates;
+            return migratedReferences > 0 && referenceCounts.getOrDefault(name, 0) == migratedReferences;
         }
 
         String resolveVersion(String version) {
@@ -300,12 +270,13 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             }
             int variableReferences = 0;
             if (versionVariable != null) {
-                Pattern reference = referencePattern(versionVariable);
+                Map<String, Integer> references = new HashMap<>();
                 for (Expression arg : m.getArguments()) {
                     if (!(arg instanceof J.Lambda)) {
-                        variableReferences += count(reference, arg.printTrimmed(dependency.getCursor()));
+                        new ReferenceCounter().visit(arg, references, dependency.getCursor());
                     }
                 }
+                variableReferences = references.getOrDefault(versionVariable, 0);
             }
             boolean eligible = knownVersion && hasOnlyCoordinates(m) && isCatalogAccessible(dependency.getCursor());
             return new Declaration(group, artifact, version, versionVariable, variableReferences, eligible, sourcePath);
@@ -320,17 +291,87 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         String alias;
     }
 
-    private static Pattern referencePattern(String name) {
-        return Pattern.compile("(?<!\\w)" + Pattern.quote(name) + "(?!\\w)");
+    /**
+     * Counts the identifiers and string literals naming each property, except the names of declared variables other than {@code by} delegates that read the property.
+     */
+    private static class ReferenceCounter extends JavaIsoVisitor<Map<String, Integer>> {
+        @Override
+        public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Map<String, Integer> counts) {
+            if (multiVariable.getMarkers().findFirst(By.class).isPresent()) {
+                for (J.VariableDeclarations.NamedVariable variable : multiVariable.getVariables()) {
+                    if (!isProjectDelegate(variable)) {
+                        counts.merge(variable.getSimpleName(), 1, Integer::sum);
+                    }
+                }
+            }
+            return super.visitVariableDeclarations(multiVariable, counts);
+        }
+
+        @Override
+        public J.Identifier visitIdentifier(J.Identifier identifier, Map<String, Integer> counts) {
+            Object parent = getCursor().getParentTreeCursor().getValue();
+            if (!(parent instanceof J.VariableDeclarations.NamedVariable && ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier)) {
+                counts.merge(identifier.getSimpleName(), 1, Integer::sum);
+            }
+            return super.visitIdentifier(identifier, counts);
+        }
+
+        @Override
+        public J.Literal visitLiteral(J.Literal literal, Map<String, Integer> counts) {
+            if (literal.getValue() instanceof String) {
+                counts.merge((String) literal.getValue(), 1, Integer::sum);
+            }
+            return super.visitLiteral(literal, counts);
+        }
     }
 
-    private static int count(Pattern pattern, String text) {
-        Matcher matcher = pattern.matcher(text);
-        int count = 0;
-        while (matcher.find()) {
-            count++;
+    /**
+     * Collects the names a script assigns, which then shadow the {@code gradle.properties} values of the same name.
+     */
+    private static class AssignmentCollector extends JavaIsoVisitor<Set<String>> {
+        @Override
+        public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Set<String> names) {
+            if (!multiVariable.getMarkers().findFirst(By.class).isPresent()) {
+                for (J.VariableDeclarations.NamedVariable variable : multiVariable.getVariables()) {
+                    names.add(variable.getSimpleName());
+                }
+            } else {
+                String extraProperty = ExtraProperty.Matcher.assignedProperty(getCursor());
+                if (extraProperty != null) {
+                    names.add(extraProperty);
+                }
+            }
+            return super.visitVariableDeclarations(multiVariable, names);
         }
-        return count;
+
+        @Override
+        public J.Assignment visitAssignment(J.Assignment assignment, Set<String> names) {
+            String name = ExtraProperty.Matcher.assignedProperty(getCursor());
+            if (name == null && assignment.getVariable() instanceof J.Identifier) {
+                name = ((J.Identifier) assignment.getVariable()).getSimpleName();
+            } else if (name == null && assignment.getVariable() instanceof J.FieldAccess) {
+                name = ((J.FieldAccess) assignment.getVariable()).getSimpleName();
+            }
+            if (name != null) {
+                names.add(name);
+            }
+            return super.visitAssignment(assignment, names);
+        }
+
+        @Override
+        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<String> names) {
+            if ("set".equals(method.getSimpleName()) && !method.getArguments().isEmpty() &&
+                method.getArguments().get(0) instanceof J.Literal &&
+                ((J.Literal) method.getArguments().get(0)).getValue() instanceof String) {
+                names.add((String) ((J.Literal) method.getArguments().get(0)).getValue());
+            }
+            return super.visitMethodInvocation(method, names);
+        }
+    }
+
+    private static boolean isProjectDelegate(J.VariableDeclarations.NamedVariable variable) {
+        return variable.getInitializer() instanceof J.Identifier &&
+               "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName());
     }
 
     /**
@@ -559,7 +600,8 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                         return tree;
                     }
 
-                    acc.scriptTexts.add(sourceFile.printAll());
+                    new AssignmentCollector().visit(sourceFile, acc.assignedNames);
+                    new ReferenceCounter().visit(sourceFile, acc.referenceCounts);
                     String fileName = sourcePath.getFileName().toString();
                     if (fileName.equals("settings.gradle") || fileName.equals("settings.gradle.kts")) {
                         Path directory = sourcePath.getParent();
@@ -682,9 +724,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
 
             // Remove a property delegation (val propertyName: String by project) whose property the recipe removes
             for (J.VariableDeclarations.NamedVariable variable : vd.getVariables()) {
-                if (variable.getInitializer() instanceof J.Identifier &&
-                    "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName()) &&
-                    acc.canRemoveProperty(variable.getSimpleName())) {
+                if (isProjectDelegate(variable) && acc.canRemoveProperty(variable.getSimpleName())) {
                     removedPropertyDelegations = true;
                     return null;
                 }

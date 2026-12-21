@@ -887,6 +887,61 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
     }
 
     @Test
+    void ignorePropertyMentionedInComment() {
+        rewriteRun(
+          properties(
+            """
+              guavaVersion=33.0.0-jre
+              """,
+            """
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradle(
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  // guavaVersion = '32.1.3-jre' fails on Java 8
+                  implementation "com.google.guava:guava:$guavaVersion"
+              }
+              """,
+            """
+              plugins {
+                  id 'java'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  // guavaVersion = '32.1.3-jre' fails on Java 8
+                  implementation libs.guava
+              }
+              """
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
     void doNotMigrateIncludedBuildBesideRootBuild() {
         rewriteRun(
           settingsGradle(

@@ -870,6 +870,36 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
     }
 
     @Test
+    void doNotMigrateVersionPropertyShadowedByExtraDelegate() {
+        rewriteRun(
+          properties(
+            """
+              junitVersion=4.12
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              val junitVersion by extra("4.13.2")
+
+              dependencies {
+                  testImplementation("junit:junit:$junitVersion")
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          )
+        );
+    }
+
+    @Test
     void keepPropertyReadThroughExtraPropertiesDelegate() {
         rewriteRun(
           properties(
