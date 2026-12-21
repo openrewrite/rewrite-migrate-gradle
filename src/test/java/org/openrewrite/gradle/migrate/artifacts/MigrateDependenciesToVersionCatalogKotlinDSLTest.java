@@ -790,6 +790,56 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
     }
 
     @Test
+    void migrateDependenciesInConfigureOfTaskProvider() {
+        rewriteRun(
+          buildGradleKts(
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              tasks.named("compileJava").configure {
+                  project.dependencies {
+                      implementation("com.google.guava:guava:33.0.0-jre")
+                  }
+              }
+              """,
+            """
+              plugins {
+                  id("java")
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              tasks.named("compileJava").configure {
+                  project.dependencies {
+                      implementation(libs.guava)
+                  }
+              }
+              """,
+            spec -> spec.path("build.gradle.kts")
+          ),
+          toml(
+            doesNotExist(),
+            """
+              [versions]
+              guava = "33.0.0-jre"
+
+              [libraries]
+              guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+              """,
+            spec -> spec.path("gradle/libs.versions.toml")
+          )
+        );
+    }
+
+    @Test
     void doNotMigrateVersionPropertyShadowedByScriptVariable() {
         rewriteRun(
           properties(

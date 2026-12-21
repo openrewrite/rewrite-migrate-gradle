@@ -29,6 +29,7 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JLeftPadded;
+import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.kotlin.tree.K;
 import org.openrewrite.marker.Markers;
@@ -50,6 +51,8 @@ import java.util.regex.Pattern;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
+import static org.openrewrite.gradle.migrate.internal.BuildScripts.isInsideBlock;
+import static org.openrewrite.gradle.migrate.internal.BuildScripts.isKotlin;
 import static org.openrewrite.internal.ListUtils.mapFirst;
 
 @Value
@@ -304,7 +307,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     }
                 }
             }
-            boolean eligible = knownVersion && hasOnlyCoordinates(m) && isCatalogAccessible(dependency.getCursor(), sourcePath);
+            boolean eligible = knownVersion && hasOnlyCoordinates(m) && isCatalogAccessible(dependency.getCursor());
             return new Declaration(group, artifact, version, versionVariable, variableReferences, eligible, sourcePath);
         }
     }
@@ -377,18 +380,12 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
     /**
      * Whether {@code libs} resolves at the cursor, which it does not in {@code buildscript} or, for Kotlin scripts, in blocks configuring other projects.
      */
-    private static boolean isCatalogAccessible(Cursor cursor, Path sourcePath) {
-        boolean kotlin = sourcePath.toString().endsWith(".kts");
-        for (Cursor c = cursor.getParent(); c != null; c = c.getParent()) {
-            if (c.getValue() instanceof J.MethodInvocation) {
-                String name = ((J.MethodInvocation) c.getValue()).getSimpleName();
-                if ("buildscript".equals(name) ||
-                    kotlin && ("subprojects".equals(name) || "allprojects".equals(name) || "configure".equals(name))) {
-                    return false;
-                }
-            }
+    private static boolean isCatalogAccessible(Cursor cursor) {
+        if (isInsideBlock(cursor, "buildscript")) {
+            return false;
         }
-        return true;
+        return !isKotlin(cursor.firstEnclosingOrThrow(JavaSourceFile.class)) ||
+               !isInsideBlock(cursor, "subprojects") && !isInsideBlock(cursor, "allprojects") && !isInsideBlock(cursor, "configure");
     }
 
     private static @Nullable CatalogEntry findCatalogEntry(Cursor cursor, DependencyAccumulator acc) {
