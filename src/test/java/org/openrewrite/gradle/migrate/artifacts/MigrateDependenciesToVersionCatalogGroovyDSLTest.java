@@ -78,7 +78,7 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               spring-core = "5.3.0"
               junit = "4.13.2"
               h2 = "1.4.200"
-              
+
               [libraries]
               spring-core = { group = "org.springframework", name = "spring-core", version.ref = "spring-core" }
               junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -145,7 +145,7 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               [versions]
               commons-lang3 = "3.12.0"
               mockito-core = "4.6.1"
-              
+
               [libraries]
               commons-lang3 = { group = "org.apache.commons", name = "commons-lang3", version.ref = "commons-lang3" }
               mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito-core" }
@@ -170,11 +170,11 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               plugins {
                   id 'java'
               }
-              
+
               repositories {
                   mavenCentral()
               }
-              
+
               dependencies {
                   implementation project(':core')
                   implementation 'org.springframework:spring-core:5.3.0'
@@ -185,11 +185,11 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               plugins {
                   id 'java'
               }
-              
+
               repositories {
                   mavenCentral()
               }
-              
+
               dependencies {
                   implementation project(':core')
                   implementation libs.spring.core
@@ -219,7 +219,7 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
             """
               [versions]
               spring-core = "5.3.0"
-              
+
               [libraries]
               spring-core = { group = "org.springframework", name = "spring-core", version.ref = "spring-core" }
               """,
@@ -274,7 +274,7 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               spring-core = "5.3.0"
               spring-context = "5.3.0"
               spring-web = "5.3.0"
-              
+
               [libraries]
               spring-core = { group = "org.springframework", name = "spring-core", version.ref = "spring-core" }
               spring-context = { group = "org.springframework", name = "spring-context", version.ref = "spring-context" }

@@ -104,7 +104,7 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
           buildGradle(
             """
               import org.gradle.api.tasks.Delete
-              
+
               task taskName(type: Delete) {
                   description = 'Deletes the build directory.'
                   delete rootProject.buildDir
@@ -112,7 +112,7 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
               """,
             """
               import org.gradle.api.tasks.Delete
-              
+
               tasks.register("taskName", Delete) {
                   description = 'Deletes the build directory.'
                   delete rootProject.buildDir
@@ -149,7 +149,7 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
             """
               class MyCustomTaskType extends DefaultTask {
               }
-              
+
               task taskName(type: MyCustomTaskType) {
                   group = 'custom'
               }
@@ -157,7 +157,7 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
             """
               class MyCustomTaskType extends DefaultTask {
               }
-              
+
               tasks.register("taskName", MyCustomTaskType) {
                   group = 'custom'
               }
@@ -305,7 +305,7 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
               task taskName(type: Exec) {
                   group = "verification"
                   description = "Runs tests and checks."
-              
+
                   // comments
                   commandLine 'echo', "Formatted"
               }
@@ -314,7 +314,7 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
               tasks.register("taskName", Exec) {
                   group = "verification"
                   description = "Runs tests and checks."
-              
+
                   // comments
                   commandLine 'echo', "Formatted"
               }

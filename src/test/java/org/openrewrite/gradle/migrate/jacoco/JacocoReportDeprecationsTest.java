@@ -1112,7 +1112,7 @@ class JacocoReportDeprecationsTest implements RewriteTest {
                       id "java"
                       id "jacoco"
                   }
-    
+
                   jacocoTestReport {
                       reports {
                           xml.enabled false
@@ -1126,7 +1126,7 @@ class JacocoReportDeprecationsTest implements RewriteTest {
                       id "java"
                       id "jacoco"
                   }
-    
+
                   jacocoTestReport {
                       reports {
                           xml.required = false
