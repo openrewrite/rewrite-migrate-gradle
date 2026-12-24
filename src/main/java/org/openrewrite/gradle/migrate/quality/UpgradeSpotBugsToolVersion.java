@@ -91,7 +91,7 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
 
     private @Nullable String select(DependencyVersionSelector selector, String currentVersion, ExecutionContext ctx) throws MavenDownloadingException {
         return selector.select(new GroupArtifactVersion("com.github.spotbugs", "spotbugs", currentVersion),
-                "spotbugs", newVersion, null, ctx);
+                "spotbugs", newVersion, (String) null, ctx);
     }
 
     private JavaSourceFile addToolVersion(JavaSourceFile cu, String version, ExecutionContext ctx) {
