@@ -17,25 +17,31 @@ package org.openrewrite.gradle.migrate.tasks;
 
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
-import org.openrewrite.ExecutionContext;
-import org.openrewrite.Preconditions;
-import org.openrewrite.Recipe;
-import org.openrewrite.TreeVisitor;
+import org.openrewrite.*;
 import org.openrewrite.gradle.IsBuildGradle;
+import org.openrewrite.gradle.util.GradleWrapper;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Statement;
+import org.openrewrite.marker.BuildTool;
+import org.openrewrite.properties.PropertiesVisitor;
+import org.openrewrite.properties.search.FindProperties;
+import org.openrewrite.properties.tree.Properties;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 import static java.util.Arrays.asList;
 import static java.util.Collections.singleton;
 
-public class RemoveNonReproducibleArchiveSettings extends Recipe {
+public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveNonReproducibleArchiveSettings.WrapperVersions> {
 
     @Getter
     final String displayName = "Remove archive settings that defeat reproducible builds";
@@ -48,7 +54,8 @@ public class RemoveNonReproducibleArchiveSettings extends Recipe {
             "rebuild of its sources. The reproducible values written explicitly are left alone, since someone who " +
             "wrote them agrees with the default and said so deliberately. Gradle's own defaults only became the " +
             "reproducible ones in Gradle 9; on earlier versions removing these settings leaves the archive as it " +
-            "was. See the " +
+            "was. A build already on Gradle 9 keeps them, since there they opt out of a default the build " +
+            "already has. See the " +
             "[Gradle best practice](https://docs.gradle.org/current/userguide/best_practices_security.html#builds_should_be_reproducible).";
 
     @Getter
@@ -57,9 +64,70 @@ public class RemoveNonReproducibleArchiveSettings extends Recipe {
     @Getter
     final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(2);
 
+    /**
+     * The Gradle version each wrapper in the repository declares, by the directory of the build it belongs to, so a
+     * build nested in a subdirectory is judged by its own wrapper.
+     */
+    public static class WrapperVersions {
+        private static final Path ROOT = Paths.get("");
+
+        private final Map<Path, String> versionsByDirectory = new HashMap<>();
+
+        void put(Path wrapperPropertiesPath, String version) {
+            // The path ends in the three segments of `gradle/wrapper/gradle-wrapper.properties`
+            int nameCount = wrapperPropertiesPath.getNameCount();
+            versionsByDirectory.put(nameCount > 3 ? wrapperPropertiesPath.subpath(0, nameCount - 3) : ROOT, version);
+        }
+
+        @Nullable String nearest(Path sourcePath) {
+            for (Path dir = sourcePath.getParent(); ; dir = dir.getParent()) {
+                String version = versionsByDirectory.get(dir == null ? ROOT : dir);
+                if (version != null || dir == null) {
+                    return version;
+                }
+            }
+        }
+    }
+
     @Override
-    public TreeVisitor<?, ExecutionContext> getVisitor() {
+    public WrapperVersions getInitialValue(ExecutionContext ctx) {
+        return new WrapperVersions();
+    }
+
+    @Override
+    public TreeVisitor<?, ExecutionContext> getScanner(WrapperVersions acc) {
+        return new PropertiesVisitor<ExecutionContext>() {
+            @Override
+            public boolean isAcceptable(SourceFile sourceFile, ExecutionContext ctx) {
+                return super.isAcceptable(sourceFile, ctx) &&
+                        sourceFile.getSourcePath().endsWith(Paths.get("gradle", "wrapper", "gradle-wrapper.properties"));
+            }
+
+            @Override
+            public Properties visitFile(Properties.File file, ExecutionContext ctx) {
+                for (Properties.Entry entry : FindProperties.find(file, "distributionUrl", false)) {
+                    String version = GradleWrapper.versionFromDistributionUrl(entry.getValue().getText());
+                    if (version != null) {
+                        acc.put(file.getSourcePath(), version);
+                        break;
+                    }
+                }
+                return file;
+            }
+        };
+    }
+
+    @Override
+    public TreeVisitor<?, ExecutionContext> getVisitor(WrapperVersions acc) {
         return Preconditions.check(new IsBuildGradle<>(), new JavaVisitor<ExecutionContext>() {
+            @Override
+            public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
+                if (tree instanceof SourceFile && isOnGradle9(acc, (SourceFile) tree)) {
+                    return (J) tree;
+                }
+                return super.visit(tree, ctx);
+            }
+
             @Override
             public J visitBlock(J.Block block, ExecutionContext ctx) {
                 J.Block b = (J.Block) super.visitBlock(block, ctx);
@@ -91,6 +159,26 @@ public class RemoveNonReproducibleArchiveSettings extends Recipe {
                 return r.getExpression() == null && return_.getExpression() != null ? null : r;
             }
         });
+    }
+
+    /**
+     * Gradle 9 made archives reproducible by default, so on a build already there these settings are a deliberate
+     * opt-out, such as a distribution that keeps its files' times. Earlier builds had these values as defaults.
+     */
+    private static boolean isOnGradle9(WrapperVersions acc, SourceFile sourceFile) {
+        String version = sourceFile.getMarkers().findFirst(BuildTool.class)
+                .filter(buildTool -> buildTool.getType() == BuildTool.Type.Gradle)
+                .map(BuildTool::getVersion)
+                .orElseGet(() -> acc.nearest(sourceFile.getSourcePath()));
+        if (version == null) {
+            return false;
+        }
+        int dot = version.indexOf('.');
+        try {
+            return Integer.parseInt(dot < 0 ? version : version.substring(0, dot)) >= 9;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private static final Set<String> TASK_CREATING_METHODS = new HashSet<>(asList("create", "maybeCreate", "register", "task"));

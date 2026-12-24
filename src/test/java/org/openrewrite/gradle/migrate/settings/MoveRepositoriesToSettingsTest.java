@@ -18,8 +18,13 @@ package org.openrewrite.gradle.migrate.settings;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.Tree;
+import org.openrewrite.gradle.marker.GradleProject;
+import org.openrewrite.maven.tree.MavenRepository;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+
+import java.util.List;
 
 import static org.openrewrite.gradle.Assertions.*;
 
@@ -107,6 +112,69 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
                   id("java")
               }
               """
+          )
+        );
+    }
+
+    /// The moved block keeps the indentation the build file gave it, rather than gaining a second one around it.
+    @Test
+    void keepsTheIndentationOfTheMovedBlock() {
+        rewriteRun(
+          settingsGradleKts(
+            """
+              rootProject.name = "my-service"
+              """,
+            """
+              rootProject.name = "my-service"
+
+              dependencyResolutionManagement {
+                repositories {
+                  mavenCentral()
+                }
+              }
+              """
+          ),
+          buildGradleKts(
+            """
+              plugins {
+                id("java")
+              }
+
+              repositories {
+                mavenCentral()
+              }
+              """,
+            """
+              plugins {
+                id("java")
+              }
+              """
+          )
+        );
+    }
+
+    /// An empty settings file has no last line to copy, so the one written ends with a newline.
+    @Test
+    void endsAnEmptySettingsFileWithANewline() {
+        rewriteRun(
+          settingsGradleKts(
+            "",
+            """
+              dependencyResolutionManagement {
+                  repositories {
+                      mavenCentral()
+                  }
+              }
+              """,
+            spec -> spec.noTrim()
+          ),
+          buildGradleKts(
+            """
+              repositories {
+                  mavenCentral()
+              }
+              """,
+            ""
           )
         );
     }
@@ -227,5 +295,74 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
               )
             );
         }
+
+        /// A plugin can add repositories to the project, as `org.openrewrite.build.recipe-library` adds CGP and Maven
+        /// Central. Gradle then uses the project's repositories and ignores those in settings, so the moved ones would
+        /// silently stop being used. The `GradleProject` marker lists more repositories than the block declares.
+        @Test
+        void noChangeWhenPluginsAddRepositories() {
+            rewriteRun(
+              settingsGradleKts(
+                """
+                  rootProject.name = "rewrite-third-party"
+                  """
+              ),
+              buildGradleKts(
+                """
+                  plugins {
+                      id("org.openrewrite.build.recipe-library") version "latest.release"
+                  }
+
+                  repositories {
+                      maven {
+                          name = "centralOpenRewrite"
+                          url = uri("https://repo.maven.apache.org/maven2")
+                      }
+                  }
+                  """,
+                spec -> spec.markers(project(
+                  new MavenRepository("cgp", "https://artifacts.codegenomeproject.org/maven", "true", "true", true, null, null, null, null),
+                  MavenRepository.MAVEN_CENTRAL,
+                  new MavenRepository("centralOpenRewrite", "https://repo.maven.apache.org/maven2", "true", "true", true, null, null, null, null)))
+              )
+            );
+        }
+    }
+
+    @Test
+    void movesRepositoriesTheMarkerAgreesWith() {
+        rewriteRun(
+          settingsGradle(
+            """
+              rootProject.name = 'my-service'
+              """,
+            """
+              rootProject.name = 'my-service'
+
+              dependencyResolutionManagement {
+                  repositories {
+                      mavenCentral()
+                  }
+              }
+              """
+          ),
+          buildGradle(
+            """
+              repositories {
+                  mavenCentral()
+              }
+              """,
+            """
+              """,
+            spec -> spec.markers(project(MavenRepository.MAVEN_CENTRAL))
+          )
+        );
+    }
+
+    private static GradleProject project(MavenRepository... repositories) {
+        return GradleProject.builder()
+          .id(Tree.randomId())
+          .mavenRepositories(List.of(repositories))
+          .build();
     }
 }

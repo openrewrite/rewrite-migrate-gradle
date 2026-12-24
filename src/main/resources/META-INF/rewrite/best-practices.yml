@@ -44,7 +44,9 @@ recipeList:
   # Absorbed from `org.openrewrite.gradle.GradleBestPractices`, which this bundle replaces. These keep their
   # `org.openrewrite.gradle.*` ids: they are generic building blocks that stay in `rewrite-gradle`.
   - org.openrewrite.gradle.EnableGradleBuildCache
-  - org.openrewrite.gradle.RemoveRedundantDependencyVersions
+#  - org.openrewrite.gradle.RemoveRedundantDependencyVersions  # besides versions a platform manages, it removes
+#    whole direct declarations that also arrive transitively, along with their excludes, and constraints that floor
+#    a CVE fix; whether a best-practices pass should drop direct dependencies is still being decided
   - org.openrewrite.gradle.RemoveRedundantSecurityResolutionRules
   - org.openrewrite.gradle.SortDependencies
   - org.openrewrite.gradle.UsePropertyAssignmentSyntax:
