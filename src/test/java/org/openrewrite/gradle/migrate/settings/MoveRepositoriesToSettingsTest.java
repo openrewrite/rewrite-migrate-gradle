@@ -179,8 +179,64 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void ignoresBlockCommentsWhenReadingTheIndentation() {
+        rewriteRun(
+          settingsGradleKts(
+            """
+              rootProject.name = "my-service"
+              """,
+            """
+              rootProject.name = "my-service"
+
+              dependencyResolutionManagement {
+                  repositories {
+                  /*
+                   * Only released artifacts
+                   */
+                      mavenCentral()
+                  }
+              }
+              """
+          ),
+          buildGradleKts(
+            """
+              repositories {
+              /*
+               * Only released artifacts
+               */
+                  mavenCentral()
+              }
+              """,
+            ""
+          )
+        );
+    }
+
     @Nested
     class NoChange {
+
+        @Test
+        void twoRepositoriesBlocks() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'my-service'
+                  """
+              ),
+              buildGradle(
+                """
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  repositories {
+                      mavenLocal()
+                  }
+                  """
+              )
+            );
+        }
 
         /// With more than one project the repositories of each are not interchangeable: hoisting one project's into
         /// settings applies it to all of them, which can change which repository a coordinate resolves from.

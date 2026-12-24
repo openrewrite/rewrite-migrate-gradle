@@ -64,12 +64,14 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
         boolean multiProject;
         boolean settingsManagesResolution;
         boolean pluginsAddRepositories;
+        boolean multipleRepositoriesBlocks;
 
         @Nullable
         String repositoriesSource;
 
         boolean eligible() {
-            return !multiProject && !settingsManagesResolution && !pluginsAddRepositories && repositoriesSource != null;
+            return !multiProject && !settingsManagesResolution && !pluginsAddRepositories &&
+                   !multipleRepositoriesBlocks && repositoriesSource != null;
         }
     }
 
@@ -106,6 +108,9 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
                 if (isBuildScript(s) && s instanceof JavaSourceFile) {
                     for (Statement statement : topLevelStatements((JavaSourceFile) s)) {
                         if (isRepositories(statement)) {
+                            if (acc.repositoriesSource != null) {
+                                acc.multipleRepositoriesBlocks = true;
+                            }
                             // Printed here, where the cursor still gives the block its indentation context
                             acc.repositoriesSource = statement.printTrimmed(new Cursor(null, s));
                             // A project that has any repository of its own ignores those in settings. When the
@@ -181,7 +186,8 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
             while (width < line.length() && (line.charAt(width) == ' ' || line.charAt(width) == '\t')) {
                 width++;
             }
-            if (width > 0 && width < line.length() && (unit == null || width < unit.length())) {
+            boolean insideBlockComment = width < line.length() && line.charAt(width) == '*';
+            if (width > 0 && width < line.length() && !insideBlockComment && (unit == null || width < unit.length())) {
                 unit = line.substring(0, width);
             }
         }
