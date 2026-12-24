@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -105,73 +106,77 @@ class RemoveInheritedDependenciesTest implements RewriteTest {
         );
     }
 
-    /// Removing the narrower declaration would change which version resolves, which is a different change than
-    /// removing a redundant one.
-    @Test
-    void noChangeWhenVersionsDiffer() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+    @Nested
+    class NoChange {
 
-              repositories {
-                  mavenCentral()
-              }
+        /// Removing the narrower declaration would change which version resolves, which is a different change than
+        /// removing a redundant one.
+        @Test
+        void noChangeWhenVersionsDiffer() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-                  testImplementation 'com.google.guava:guava:32.1.3-jre'
-              }
-              """
-          )
-        );
-    }
+                  repositories {
+                      mavenCentral()
+                  }
 
-    /// `compileOnly` does not extend `implementation`; a dependency wanted at compile time only and also at runtime is
-    /// two separate intentions, not a duplicate.
-    @Test
-    void noChangeForUnrelatedConfigurations() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                  dependencies {
+                      implementation 'com.google.guava:guava:33.0.0-jre'
+                      testImplementation 'com.google.guava:guava:32.1.3-jre'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        /// `compileOnly` does not extend `implementation`; a dependency wanted at compile time only and also at runtime is
+        /// two separate intentions, not a duplicate.
+        @Test
+        void noChangeForUnrelatedConfigurations() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-                  compileOnly 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
-        );
-    }
+                  repositories {
+                      mavenCentral()
+                  }
 
-    @Test
-    void noChangeForDistinctCoordinates() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                  dependencies {
+                      implementation 'com.google.guava:guava:33.0.0-jre'
+                      compileOnly 'com.google.guava:guava:33.0.0-jre'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        @Test
+        void noChangeForDistinctCoordinates() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-                  testImplementation 'org.assertj:assertj-core:3.25.3'
-              }
-              """
-          )
-        );
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation 'com.google.guava:guava:33.0.0-jre'
+                      testImplementation 'org.assertj:assertj-core:3.25.3'
+                  }
+                  """
+              )
+            );
+        }
     }
 }

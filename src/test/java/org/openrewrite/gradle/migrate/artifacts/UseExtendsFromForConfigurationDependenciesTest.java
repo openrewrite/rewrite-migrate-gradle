@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -242,96 +243,100 @@ class UseExtendsFromForConfigurationDependenciesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedOtherNotations() {
-        rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation 'a:b:1'
-                  implementation files('a.jar')
-                  implementation configurations.foo.files
-                  implementation project(':x').configurations.foo
-                  implementation rootProject.configurations.foo
-                  implementation files(configurations.foo)
-                  add('implementation', configurations.foo)
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void unchangedWithClosure() {
-        rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation(configurations.foo) {
-                      transitive = false
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedBuildscript() {
-        rewriteRun(
-          buildGradle(
-            """
-              buildscript {
+        @Test
+        void unchangedOtherNotations() {
+            rewriteRun(
+              buildGradle(
+                """
                   dependencies {
-                      classpath configurations.foo
+                      implementation 'a:b:1'
+                      implementation files('a.jar')
+                      implementation configurations.foo.files
+                      implementation project(':x').configurations.foo
+                      implementation rootProject.configurations.foo
+                      implementation files(configurations.foo)
+                      add('implementation', configurations.foo)
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedVariableSharingTheName() {
-        rewriteRun(
-          buildGradle(
-            """
-              def foo = 'x'
-              dependencies {
-                  implementation configurations.foo
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedWithClosure() {
+            rewriteRun(
+              buildGradle(
+                """
+                  dependencies {
+                      implementation(configurations.foo) {
+                          transitive = false
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOtherProjectsDependencies() {
-        rewriteRun(
-          buildGradle(
-            """
-              project(':x').dependencies {
-                  implementation configurations.foo
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedBuildscript() {
+            rewriteRun(
+              buildGradle(
+                """
+                  buildscript {
+                      dependencies {
+                          classpath configurations.foo
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedKotlinNotProvenConfiguration() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val foo = files("a.jar")
-              val bar by configurations.registering
+        @Test
+        void unchangedVariableSharingTheName() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def foo = 'x'
+                  dependencies {
+                      implementation configurations.foo
+                  }
+                  """
+              )
+            );
+        }
 
-              dependencies {
-                  implementation(foo)
-                  implementation(bar)
-              }
-              """
-          )
-        );
+        @Test
+        void unchangedOtherProjectsDependencies() {
+            rewriteRun(
+              buildGradle(
+                """
+                  project(':x').dependencies {
+                      implementation configurations.foo
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedKotlinNotProvenConfiguration() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val foo = files("a.jar")
+                  val bar by configurations.registering
+
+                  dependencies {
+                      implementation(foo)
+                      implementation(bar)
+                  }
+                  """
+              )
+            );
+        }
     }
 }

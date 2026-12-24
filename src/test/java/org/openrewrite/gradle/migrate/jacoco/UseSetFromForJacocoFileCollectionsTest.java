@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.jacoco;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -177,67 +178,71 @@ class UseSetFromForJacocoFileCollectionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedOutsideJacocoTasks() {
-        rewriteRun(
-          buildGradle(
-            """
-              def classDirectories = files('a')
-              ext.executionData = files('b')
-              myTask {
-                  classDirectories = files('c')
-                  sourceDirectories = files('d')
-              }
-              task other(type: Copy) {
-                  sourceDirectories = files('e')
-              }
-              sourceDirectories = files('f')
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void unchangedScriptVariable() {
-        rewriteRun(
-          buildGradle(
-            """
-              jacocoTestReport {
-                  def executionData = files('a')
-                  executionData = files('b')
-                  classDirectories.setFrom(executionData)
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedOutsideJacocoTasks() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def classDirectories = files('a')
+                  ext.executionData = files('b')
+                  myTask {
+                      classDirectories = files('c')
+                      sourceDirectories = files('d')
+                  }
+                  task other(type: Copy) {
+                      sourceDirectories = files('e')
+                  }
+                  sourceDirectories = files('f')
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedAlreadySetFromOrAdditive() {
-        rewriteRun(
-          buildGradle(
-            """
-              jacocoTestReport {
-                  classDirectories.setFrom(files('a'))
-                  executionData.from(files('b'))
-                  additionalSourceDirs(files('c'))
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedScriptVariable() {
+            rewriteRun(
+              buildGradle(
+                """
+                  jacocoTestReport {
+                      def executionData = files('a')
+                      executionData = files('b')
+                      classDirectories.setFrom(executionData)
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOtherPropertiesOfTask() {
-        rewriteRun(
-          buildGradle(
-            """
-              jacocoTestReport {
-                  group = 'verification'
-                  reports.xml.required = true
-              }
-              """
-          )
-        );
+        @Test
+        void unchangedAlreadySetFromOrAdditive() {
+            rewriteRun(
+              buildGradle(
+                """
+                  jacocoTestReport {
+                      classDirectories.setFrom(files('a'))
+                      executionData.from(files('b'))
+                      additionalSourceDirs(files('c'))
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOtherPropertiesOfTask() {
+            rewriteRun(
+              buildGradle(
+                """
+                  jacocoTestReport {
+                      group = 'verification'
+                      reports.xml.required = true
+                  }
+                  """
+              )
+            );
+        }
     }
 }

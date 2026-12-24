@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.plugins;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.gradle.marker.GradleProject;
@@ -107,59 +108,6 @@ class UsePluginsBlockTest implements RewriteTest {
         );
     }
 
-    /// A third-party plugin in a `plugins` block needs a version, or a `buildscript` classpath entry that the block
-    /// cannot see. Rewriting it without resolving that would stop the build configuring, so it is left alone.
-    @Test
-    void noChangeForThirdPartyPlugin() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'com.example.notcore'
-              """
-          )
-        );
-    }
-
-    /// A `plugins` block applies only to the script it appears in, so an apply inside `subprojects` or `allprojects`
-    /// has no equivalent there.
-    @Test
-    void noChangeInsideSubprojects() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'java'
-              }
-              """
-          )
-        );
-    }
-
-    /// `plugins` names a plugin by id; a class reference has none to write.
-    @Test
-    void noChangeForClassReference() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: org.gradle.api.plugins.JavaPlugin
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeScriptPlugin() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              """,
-            // Gradle rejects a plugins block in a script plugin applied with `apply from:`
-            spec -> spec.path("gradle/java-conventions.gradle")
-          )
-        );
-    }
-
     @Test
     void afterBuildscriptBlock() {
         rewriteRun(
@@ -226,5 +174,62 @@ class UsePluginsBlockTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        /// A third-party plugin in a `plugins` block needs a version, or a `buildscript` classpath entry that the block
+        /// cannot see. Rewriting it without resolving that would stop the build configuring, so it is left alone.
+        @Test
+        void noChangeForThirdPartyPlugin() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'com.example.notcore'
+                  """
+              )
+            );
+        }
+
+        /// A `plugins` block applies only to the script it appears in, so an apply inside `subprojects` or `allprojects`
+        /// has no equivalent there.
+        @Test
+        void noChangeInsideSubprojects() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                      apply plugin: 'java'
+                  }
+                  """
+              )
+            );
+        }
+
+        /// `plugins` names a plugin by id; a class reference has none to write.
+        @Test
+        void noChangeForClassReference() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: org.gradle.api.plugins.JavaPlugin
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeScriptPlugin() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  """,
+                // Gradle rejects a plugins block in a script plugin applied with `apply from:`
+                spec -> spec.path("gradle/java-conventions.gradle")
+              )
+            );
+        }
     }
 }

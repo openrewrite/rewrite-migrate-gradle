@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.scripts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.gradle.marker.GradlePluginDescriptor;
@@ -255,145 +256,6 @@ class InlineAppliedScriptTest implements RewriteTest {
     }
 
     @Test
-    void doesNotInlineUnappliedScript() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
-              """
-          ),
-          buildGradle(
-            """
-              dependencies {
-                  implementation 'org.slf4j:slf4j-api:2.0.13'
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void sharedScriptLeftAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply from: "$rootDir/gradle/common.gradle"
-              """,
-            spec -> spec.path("a/build.gradle")
-          ),
-          buildGradle(
-            """
-              apply from: "$rootDir/gradle/common.gradle"
-              """,
-            spec -> spec.path("b/build.gradle")
-          ),
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """,
-            spec -> spec.path("gradle/common.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineInsideClosure() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply from: 'dependencies.gradle'
-              }
-              """
-          ),
-          buildGradle(
-            """
-              dependencies {
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          ),
-          buildGradle(
-            """
-              apply plugin: 'java'
-              """,
-            spec -> spec.path("sub/build.gradle")
-          ),
-          buildGradle(
-            """
-              dependencies {
-              }
-              """,
-            spec -> spec.path("sub/dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineWithTo() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply from: 'dependencies.gradle', to: project
-              """
-          ),
-          buildGradle(
-            """
-              dependencies {
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineUnresolvablePath() {
-        rewriteRun(
-          buildGradle(
-            """
-              def name = 'dependencies'
-              apply from: "${name}.gradle"
-              apply from: 'https://example.com/dependencies.gradle'
-              """
-          ),
-          buildGradle(
-            """
-              dependencies {
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineScriptWithTopLevelReturn() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply from: 'dependencies.gradle'
-              """
-          ),
-          buildGradle(
-            """
-              if (!project.hasProperty('withDeps')) {
-                  return
-              }
-              dependencies {
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
     void inlinesScriptWithReturnInsideClosure() {
         rewriteRun(
           buildGradle(
@@ -417,63 +279,6 @@ class InlineAppliedScriptTest implements RewriteTest {
               }
               """,
             doesNotExist(),
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineScriptWithBuildscriptBlock() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply from: 'dependencies.gradle'
-              """
-          ),
-          buildGradle(
-            """
-              buildscript {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineCollidingDeclarations() {
-        rewriteRun(
-          buildGradle(
-            """
-              def version = '1.0'
-              apply from: 'dependencies.gradle'
-              """
-          ),
-          buildGradle(
-            """
-              def version = '2.0'
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doesNotInlineAcrossDsls() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              apply(from = "dependencies.gradle")
-              """
-          ),
-          buildGradle(
-            """
-              dependencies {
-              }
-              """,
             spec -> spec.path("dependencies.gradle")
           )
         );
@@ -690,28 +495,6 @@ class InlineAppliedScriptTest implements RewriteTest {
     }
 
     @Test
-    void pluginNotApplied() {
-        rewriteRun(
-          spec -> spec.recipe(new InlineAppliedScript("com.example.dependencies")),
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
-              """
-          ),
-          buildGradle(
-            """
-              dependencies {
-                  implementation 'org.slf4j:slf4j-api:2.0.13'
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          )
-        );
-    }
-
-    @Test
     void pluginAppendsKotlinScript() {
         rewriteRun(
           spec -> spec.recipe(new InlineAppliedScript("com.example.dependencies")),
@@ -749,5 +532,227 @@ class InlineAppliedScriptTest implements RewriteTest {
             spec -> spec.path("dependencies.gradle.kts")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotInlineUnappliedScript() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
+                  """
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                      implementation 'org.slf4j:slf4j-api:2.0.13'
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void sharedScriptLeftAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply from: "$rootDir/gradle/common.gradle"
+                  """,
+                spec -> spec.path("a/build.gradle")
+              ),
+              buildGradle(
+                """
+                  apply from: "$rootDir/gradle/common.gradle"
+                  """,
+                spec -> spec.path("b/build.gradle")
+              ),
+              buildGradle(
+                """
+                  repositories {
+                      mavenCentral()
+                  }
+                  """,
+                spec -> spec.path("gradle/common.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineInsideClosure() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                      apply from: 'dependencies.gradle'
+                  }
+                  """
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              ),
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  """,
+                spec -> spec.path("sub/build.gradle")
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                  }
+                  """,
+                spec -> spec.path("sub/dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineWithTo() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply from: 'dependencies.gradle', to: project
+                  """
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineUnresolvablePath() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def name = 'dependencies'
+                  apply from: "${name}.gradle"
+                  apply from: 'https://example.com/dependencies.gradle'
+                  """
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineScriptWithTopLevelReturn() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply from: 'dependencies.gradle'
+                  """
+              ),
+              buildGradle(
+                """
+                  if (!project.hasProperty('withDeps')) {
+                      return
+                  }
+                  dependencies {
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineScriptWithBuildscriptBlock() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply from: 'dependencies.gradle'
+                  """
+              ),
+              buildGradle(
+                """
+                  buildscript {
+                      repositories {
+                          mavenCentral()
+                      }
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineCollidingDeclarations() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def version = '1.0'
+                  apply from: 'dependencies.gradle'
+                  """
+              ),
+              buildGradle(
+                """
+                  def version = '2.0'
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doesNotInlineAcrossDsls() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  apply(from = "dependencies.gradle")
+                  """
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
+
+        @Test
+        void pluginNotApplied() {
+            rewriteRun(
+              spec -> spec.recipe(new InlineAppliedScript("com.example.dependencies")),
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
+                  """
+              ),
+              buildGradle(
+                """
+                  dependencies {
+                      implementation 'org.slf4j:slf4j-api:2.0.13'
+                  }
+                  """,
+                spec -> spec.path("dependencies.gradle")
+              )
+            );
+        }
     }
 }

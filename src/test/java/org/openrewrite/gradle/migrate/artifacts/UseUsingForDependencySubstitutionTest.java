@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -140,53 +141,57 @@ class UseUsingForDependencySubstitutionTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedKotlinStandardLibraryWith() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              with(project) {
-                  println(name)
-              }
-              val a = "b".let { with(it) { length } }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void unchangedGroovyObjectWith() {
-        rewriteRun(
-          buildGradle(
-            """
-              project.with {
-                  println name
-              }
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module('a:b')).with {
-                          println it
+        @Test
+        void unchangedKotlinStandardLibraryWith() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  with(project) {
+                      println(name)
+                  }
+                  val a = "b".let { with(it) { length } }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedGroovyObjectWith() {
+            rewriteRun(
+              buildGradle(
+                """
+                  project.with {
+                      println name
+                  }
+                  configurations.all {
+                      resolutionStrategy.dependencySubstitution {
+                          substitute(module('a:b')).with {
+                              println it
+                          }
                       }
                   }
-              }
-              foo.with(bar)
-              """
-          )
-        );
-    }
+                  foo.with(bar)
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedAlreadyUsing() {
-        rewriteRun(
-          buildGradle(
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module('a:b')).using(project(':sub')).because('why')
+        @Test
+        void unchangedAlreadyUsing() {
+            rewriteRun(
+              buildGradle(
+                """
+                  configurations.all {
+                      resolutionStrategy.dependencySubstitution {
+                          substitute(module('a:b')).using(project(':sub')).because('why')
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

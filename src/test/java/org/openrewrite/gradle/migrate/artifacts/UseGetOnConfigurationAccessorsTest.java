@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -109,82 +110,86 @@ class UseGetOnConfigurationAccessorsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedDelegateAndLookups() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val foo by configurations.creating
-              val a = foo.files
-              val b = configurations.getByName("foo").files
-              val c = configurations["foo"].files
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void unchangedAlreadyGet() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val a = configurations.compileClasspath.get().files
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedDelegateAndLookups() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val foo by configurations.creating
+                  val a = foo.files
+                  val b = configurations.getByName("foo").files
+                  val c = configurations["foo"].files
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedProviderMembers() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val a = configurations.compileClasspath.map { it.name }
-              val b = configurations.compileClasspath.name
-              configurations.implementation {
-                  isTransitive = false
-              }
-              configurations.implementation.configure {
-                  isTransitive = false
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedAlreadyGet() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val a = configurations.compileClasspath.get().files
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOtherReceivers() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val a = rootProject.configurations.compileClasspath.files
-              val b = sourceSets.main.files
-              val c = foo.compileClasspath.files
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedProviderMembers() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val a = configurations.compileClasspath.map { it.name }
+                  val b = configurations.compileClasspath.name
+                  configurations.implementation {
+                      isTransitive = false
+                  }
+                  configurations.implementation.configure {
+                      isTransitive = false
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedLocalVariableNamedLikeContainer() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val configurations = mapOf("a" to "b")
-              val a = configurations.keys.isEmpty
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedOtherReceivers() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val a = rootProject.configurations.compileClasspath.files
+                  val b = sourceSets.main.files
+                  val c = foo.compileClasspath.files
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedGroovy() {
-        rewriteRun(
-          buildGradle(
-            """
-              def a = configurations.compileClasspath.files
-              """
-          )
-        );
+        @Test
+        void unchangedLocalVariableNamedLikeContainer() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val configurations = mapOf("a" to "b")
+                  val a = configurations.keys.isEmpty
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedGroovy() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def a = configurations.compileClasspath.files
+                  """
+              )
+            );
+        }
     }
 }

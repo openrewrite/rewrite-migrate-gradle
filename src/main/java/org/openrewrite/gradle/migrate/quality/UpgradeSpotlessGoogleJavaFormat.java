@@ -116,7 +116,7 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
             private @Nullable String select(String currentVersion, ExecutionContext ctx) throws MavenDownloadingException {
                 return selector == null ? null : selector.select(
                         new GroupArtifactVersion("com.google.googlejavaformat", "google-java-format", currentVersion),
-                        null, newVersion, (String) null, ctx);
+                        null, newVersion, null, ctx);
             }
         });
     }

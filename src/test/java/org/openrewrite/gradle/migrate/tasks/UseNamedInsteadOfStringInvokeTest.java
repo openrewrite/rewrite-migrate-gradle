@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -71,49 +72,53 @@ class UseNamedInsteadOfStringInvokeTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeSupportedForms() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              tasks {
-                  "wrapper"(Wrapper::class)
-                  "wrapper"(Wrapper::class) {
-                  }
-                  "wrapper" {
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeGroovy() {
-        rewriteRun(
-          buildGradle(
-            """
-              def x = 'wrapper'.invoke()
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeGroovyBuilderInvocations() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              extensions.findByName("mavenPublishing")?.withGroovyBuilder {
-                  "signAllPublications"()
-
-                  "pom" {
-                      setProperty("name", "Example")
+        @Test
+        void doNotChangeSupportedForms() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  tasks {
+                      "wrapper"(Wrapper::class)
+                      "wrapper"(Wrapper::class) {
+                      }
+                      "wrapper" {
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeGroovy() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def x = 'wrapper'.invoke()
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeGroovyBuilderInvocations() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  extensions.findByName("mavenPublishing")?.withGroovyBuilder {
+                      "signAllPublications"()
+
+                      "pom" {
+                          setProperty("name", "Example")
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.plugins;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -105,104 +106,108 @@ class UseWithPluginInsteadOfHasPluginTest implements RewriteTest {
         );
     }
 
-    @Test
-    void keepElseBranch() {
-        rewriteRun(
-          buildGradle(
-            """
-              if (plugins.hasPlugin('java')) {
-                  println 'java'
-              } else {
-                  println 'not java'
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void keepNegatedCondition() {
-        rewriteRun(
-          buildGradle(
-            """
-              if (!plugins.hasPlugin('java')) {
-                  println 'not java'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepPluginClassCheck() {
-        rewriteRun(
-          buildGradle(
-            """
-              if (plugins.hasPlugin(JavaPlugin)) {
-                  println 'java'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepBodyReferringToShadowedName() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
+        @Test
+        void keepElseBranch() {
+            rewriteRun(
+              buildGradle(
+                """
                   if (plugins.hasPlugin('java')) {
-                      println "configuring ${name}"
-                      it.version = '1.0'
+                      println 'java'
+                  } else {
+                      println 'not java'
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void keepBodyAssigningScriptVariable() {
-        rewriteRun(
-          buildGradle(
-            """
-              def isJava = false
-              if (plugins.hasPlugin('java')) {
-                  isJava = true
-              }
-              println isJava
-              """
-          )
-        );
-    }
+        @Test
+        void keepNegatedCondition() {
+            rewriteRun(
+              buildGradle(
+                """
+                  if (!plugins.hasPlugin('java')) {
+                      println 'not java'
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void keepBodyThatReturns() {
-        rewriteRun(
-          buildGradle(
-            """
-              if (plugins.hasPlugin('java')) {
-                  return
-              }
-              println 'not java'
-              """
-          )
-        );
-    }
+        @Test
+        void keepPluginClassCheck() {
+            rewriteRun(
+              buildGradle(
+                """
+                  if (plugins.hasPlugin(JavaPlugin)) {
+                      println 'java'
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void keepConditionUsedAsExpression() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val kind = if (plugins.hasPlugin("java")) {
-                  "jvm"
-              } else {
-                  "other"
-              }
-              """
-          )
-        );
+        @Test
+        void keepBodyReferringToShadowedName() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                      if (plugins.hasPlugin('java')) {
+                          println "configuring ${name}"
+                          it.version = '1.0'
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepBodyAssigningScriptVariable() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def isJava = false
+                  if (plugins.hasPlugin('java')) {
+                      isJava = true
+                  }
+                  println isJava
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepBodyThatReturns() {
+            rewriteRun(
+              buildGradle(
+                """
+                  if (plugins.hasPlugin('java')) {
+                      return
+                  }
+                  println 'not java'
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepConditionUsedAsExpression() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val kind = if (plugins.hasPlugin("java")) {
+                      "jvm"
+                  } else {
+                      "other"
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.application;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -190,115 +191,6 @@ class UseApplicationBlockForConventionPropertiesTest implements RewriteTest {
                       applicationDefaultJvmArgs = ['-Xdebug']
                   }
               }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInsideApplicationBlock() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
-
-              application {
-                  applicationDefaultJvmArgs = ['-Dx=1']
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeApplicationExtensionReceiver() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
-
-              application.applicationDefaultJvmArgs = ['-Dx=1']
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOwnVariable() {
-        rewriteRun(
-          buildGradle(
-            """
-              def applicationDefaultJvmArgs = ['-Dx=1']
-              applicationDefaultJvmArgs = ['-Dy=2']
-              println applicationDefaultJvmArgs
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOwnKotlinVariable() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              var applicationDefaultJvmArgs = listOf("-Dx=1")
-              applicationDefaultJvmArgs = listOf("-Dy=2")
-              println(applicationDefaultJvmArgs)
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeExtraProperty() {
-        rewriteRun(
-          buildGradle(
-            """
-              ext.applicationDefaultJvmArgs = ['-Dx=1']
-              applicationDefaultJvmArgs = ['-Dy=2']
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInsideTaskConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.register('custom') {
-                  applicationDefaultJvmArgs = ['-Dx=1']
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeReadOrAppend() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'application'
-
-              applicationDefaultJvmArgs += ['-Dx=1']
-              println applicationDefaultJvmArgs
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOtherReceiver() {
-        rewriteRun(
-          buildGradle(
-            """
-              project(':app').applicationDefaultJvmArgs = ['-Dx=1']
-              settings.applicationDefaultJvmArgs = ['-Dx=1']
               """
           )
         );
@@ -496,5 +388,118 @@ class UseApplicationBlockForConventionPropertiesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeInsideApplicationBlock() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'application'
+                  }
+
+                  application {
+                      applicationDefaultJvmArgs = ['-Dx=1']
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeApplicationExtensionReceiver() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'application'
+                  }
+
+                  application.applicationDefaultJvmArgs = ['-Dx=1']
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOwnVariable() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def applicationDefaultJvmArgs = ['-Dx=1']
+                  applicationDefaultJvmArgs = ['-Dy=2']
+                  println applicationDefaultJvmArgs
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOwnKotlinVariable() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  var applicationDefaultJvmArgs = listOf("-Dx=1")
+                  applicationDefaultJvmArgs = listOf("-Dy=2")
+                  println(applicationDefaultJvmArgs)
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeExtraProperty() {
+            rewriteRun(
+              buildGradle(
+                """
+                  ext.applicationDefaultJvmArgs = ['-Dx=1']
+                  applicationDefaultJvmArgs = ['-Dy=2']
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInsideTaskConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.register('custom') {
+                      applicationDefaultJvmArgs = ['-Dx=1']
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeReadOrAppend() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'application'
+
+                  applicationDefaultJvmArgs += ['-Dx=1']
+                  println applicationDefaultJvmArgs
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOtherReceiver() {
+            rewriteRun(
+              buildGradle(
+                """
+                  project(':app').applicationDefaultJvmArgs = ['-Dx=1']
+                  settings.applicationDefaultJvmArgs = ['-Dx=1']
+                  """
+              )
+            );
+        }
     }
 }

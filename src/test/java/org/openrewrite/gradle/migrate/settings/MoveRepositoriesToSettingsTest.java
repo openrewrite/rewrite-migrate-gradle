@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.settings;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -110,117 +111,121 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
         );
     }
 
-    /// With more than one project the repositories of each are not interchangeable: hoisting one project's into
-    /// settings applies it to all of them, which can change which repository a coordinate resolves from.
-    @Test
-    void noChangeInAMultiProjectBuild() {
-        rewriteRun(
-          settingsGradle(
-            """
-              rootProject.name = 'my-service'
-              include(':library')
-              """
-          ),
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void noChangeWhenSettingsAlreadyManagesResolution() {
-        rewriteRun(
-          settingsGradle(
-            """
-              dependencyResolutionManagement {
+        /// With more than one project the repositories of each are not interchangeable: hoisting one project's into
+        /// settings applies it to all of them, which can change which repository a coordinate resolves from.
+        @Test
+        void noChangeInAMultiProjectBuild() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'my-service'
+                  include(':library')
+                  """
+              ),
+              buildGradle(
+                """
                   repositories {
                       mavenCentral()
                   }
-              }
-              """
-          ),
-          buildGradle(
-            """
-              repositories {
-                  gradlePluginPortal()
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    /// A `buildscript` block's repositories resolve the build's own classpath, not the project's dependencies, and
-    /// `dependencyResolutionManagement` does not serve them.
-    @Test
-    void noChangeToBuildscriptRepositories() {
-        rewriteRun(
-          settingsGradle(
-            """
-              rootProject.name = 'my-service'
-              """
-          ),
-          buildGradle(
-            """
-              buildscript {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    /// Repositories inside `publishing` are where artifacts go, not where dependencies come from.
-    @Test
-    void noChangeToPublishingRepositories() {
-        rewriteRun(
-          settingsGradle(
-            """
-              rootProject.name = 'my-service'
-              """
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id 'maven-publish'
-              }
-
-              publishing {
-                  repositories {
-                      maven {
-                          url = 'https://example.com/repo'
+        @Test
+        void noChangeWhenSettingsAlreadyManagesResolution() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  dependencyResolutionManagement {
+                      repositories {
+                          mavenCentral()
                       }
                   }
-              }
-              """
-          )
-        );
-    }
-
-    /// A `repositories` block inside `allprojects` is multi-project configuration by nature, even when the build
-    /// happens to have one project today.
-    @Test
-    void noChangeToAllprojectsRepositories() {
-        rewriteRun(
-          settingsGradle(
-            """
-              rootProject.name = 'my-service'
-              """
-          ),
-          buildGradle(
-            """
-              allprojects {
+                  """
+              ),
+              buildGradle(
+                """
                   repositories {
-                      mavenCentral()
+                      gradlePluginPortal()
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        /// A `buildscript` block's repositories resolve the build's own classpath, not the project's dependencies, and
+        /// `dependencyResolutionManagement` does not serve them.
+        @Test
+        void noChangeToBuildscriptRepositories() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'my-service'
+                  """
+              ),
+              buildGradle(
+                """
+                  buildscript {
+                      repositories {
+                          mavenCentral()
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        /// Repositories inside `publishing` are where artifacts go, not where dependencies come from.
+        @Test
+        void noChangeToPublishingRepositories() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'my-service'
+                  """
+              ),
+              buildGradle(
+                """
+                  plugins {
+                      id 'maven-publish'
+                  }
+
+                  publishing {
+                      repositories {
+                          maven {
+                              url = 'https://example.com/repo'
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        /// A `repositories` block inside `allprojects` is multi-project configuration by nature, even when the build
+        /// happens to have one project today.
+        @Test
+        void noChangeToAllprojectsRepositories() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'my-service'
+                  """
+              ),
+              buildGradle(
+                """
+                  allprojects {
+                      repositories {
+                          mavenCentral()
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

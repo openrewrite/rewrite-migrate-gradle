@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.groovy.GroovyIsoVisitor;
@@ -80,38 +81,6 @@ class MigrateArchiveClassifierTest implements RewriteTest {
                     }
                 }
             }
-            """
-        ));
-    }
-
-    @Test
-    void preserveMavenArtifactAndUnrelatedProperties() {
-        rewriteRun(buildGradle(
-          """
-            task javadocJar(type: Jar)
-            publishing {
-                publications {
-                    mavenJava(MavenPublication) {
-                        artifact(javadocJar) { classifier = 'javadoc' }
-                        artifact(javadocJar) { classifier 'javadoc' }
-                        artifact('other.jar') { classifier = 'other' }
-                    }
-                }
-            }
-            custom { classifier = 'custom'; classifier('custom'); setClassifier('custom') }
-            unknownTask { classifier = 'unknown' }
-            classifier = 'project'
-            """
-        ));
-    }
-
-    @Test
-    void preserveCustomJarImport() {
-        rewriteRun(buildGradle(
-          """
-            import example.Jar
-            task customJar(type: Jar) { classifier = 'custom' }
-            customJar { classifier 'custom' }
             """
         ));
     }
@@ -195,89 +164,6 @@ class MigrateArchiveClassifierTest implements RewriteTest {
     }
 
     @Test
-    void preserveCustomJarClassAndQualifiedType() {
-        rewriteRun(buildGradle(
-          """
-            class Jar { String classifier }
-            task docs(type: Jar) { classifier = 'custom' }
-            task other(type: example.Jar) { setClassifier('custom') }
-            """
-        ));
-    }
-
-    @Test
-    void preserveWildcardImportAmbiguity() {
-        rewriteRun(buildGradle(
-          """
-            import example.*
-            task docs(type: Jar) { classifier = 'custom' }
-            """,
-          spec -> spec.mapBeforeRecipe(MigrateArchiveClassifierTest::withoutArchiveTypeAttribution)
-        ));
-    }
-
-    @Test
-    void preserveLocalClassifierAndExplicitParameter() {
-        rewriteRun(buildGradle(
-          """
-            task docs(type: Jar) {
-                def classifier = 'local'
-                classifier = 'still local'
-            }
-            task other(type: Jar) { custom ->
-                classifier = 'ambiguous'
-            }
-            """
-        ));
-    }
-
-    @Test
-    void preserveUnprovenAndNestedDelegates() {
-        rewriteRun(buildGradle(
-          """
-            task docs(type: Jar)
-            custom {
-                docs { classifier = 'custom delegate' }
-                task other(type: Jar) { classifier = 'unproven declaration' }
-            }
-            task plain { classifier = 'not an archive' }
-            tasks.register('plain2', CustomTask) { classifier = 'custom task' }
-            tasks.named('unknown') { classifier = 'unproven' }
-            tasks.withType(CustomTask) { classifier = 'custom type' }
-            """
-        ));
-    }
-
-    @Test
-    void preserveModernArchiveClassifier() {
-        rewriteRun(buildGradle(
-          """
-            task docs(type: Jar) {
-                archiveClassifier = 'docs'
-                archiveClassifier.set('docs')
-            }
-            """
-        ));
-    }
-
-    @Test
-    void preserveArtifactDelegateWithinArchiveTask() {
-        rewriteRun(buildGradle(
-          """
-            task docs(type: Jar) {
-                publishing {
-                    publications {
-                        mavenJava(MavenPublication) {
-                            artifact(docs) { classifier = 'artifact' }
-                        }
-                    }
-                }
-            }
-            """
-        ));
-    }
-
-    @Test
     void knownNamedTask() {
         rewriteRun(buildGradle(
           """
@@ -287,59 +173,6 @@ class MigrateArchiveClassifierTest implements RewriteTest {
           """
             task docs(type: Jar)
             tasks.named('docs') { archiveClassifier = 'docs' }
-            """
-        ));
-    }
-
-    @Test
-    void preserveLexicalClassifier() {
-        rewriteRun(buildGradle(
-          """
-            def classifier = 'script variable'
-            task docs(type: Jar) { classifier = 'still script variable' }
-            """
-        ));
-    }
-
-    @Test
-    void preserveCustomSetterAndExpressionCalls() {
-        rewriteRun(buildGradle(
-          """
-            def setClassifier(String value) { value }
-            task docs(type: Jar) {
-                setClassifier('custom method')
-                println(classifier('expression'))
-                return classifier('explicit return')
-            }
-            """
-        ));
-    }
-
-    @Test
-    void preserveAliasedCustomJarAndTypeVariable() {
-        rewriteRun(buildGradle(
-          """
-            import example.CustomArchive as Jar
-            task docs(type: Jar) { classifier = 'custom' }
-            """
-          ),
-          buildGradle(
-            """
-              def Jar = customTaskType
-              task docs(type: Jar) { classifier = 'dynamic type' }
-              """,
-            spec -> spec.path("other.gradle")
-          )
-        );
-    }
-
-    @Test
-    void preserveCustomTaskContainer() {
-        rewriteRun(buildGradle(
-          """
-            def tasks = customTasks
-            tasks.register('docs', Jar) { classifier = 'custom' }
-            docs { classifier = 'custom' }
             """
         ));
     }
@@ -399,6 +232,178 @@ class MigrateArchiveClassifierTest implements RewriteTest {
             """,
           spec -> spec.mapBeforeRecipe(MigrateArchiveClassifierTest::withoutArchiveTypeAttribution)
         ));
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void preserveMavenArtifactAndUnrelatedProperties() {
+            rewriteRun(buildGradle(
+              """
+                task javadocJar(type: Jar)
+                publishing {
+                    publications {
+                        mavenJava(MavenPublication) {
+                            artifact(javadocJar) { classifier = 'javadoc' }
+                            artifact(javadocJar) { classifier 'javadoc' }
+                            artifact('other.jar') { classifier = 'other' }
+                        }
+                    }
+                }
+                custom { classifier = 'custom'; classifier('custom'); setClassifier('custom') }
+                unknownTask { classifier = 'unknown' }
+                classifier = 'project'
+                """
+            ));
+        }
+
+        @Test
+        void preserveCustomJarImport() {
+            rewriteRun(buildGradle(
+              """
+                import example.Jar
+                task customJar(type: Jar) { classifier = 'custom' }
+                customJar { classifier 'custom' }
+                """
+            ));
+        }
+
+        @Test
+        void preserveCustomJarClassAndQualifiedType() {
+            rewriteRun(buildGradle(
+              """
+                class Jar { String classifier }
+                task docs(type: Jar) { classifier = 'custom' }
+                task other(type: example.Jar) { setClassifier('custom') }
+                """
+            ));
+        }
+
+        @Test
+        void preserveWildcardImportAmbiguity() {
+            rewriteRun(buildGradle(
+              """
+                import example.*
+                task docs(type: Jar) { classifier = 'custom' }
+                """,
+              spec -> spec.mapBeforeRecipe(MigrateArchiveClassifierTest::withoutArchiveTypeAttribution)
+            ));
+        }
+
+        @Test
+        void preserveLocalClassifierAndExplicitParameter() {
+            rewriteRun(buildGradle(
+              """
+                task docs(type: Jar) {
+                    def classifier = 'local'
+                    classifier = 'still local'
+                }
+                task other(type: Jar) { custom ->
+                    classifier = 'ambiguous'
+                }
+                """
+            ));
+        }
+
+        @Test
+        void preserveUnprovenAndNestedDelegates() {
+            rewriteRun(buildGradle(
+              """
+                task docs(type: Jar)
+                custom {
+                    docs { classifier = 'custom delegate' }
+                    task other(type: Jar) { classifier = 'unproven declaration' }
+                }
+                task plain { classifier = 'not an archive' }
+                tasks.register('plain2', CustomTask) { classifier = 'custom task' }
+                tasks.named('unknown') { classifier = 'unproven' }
+                tasks.withType(CustomTask) { classifier = 'custom type' }
+                """
+            ));
+        }
+
+        @Test
+        void preserveModernArchiveClassifier() {
+            rewriteRun(buildGradle(
+              """
+                task docs(type: Jar) {
+                    archiveClassifier = 'docs'
+                    archiveClassifier.set('docs')
+                }
+                """
+            ));
+        }
+
+        @Test
+        void preserveArtifactDelegateWithinArchiveTask() {
+            rewriteRun(buildGradle(
+              """
+                task docs(type: Jar) {
+                    publishing {
+                        publications {
+                            mavenJava(MavenPublication) {
+                                artifact(docs) { classifier = 'artifact' }
+                            }
+                        }
+                    }
+                }
+                """
+            ));
+        }
+
+        @Test
+        void preserveLexicalClassifier() {
+            rewriteRun(buildGradle(
+              """
+                def classifier = 'script variable'
+                task docs(type: Jar) { classifier = 'still script variable' }
+                """
+            ));
+        }
+
+        @Test
+        void preserveCustomSetterAndExpressionCalls() {
+            rewriteRun(buildGradle(
+              """
+                def setClassifier(String value) { value }
+                task docs(type: Jar) {
+                    setClassifier('custom method')
+                    println(classifier('expression'))
+                    return classifier('explicit return')
+                }
+                """
+            ));
+        }
+
+        @Test
+        void preserveAliasedCustomJarAndTypeVariable() {
+            rewriteRun(buildGradle(
+              """
+                import example.CustomArchive as Jar
+                task docs(type: Jar) { classifier = 'custom' }
+                """
+              ),
+              buildGradle(
+                """
+                  def Jar = customTaskType
+                  task docs(type: Jar) { classifier = 'dynamic type' }
+                  """,
+                spec -> spec.path("other.gradle")
+              )
+            );
+        }
+
+        @Test
+        void preserveCustomTaskContainer() {
+            rewriteRun(buildGradle(
+              """
+                def tasks = customTasks
+                tasks.register('docs', Jar) { classifier = 'custom' }
+                docs { classifier = 'custom' }
+                """
+            ));
+        }
     }
 
     private static G.CompilationUnit withoutArchiveTypeAttribution(G.CompilationUnit cu) {

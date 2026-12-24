@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -86,23 +87,6 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
               h2 = { group = "com.h2database", name = "h2", version.ref = "h2" }
               """,
             spec -> spec.path("gradle/libs.versions.toml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotProcessFilesExcludedByPreconditions() {
-        rewriteRun(
-          java(
-            """
-              package com.example;
-
-              public class Example {
-                  public void method() {
-                      String dep = "org.springframework:spring-core:5.3.0";
-                  }
-              }
-              """
           )
         );
     }
@@ -840,66 +824,6 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
     }
 
     @Test
-    void doNotMigrateVersionPropertyShadowedByScriptVariable() {
-        rewriteRun(
-          properties(
-            """
-              junitVersion=4.12
-              """,
-            spec -> spec.path("gradle.properties")
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  id("java")
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              val junitVersion = "4.13.2"
-
-              dependencies {
-                  testImplementation("junit:junit:$junitVersion")
-              }
-              """,
-            spec -> spec.path("build.gradle.kts")
-          )
-        );
-    }
-
-    @Test
-    void doNotMigrateVersionPropertyShadowedByExtraDelegate() {
-        rewriteRun(
-          properties(
-            """
-              junitVersion=4.12
-              """,
-            spec -> spec.path("gradle.properties")
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  id("java")
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              val junitVersion by extra("4.13.2")
-
-              dependencies {
-                  testImplementation("junit:junit:$junitVersion")
-              }
-              """,
-            spec -> spec.path("build.gradle.kts")
-          )
-        );
-    }
-
-    @Test
     void keepPropertyReadThroughExtraPropertiesDelegate() {
         rewriteRun(
           properties(
@@ -953,5 +877,86 @@ class MigrateDependenciesToVersionCatalogKotlinDSLTest implements RewriteTest {
             spec -> spec.path("gradle/libs.versions.toml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotProcessFilesExcludedByPreconditions() {
+            rewriteRun(
+              java(
+                """
+                  package com.example;
+
+                  public class Example {
+                      public void method() {
+                          String dep = "org.springframework:spring-core:5.3.0";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotMigrateVersionPropertyShadowedByScriptVariable() {
+            rewriteRun(
+              properties(
+                """
+                  junitVersion=4.12
+                  """,
+                spec -> spec.path("gradle.properties")
+              ),
+              buildGradleKts(
+                """
+                  plugins {
+                      id("java")
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  val junitVersion = "4.13.2"
+
+                  dependencies {
+                      testImplementation("junit:junit:$junitVersion")
+                  }
+                  """,
+                spec -> spec.path("build.gradle.kts")
+              )
+            );
+        }
+
+        @Test
+        void doNotMigrateVersionPropertyShadowedByExtraDelegate() {
+            rewriteRun(
+              properties(
+                """
+                  junitVersion=4.12
+                  """,
+                spec -> spec.path("gradle.properties")
+              ),
+              buildGradleKts(
+                """
+                  plugins {
+                      id("java")
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  val junitVersion by extra("4.13.2")
+
+                  dependencies {
+                      testImplementation("junit:junit:$junitVersion")
+                  }
+                  """,
+                spec -> spec.path("build.gradle.kts")
+              )
+            );
+        }
     }
 }

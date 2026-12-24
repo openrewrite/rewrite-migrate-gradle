@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.groovy.GroovyIsoVisitor;
@@ -85,106 +86,6 @@ class UseProjectForSourceSetsTest implements RewriteTest {
     }
 
     @Test
-    void outsideDependencies() {
-        rewriteRun(buildGradle(
-            """
-            println project(':core').sourceSets
-            subprojects { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void ordinaryAndOtherProperties() {
-        rewriteRun(buildGradle(
-            """
-            dependencies {
-                compileOnly project(':core')
-                println project(':core').name
-                println project(':core').version
-                println rootProject.project(':core').sourceSets
-                println other.project(':core').sourceSets
-                println project('core').sourceSets
-                println project(path: ':core').sourceSets
-                println project(":${name}").sourceSets
-            }
-            """));
-    }
-
-    @Test
-    void customDsl() {
-        rewriteRun(buildGradle(
-            """
-            def dependencies(Closure c) { c() }
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void projectMethodShadow() {
-        rewriteRun(buildGradle(
-            """
-            def project(String path) { [sourceSets: [:]] }
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void variableShadow() {
-        rewriteRun(buildGradle(
-            """
-            def project = { String path -> [sourceSets: [:]] }
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void closureParameterShadow() {
-        rewriteRun(buildGradle(
-            """
-            subprojects { project ->
-                dependencies { println project(':core').sourceSets }
-            }
-            """));
-    }
-
-    @Test
-    void rootProjectShadow() {
-        rewriteRun(buildGradle(
-            """
-            def rootProject = new Object()
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void unrelatedClosure() {
-        rewriteRun(buildGradle(
-            """
-            custom {
-                dependencies { println project(':core').sourceSets }
-            }
-            """));
-    }
-
-    @Test
-    void explicitCustomDependencies() {
-        rewriteRun(buildGradle(
-            """
-            other.dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void nestedCustomDsl() {
-        rewriteRun(buildGradle(
-            """
-            dependencies {
-                custom { println project(':core').sourceSets }
-            }
-            """));
-    }
-
-    @Test
     void siblingVariableScope() {
         rewriteRun(buildGradle(
             """
@@ -204,73 +105,6 @@ class UseProjectForSourceSetsTest implements RewriteTest {
             allprojects {
                 dependencies { compileOnly project(path: ':core', configuration: 'runtimeElements')
                     compileOnly rootProject.project(':core').sourceSets.main.output }
-            }
-            """));
-    }
-
-    @Test
-    void kotlinUnchanged() {
-        rewriteRun(buildGradleKts(
-            """
-            dependencies { compileOnly(project(":core").sourceSets.main.runtimeClasspath) }
-            """));
-    }
-    @Test
-    void customTypedMethods() {
-        rewriteRun(buildGradle(
-            """
-            class Custom {
-                Object project(String path) { [sourceSets: [:]] }
-                void dependencies(Closure c) { c() }
-            }
-            Custom custom = new Custom()
-            custom.dependencies { println custom.project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void extraPropertyShadow() {
-        rewriteRun(buildGradle(
-            """
-            ext.project = { path -> [sourceSets: [:]] }
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void extraPropertiesBlockShadow() {
-        rewriteRun(buildGradle(
-            """
-            ext { project = { path -> [sourceSets: [:]] } }
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void dependenciesClosureVariableShadow() {
-        rewriteRun(buildGradle(
-            """
-            def dependencies = { Closure c -> c() }
-            dependencies { println project(':core').sourceSets }
-            """));
-    }
-
-    @Test
-    void wrapperMethodShadow() {
-        rewriteRun(buildGradle(
-            """
-            def subprojects(Closure c) { c() }
-            subprojects { dependencies { println project(':core').sourceSets } }
-            """));
-    }
-
-    @Test
-    void localRootProjectShadow() {
-        rewriteRun(buildGradle(
-            """
-            subprojects {
-                def rootProject = new Object()
-                dependencies { println project(':core').sourceSets }
             }
             """));
     }
@@ -296,47 +130,6 @@ class UseProjectForSourceSetsTest implements RewriteTest {
                 }
             }
             subprojects.each { project -> println project.name }
-            """));
-    }
-
-    @Test
-    void configureCustomCollection() {
-        rewriteRun(buildGradle(
-            """
-            configure(custom.findAll { it.enabled }) {
-                dependencies { println project(':core').sourceSets }
-            }
-            """));
-    }
-
-    @Test
-    void configureMethodShadow() {
-        rewriteRun(buildGradle(
-            """
-            def configure(Object objects, Closure c) { c() }
-            configure(subprojects.findAll { it.name != 'core' }) {
-                dependencies { println project(':core').sourceSets }
-            }
-            """));
-    }
-
-    @Test
-    void sourceSetsWritesUnchanged() {
-        rewriteRun(buildGradle(
-            """
-            dependencies {
-                project(':core').sourceSets = [:]
-                project(':core').sourceSets += [:]
-            }
-            """));
-    }
-
-    @Test
-    void getterShadow() {
-        rewriteRun(buildGradle(
-            """
-            def getRootProject() { new Object() }
-            dependencies { println project(':core').sourceSets }
             """));
     }
 
@@ -397,38 +190,6 @@ class UseProjectForSourceSetsTest implements RewriteTest {
     }
 
     @Test
-    void doesNotTreatCompositeFileCollectionAsProjectDependency() {
-        rewriteRun(buildGradle(
-            """
-            dependencies {
-                compileOnly files(project(':core').sourceSets.main.runtimeClasspath)
-                compileOnly project(':core').sourceSets.main.runtimeClasspath.files
-            }
-            """));
-    }
-
-    @Test
-    void explicitAndDeclarativeViewsUnchanged() {
-        rewriteRun(buildGradle(
-            """
-            dependencies {
-                compileOnly rootProject.project(':core').sourceSets.main.runtimeClasspath
-                compileOnly project(path: ':core', configuration: 'runtimeElements')
-                compileOnly other.project(':core').sourceSets.main.runtimeClasspath
-            }
-            """));
-    }
-
-    @Test
-    void compileOnlyShadowNotReinterpretedAsDependency() {
-        rewriteRun(buildGradle(
-            """
-            def compileOnly(Object value) { println value }
-            dependencies { compileOnly project(':core').sourceSets.main.runtimeClasspath }
-            """));
-    }
-
-    @Test
     void splitKeepsCommentsOnceAndTreeIdsUnique() {
         rewriteRun(buildGradle(
             """
@@ -453,24 +214,268 @@ class UseProjectForSourceSetsTest implements RewriteTest {
             }.visit(cu, new HashSet<>()))));
     }
 
-    @Test
-    void unsupportedResolvingViewsRemainUnchanged() {
-        rewriteRun(buildGradle(
-            """
-            dependencies {
-                compileOnly((project(':core').sourceSets.main).runtimeClasspath)
-                compileOnly project(':core').sourceSets.main.getRuntimeClasspath()
-            }
-            """));
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void variantDoesNotOverrideExtraCompileOnlyShadow() {
-        rewriteRun(buildGradle(
-            """
-            ext.compileOnly = { value -> println value }
-            dependencies { compileOnly project(':core').sourceSets.main.runtimeClasspath }
-            """));
+        @Test
+        void outsideDependencies() {
+            rewriteRun(buildGradle(
+                """
+                println project(':core').sourceSets
+                subprojects { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void ordinaryAndOtherProperties() {
+            rewriteRun(buildGradle(
+                """
+                dependencies {
+                    compileOnly project(':core')
+                    println project(':core').name
+                    println project(':core').version
+                    println rootProject.project(':core').sourceSets
+                    println other.project(':core').sourceSets
+                    println project('core').sourceSets
+                    println project(path: ':core').sourceSets
+                    println project(":${name}").sourceSets
+                }
+                """));
+        }
+
+        @Test
+        void customDsl() {
+            rewriteRun(buildGradle(
+                """
+                def dependencies(Closure c) { c() }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void projectMethodShadow() {
+            rewriteRun(buildGradle(
+                """
+                def project(String path) { [sourceSets: [:]] }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void variableShadow() {
+            rewriteRun(buildGradle(
+                """
+                def project = { String path -> [sourceSets: [:]] }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void closureParameterShadow() {
+            rewriteRun(buildGradle(
+                """
+                subprojects { project ->
+                    dependencies { println project(':core').sourceSets }
+                }
+                """));
+        }
+
+        @Test
+        void rootProjectShadow() {
+            rewriteRun(buildGradle(
+                """
+                def rootProject = new Object()
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void unrelatedClosure() {
+            rewriteRun(buildGradle(
+                """
+                custom {
+                    dependencies { println project(':core').sourceSets }
+                }
+                """));
+        }
+
+        @Test
+        void explicitCustomDependencies() {
+            rewriteRun(buildGradle(
+                """
+                other.dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void nestedCustomDsl() {
+            rewriteRun(buildGradle(
+                """
+                dependencies {
+                    custom { println project(':core').sourceSets }
+                }
+                """));
+        }
+
+        @Test
+        void kotlinUnchanged() {
+            rewriteRun(buildGradleKts(
+                """
+                dependencies { compileOnly(project(":core").sourceSets.main.runtimeClasspath) }
+                """));
+        }
+        @Test
+        void customTypedMethods() {
+            rewriteRun(buildGradle(
+                """
+                class Custom {
+                    Object project(String path) { [sourceSets: [:]] }
+                    void dependencies(Closure c) { c() }
+                }
+                Custom custom = new Custom()
+                custom.dependencies { println custom.project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void extraPropertyShadow() {
+            rewriteRun(buildGradle(
+                """
+                ext.project = { path -> [sourceSets: [:]] }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void extraPropertiesBlockShadow() {
+            rewriteRun(buildGradle(
+                """
+                ext { project = { path -> [sourceSets: [:]] } }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void dependenciesClosureVariableShadow() {
+            rewriteRun(buildGradle(
+                """
+                def dependencies = { Closure c -> c() }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void wrapperMethodShadow() {
+            rewriteRun(buildGradle(
+                """
+                def subprojects(Closure c) { c() }
+                subprojects { dependencies { println project(':core').sourceSets } }
+                """));
+        }
+
+        @Test
+        void localRootProjectShadow() {
+            rewriteRun(buildGradle(
+                """
+                subprojects {
+                    def rootProject = new Object()
+                    dependencies { println project(':core').sourceSets }
+                }
+                """));
+        }
+
+        @Test
+        void configureCustomCollection() {
+            rewriteRun(buildGradle(
+                """
+                configure(custom.findAll { it.enabled }) {
+                    dependencies { println project(':core').sourceSets }
+                }
+                """));
+        }
+
+        @Test
+        void configureMethodShadow() {
+            rewriteRun(buildGradle(
+                """
+                def configure(Object objects, Closure c) { c() }
+                configure(subprojects.findAll { it.name != 'core' }) {
+                    dependencies { println project(':core').sourceSets }
+                }
+                """));
+        }
+
+        @Test
+        void sourceSetsWritesUnchanged() {
+            rewriteRun(buildGradle(
+                """
+                dependencies {
+                    project(':core').sourceSets = [:]
+                    project(':core').sourceSets += [:]
+                }
+                """));
+        }
+
+        @Test
+        void getterShadow() {
+            rewriteRun(buildGradle(
+                """
+                def getRootProject() { new Object() }
+                dependencies { println project(':core').sourceSets }
+                """));
+        }
+
+        @Test
+        void doesNotTreatCompositeFileCollectionAsProjectDependency() {
+            rewriteRun(buildGradle(
+                """
+                dependencies {
+                    compileOnly files(project(':core').sourceSets.main.runtimeClasspath)
+                    compileOnly project(':core').sourceSets.main.runtimeClasspath.files
+                }
+                """));
+        }
+
+        @Test
+        void explicitAndDeclarativeViewsUnchanged() {
+            rewriteRun(buildGradle(
+                """
+                dependencies {
+                    compileOnly rootProject.project(':core').sourceSets.main.runtimeClasspath
+                    compileOnly project(path: ':core', configuration: 'runtimeElements')
+                    compileOnly other.project(':core').sourceSets.main.runtimeClasspath
+                }
+                """));
+        }
+
+        @Test
+        void compileOnlyShadowNotReinterpretedAsDependency() {
+            rewriteRun(buildGradle(
+                """
+                def compileOnly(Object value) { println value }
+                dependencies { compileOnly project(':core').sourceSets.main.runtimeClasspath }
+                """));
+        }
+
+        @Test
+        void unsupportedResolvingViewsRemainUnchanged() {
+            rewriteRun(buildGradle(
+                """
+                dependencies {
+                    compileOnly((project(':core').sourceSets.main).runtimeClasspath)
+                    compileOnly project(':core').sourceSets.main.getRuntimeClasspath()
+                }
+                """));
+        }
+
+        @Test
+        void variantDoesNotOverrideExtraCompileOnlyShadow() {
+            rewriteRun(buildGradle(
+                """
+                ext.compileOnly = { value -> println value }
+                dependencies { compileOnly project(':core').sourceSets.main.runtimeClasspath }
+                """));
+        }
     }
 
 }

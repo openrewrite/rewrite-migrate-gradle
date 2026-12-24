@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.wrapper;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.HttpSenderExecutionContextView;
@@ -79,44 +80,6 @@ class AddGradleWrapperChecksumTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangeWhenChecksumAlreadyPresent() {
-        rewriteRun(
-          properties(
-            """
-              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-              distributionSha256Sum=0000000000000000000000000000000000000000000000000000000000000000
-              """,
-            spec -> spec.path(WRAPPER_PROPERTIES)
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenChecksumCannotBeFetched() {
-        rewriteRun(
-          properties(
-            """
-              distributionUrl=https\\://internal.example.com/dists/gradle-8.14-bin.zip
-              """,
-            spec -> spec.path(WRAPPER_PROPERTIES)
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenDistributionUrlIsMissing() {
-        rewriteRun(
-          properties(
-            """
-              distributionBase=GRADLE_USER_HOME
-              distributionPath=wrapper/dists
-              """,
-            spec -> spec.path(WRAPPER_PROPERTIES)
-          )
-        );
-    }
-
     /// `services.gradle.org` answers the checksum URL with a 301 to `downloads.gradle.org`, and
     /// [org.openrewrite.Checksum#fromUri] treats any non-2xx as a failure, so a client that did not follow
     /// the redirect would silently leave every wrapper untouched. Stubbing the redirect would only prove the stub
@@ -153,15 +116,57 @@ class AddGradleWrapperChecksumTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangeToOtherPropertiesFiles() {
-        rewriteRun(
-          properties(
-            """
-              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void noChangeWhenChecksumAlreadyPresent() {
+            rewriteRun(
+              properties(
+                """
+                  distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                  distributionSha256Sum=0000000000000000000000000000000000000000000000000000000000000000
+                  """,
+                spec -> spec.path(WRAPPER_PROPERTIES)
+              )
+            );
+        }
+
+        @Test
+        void noChangeWhenChecksumCannotBeFetched() {
+            rewriteRun(
+              properties(
+                """
+                  distributionUrl=https\\://internal.example.com/dists/gradle-8.14-bin.zip
+                  """,
+                spec -> spec.path(WRAPPER_PROPERTIES)
+              )
+            );
+        }
+
+        @Test
+        void noChangeWhenDistributionUrlIsMissing() {
+            rewriteRun(
+              properties(
+                """
+                  distributionBase=GRADLE_USER_HOME
+                  distributionPath=wrapper/dists
+                  """,
+                spec -> spec.path(WRAPPER_PROPERTIES)
+              )
+            );
+        }
+
+        @Test
+        void noChangeToOtherPropertiesFiles() {
+            rewriteRun(
+              properties(
+                """
+                  distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                  """,
+                spec -> spec.path("gradle.properties")
+              )
+            );
+        }
     }
 }

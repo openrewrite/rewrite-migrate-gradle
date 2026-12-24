@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.java;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -156,64 +157,68 @@ class UseCompileOptionsPropertiesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeMapInVariable() {
-        rewriteRun(
-          buildGradle(
-            """
-              def forkArgs = [memoryMaximumSize: '1G']
-              tasks.withType(JavaCompile) {
-                  options.fork(forkArgs)
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeOtherOwners() {
-        rewriteRun(
-          buildGradle(
-            """
-              options.fork(memoryMaximumSize: '1G')
-              custom {
-                  options.define(encoding: 'UTF-8')
-              }
-              tasks.withType(Javadoc) {
-                  options.define(encoding: 'UTF-8')
-              }
-              someOtherTask.options.fork(a: 1)
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeMapInVariable() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def forkArgs = [memoryMaximumSize: '1G']
+                  tasks.withType(JavaCompile) {
+                      options.fork(forkArgs)
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeAlreadyMigratedOrOtherMethods() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(JavaCompile) {
-                  options.fork = true
-                  options.forkOptions.memoryMaximumSize = '1G'
-                  options.compilerArgs.add('-parameters')
-                  fork(memoryMaximumSize: '1G')
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeOtherOwners() {
+            rewriteRun(
+              buildGradle(
+                """
+                  options.fork(memoryMaximumSize: '1G')
+                  custom {
+                      options.define(encoding: 'UTF-8')
+                  }
+                  tasks.withType(Javadoc) {
+                      options.define(encoding: 'UTF-8')
+                  }
+                  someOtherTask.options.fork(a: 1)
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeKotlin() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              tasks.withType<JavaCompile> {
-                  options.fork(mapOf("memoryMaximumSize" to "1G"))
-              }
-              """
-          )
-        );
+        @Test
+        void doNotChangeAlreadyMigratedOrOtherMethods() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.withType(JavaCompile) {
+                      options.fork = true
+                      options.forkOptions.memoryMaximumSize = '1G'
+                      options.compilerArgs.add('-parameters')
+                      fork(memoryMaximumSize: '1G')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlin() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  tasks.withType<JavaCompile> {
+                      options.fork(mapOf("memoryMaximumSize" to "1G"))
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.properties;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -47,54 +48,58 @@ class UseUtf8FileEncodingTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangeWhenEncodingAlreadyUtf8() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    /// A second `-Dfile.encoding` would quietly win over the one already chosen.
-    @Test
-    void noChangeWhenADifferentEncodingIsSet() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-16
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
-    }
+        @Test
+        void noChangeWhenEncodingAlreadyUtf8() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+                  """,
+                spec -> spec.path("gradle.properties")
+              )
+            );
+        }
 
-    /// Setting `org.gradle.jvmargs` replaces Gradle's default daemon arguments rather than adding to them, so
-    /// creating it here would drop the default heap and metaspace settings.
-    @Test
-    void noChangeWhenJvmArgsAbsent() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.caching=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
-    }
+        /// A second `-Dfile.encoding` would quietly win over the one already chosen.
+        @Test
+        void noChangeWhenADifferentEncodingIsSet() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-16
+                  """,
+                spec -> spec.path("gradle.properties")
+              )
+            );
+        }
 
-    @Test
-    void noChangeToOtherPropertiesFiles() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g
-              """,
-            spec -> spec.path("src/main/resources/application.properties")
-          )
-        );
+        /// Setting `org.gradle.jvmargs` replaces Gradle's default daemon arguments rather than adding to them, so
+        /// creating it here would drop the default heap and metaspace settings.
+        @Test
+        void noChangeWhenJvmArgsAbsent() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.caching=true
+                  """,
+                spec -> spec.path("gradle.properties")
+              )
+            );
+        }
+
+        @Test
+        void noChangeToOtherPropertiesFiles() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.jvmargs=-Xmx2g
+                  """,
+                spec -> spec.path("src/main/resources/application.properties")
+              )
+            );
+        }
     }
 }

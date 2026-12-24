@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -296,108 +297,112 @@ class MigrateTaskOutputPropertiesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeSamePropertiesOnOtherOwners() {
-        rewriteRun(
-          buildGradle(
-            """
-              checkstyle {
-                  reportsDir = file('c')
-              }
-              pmd {
-                  reportsDir = file('p')
-              }
-              javadoc {
-                  destinationDir = file('j')
-              }
-              tasks.withType(Javadoc) {
-                  destinationDir = file('j')
-              }
-              tasks.withType(GroovyCompile) {
-                  destinationDir = file('g')
-              }
-              jar {
-                  destinationDir = file('a')
-              }
-              task docs(type: Foo) {
-                  destinationDir = file('f')
-                  binResultsDir = file('f')
-                  testResultDirs = files('f')
-              }
-              reportsDir = file('x')
-              binResultsDir = file('x')
-              destinationDir = file('x')
-              ext.reportsDir = file('x')
-              custom {
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeSamePropertiesOnOtherOwners() {
+            rewriteRun(
+              buildGradle(
+                """
+                  checkstyle {
+                      reportsDir = file('c')
+                  }
+                  pmd {
+                      reportsDir = file('p')
+                  }
+                  javadoc {
+                      destinationDir = file('j')
+                  }
+                  tasks.withType(Javadoc) {
+                      destinationDir = file('j')
+                  }
+                  tasks.withType(GroovyCompile) {
+                      destinationDir = file('g')
+                  }
+                  jar {
+                      destinationDir = file('a')
+                  }
+                  task docs(type: Foo) {
+                      destinationDir = file('f')
+                      binResultsDir = file('f')
+                      testResultDirs = files('f')
+                  }
+                  reportsDir = file('x')
+                  binResultsDir = file('x')
+                  destinationDir = file('x')
+                  ext.reportsDir = file('x')
+                  custom {
+                      test {
+                          binResultsDir = file('x')
+                      }
+                  }
+                  """
+              ),
+              buildGradleKts(
+                """
+                  tasks.javadoc {
+                      destinationDir = file("j")
+                  }
+                  checkstyle {
+                      reportsDir = file("c")
+                  }
+                  """,
+                spec -> spec.path("sub/build.gradle.kts")
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeTaskReportWhereTheTestTaskIsNotProven() {
+            rewriteRun(
+              buildGradle(
+                """
                   test {
-                      binResultsDir = file('x')
+                      destinationDir = file('d')
+                      testResultDirs = files('r')
                   }
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              tasks.javadoc {
-                  destinationDir = file("j")
-              }
-              checkstyle {
-                  reportsDir = file("c")
-              }
-              """,
-            spec -> spec.path("sub/build.gradle.kts")
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeTaskReportWhereTheTestTaskIsNotProven() {
-        rewriteRun(
-          buildGradle(
-            """
-              test {
-                  destinationDir = file('d')
-                  testResultDirs = files('r')
-              }
-              tasks.withType(TestReport) {
-                  binResultsDir = file('b')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeReads() {
-        rewriteRun(
-          buildGradle(
-            """
-              def a = jacoco.reportsDir
-              def b = test.binResultsDir
-              task allTests(type: TestReport) {
-                  from(destinationDir)
-                  println(testResultDirs)
-              }
-              task run(type: Exec) {
-                  doLast {
-                      println(execResult.exitValue)
+                  tasks.withType(TestReport) {
+                      binResultsDir = file('b')
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeScriptVariables() {
-        rewriteRun(
-          buildGradle(
-            """
-              def binResultsDir = file('x')
-              test {
-                  binResultsDir = file('y')
-              }
-              """
-          )
-        );
+        @Test
+        void doNotChangeReads() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def a = jacoco.reportsDir
+                  def b = test.binResultsDir
+                  task allTests(type: TestReport) {
+                      from(destinationDir)
+                      println(testResultDirs)
+                  }
+                  task run(type: Exec) {
+                      doLast {
+                          println(execResult.exitValue)
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeScriptVariables() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def binResultsDir = file('x')
+                  test {
+                      binResultsDir = file('y')
+                  }
+                  """
+              )
+            );
+        }
     }
 }

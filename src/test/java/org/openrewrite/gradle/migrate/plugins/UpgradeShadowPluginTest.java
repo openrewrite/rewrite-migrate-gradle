@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.plugins;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -44,54 +45,10 @@ class UpgradeShadowPluginTest implements RewriteTest {
     }
 
     @Test
-    void preserveVersionSelectors() {
-        rewriteRun(buildGradleKts(
-          "plugins { id(\"com.gradleup.shadow\") version \"9.+\" }"));
-    }
-
-    @Test
     void renameLegacyIdWithoutDowngrading() {
         rewriteRun(buildGradleKts(
           "plugins { id(\"com.github.johnrengelman.shadow\") version \"10.0.0\" }",
           "plugins { id(\"com.gradleup.shadow\") version \"10.0.0\" }"));
-    }
-
-    @Test
-    void preserveExplicitUnresolvedReceiver() {
-        rewriteRun(buildGradleKts(
-          "plugins { custom.id(\"com.github.johnrengelman.shadow\").version(\"6.1.0\") }"));
-    }
-
-    @Test
-    void preserveExplicitNonStringDsl() {
-        rewriteRun(buildGradleKts(
-          """
-          class CustomPluginDsl {
-              fun id(value: Int): CustomPluginDsl = this
-              fun version(value: Int): CustomPluginDsl = this
-          }
-          val custom = CustomPluginDsl()
-          plugins { custom.id(123).version(456) }
-          """));
-    }
-
-    @Test
-    void preserveExplicitTypedReceiver() {
-        rewriteRun(buildGradleKts(
-          """
-          class CustomPluginDsl {
-              fun id(value: String): CustomPluginDsl = this
-              fun version(value: String): CustomPluginDsl = this
-          }
-          val custom = CustomPluginDsl()
-          plugins { custom.id("com.github.johnrengelman.shadow").version("6.1.0") }
-          """));
-    }
-
-    @Test
-    void preserveExplicitGroovyReceiver() {
-        rewriteRun(buildGradle(
-          "plugins { custom.id('com.github.johnrengelman.shadow').version('6.1.0') }"));
     }
 
     @Test
@@ -122,37 +79,85 @@ class UpgradeShadowPluginTest implements RewriteTest {
           "pluginManagement { plugins { id(\"com.gradleup.shadow\") version \"9.0.0\" } }"));
     }
 
-    @Test
-    void preserveNewerAndUnrelatedPlugins() {
-        rewriteRun(buildGradleKts(
-          """
-          plugins {
-              id("com.gradleup.shadow") version "9.0.0"
-              id("com.gradleup.shadow") version "9.3.0"
-              id("com.gradleup.shadow") version "10.0.0"
-              id("other.shadow") version "1.0.0"
-          }
-          """));
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void preserveDynamicAndVersionlessDeclarations() {
-        rewriteRun(buildGradleKts(
-          """
-          val shadowVersion = "6.1.0"
-          plugins {
-              id("com.github.johnrengelman.shadow") version shadowVersion
-              id("com.gradleup.shadow")
-          }
-          """));
-    }
+        @Test
+        void preserveVersionSelectors() {
+            rewriteRun(buildGradleKts(
+              "plugins { id(\"com.gradleup.shadow\") version \"9.+\" }"));
+        }
 
-    @Test
-    void preserveNonPluginCalls() {
-        rewriteRun(buildGradle(
-          """
-          dependencies { implementation 'com.github.johnrengelman.shadow:shadow:6.1.0' }
-          custom { id('com.github.johnrengelman.shadow').version('6.1.0') }
-          """));
+        @Test
+        void preserveExplicitUnresolvedReceiver() {
+            rewriteRun(buildGradleKts(
+              "plugins { custom.id(\"com.github.johnrengelman.shadow\").version(\"6.1.0\") }"));
+        }
+
+        @Test
+        void preserveExplicitNonStringDsl() {
+            rewriteRun(buildGradleKts(
+              """
+              class CustomPluginDsl {
+                  fun id(value: Int): CustomPluginDsl = this
+                  fun version(value: Int): CustomPluginDsl = this
+              }
+              val custom = CustomPluginDsl()
+              plugins { custom.id(123).version(456) }
+              """));
+        }
+
+        @Test
+        void preserveExplicitTypedReceiver() {
+            rewriteRun(buildGradleKts(
+              """
+              class CustomPluginDsl {
+                  fun id(value: String): CustomPluginDsl = this
+                  fun version(value: String): CustomPluginDsl = this
+              }
+              val custom = CustomPluginDsl()
+              plugins { custom.id("com.github.johnrengelman.shadow").version("6.1.0") }
+              """));
+        }
+
+        @Test
+        void preserveExplicitGroovyReceiver() {
+            rewriteRun(buildGradle(
+              "plugins { custom.id('com.github.johnrengelman.shadow').version('6.1.0') }"));
+        }
+
+        @Test
+        void preserveNewerAndUnrelatedPlugins() {
+            rewriteRun(buildGradleKts(
+              """
+              plugins {
+                  id("com.gradleup.shadow") version "9.0.0"
+                  id("com.gradleup.shadow") version "9.3.0"
+                  id("com.gradleup.shadow") version "10.0.0"
+                  id("other.shadow") version "1.0.0"
+              }
+              """));
+        }
+
+        @Test
+        void preserveDynamicAndVersionlessDeclarations() {
+            rewriteRun(buildGradleKts(
+              """
+              val shadowVersion = "6.1.0"
+              plugins {
+                  id("com.github.johnrengelman.shadow") version shadowVersion
+                  id("com.gradleup.shadow")
+              }
+              """));
+        }
+
+        @Test
+        void preserveNonPluginCalls() {
+            rewriteRun(buildGradle(
+              """
+              dependencies { implementation 'com.github.johnrengelman.shadow:shadow:6.1.0' }
+              custom { id('com.github.johnrengelman.shadow').version('6.1.0') }
+              """));
+        }
     }
 }
