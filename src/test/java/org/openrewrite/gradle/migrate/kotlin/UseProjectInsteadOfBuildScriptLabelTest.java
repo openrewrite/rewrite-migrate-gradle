@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.kotlin;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -69,66 +70,70 @@ class UseProjectInsteadOfBuildScriptLabelTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeTopLevelSymbolsOfTheScript() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val x = "top"
-              fun file(name: String) = name
-              tasks.register("show") {
-                  val x = "nested"
-                  println(this@Build_gradle.x)
-                  println(this@Build_gradle.file("y"))
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeInOtherProjectBlocks() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              subprojects {
-                  println(this@Build_gradle.file("x"))
-              }
-              allprojects {
-                  println(this@Build_gradle.uri("x"))
-              }
-              project(":a") {
-                  println(this@Build_gradle.files("x"))
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeTopLevelSymbolsOfTheScript() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val x = "top"
+                  fun file(name: String) = name
+                  tasks.register("show") {
+                      val x = "nested"
+                      println(this@Build_gradle.x)
+                      println(this@Build_gradle.file("y"))
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeBareLabelOrOtherLabels() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val self = this@Build_gradle
-              class A {
-                  val z = this@A
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeInOtherProjectBlocks() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  subprojects {
+                      println(this@Build_gradle.file("x"))
+                  }
+                  allprojects {
+                      println(this@Build_gradle.uri("x"))
+                  }
+                  project(":a") {
+                      println(this@Build_gradle.files("x"))
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeSettingsScriptLabel() {
-        rewriteRun(
-          settingsGradleKts(
-            """
-              pluginManagement {
-                  println(this@Settings_gradle.file("x"))
-              }
-              """
-          )
-        );
+        @Test
+        void doNotChangeBareLabelOrOtherLabels() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val self = this@Build_gradle
+                  class A {
+                      val z = this@A
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeSettingsScriptLabel() {
+            rewriteRun(
+              settingsGradleKts(
+                """
+                  pluginManagement {
+                      println(this@Settings_gradle.file("x"))
+                  }
+                  """
+              )
+            );
+        }
     }
 }

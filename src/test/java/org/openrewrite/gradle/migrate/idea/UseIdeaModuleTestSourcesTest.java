@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.idea;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -149,56 +150,60 @@ class UseIdeaModuleTestSourcesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeOutsideIdeaModule() {
-        rewriteRun(
-          buildGradle(
-            """
-              testSourceDirs += file('a')
-              module {
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeOutsideIdeaModule() {
+            rewriteRun(
+              buildGradle(
+                """
                   testSourceDirs += file('a')
-              }
-              custom {
                   module {
                       testSourceDirs += file('a')
                   }
-              }
-              other.module.testResourceDirs += file('b')
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeReadsOrOtherUsesOfOldValue() {
-        rewriteRun(
-          buildGradle(
-            """
-              idea {
-                  module {
-                      sourceDirs -= testSourceDirs
-                      testResourceDirs = testResourceDirs.findAll { it.exists() }
-                      println testSourceDirs
+                  custom {
+                      module {
+                          testSourceDirs += file('a')
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  other.module.testResourceDirs += file('b')
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeAlreadyMigrated() {
-        rewriteRun(
-          buildGradle(
-            """
-              idea {
-                  module {
-                      testSources.from(file('a'))
-                      testResources.from(file('b'))
+        @Test
+        void doNotChangeReadsOrOtherUsesOfOldValue() {
+            rewriteRun(
+              buildGradle(
+                """
+                  idea {
+                      module {
+                          sourceDirs -= testSourceDirs
+                          testResourceDirs = testResourceDirs.findAll { it.exists() }
+                          println testSourceDirs
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAlreadyMigrated() {
+            rewriteRun(
+              buildGradle(
+                """
+                  idea {
+                      module {
+                          testSources.from(file('a'))
+                          testResources.from(file('b'))
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

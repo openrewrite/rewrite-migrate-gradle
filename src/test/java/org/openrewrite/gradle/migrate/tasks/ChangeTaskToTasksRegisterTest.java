@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -88,17 +89,6 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
     }
 
     @Test
-    void alreadyGroovyTasks() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.register("taskName", Copy)
-              """
-          )
-        );
-    }
-
-    @Test
     void groovyTaskWithImport() {
         rewriteRun(
           buildGradle(
@@ -160,37 +150,6 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
 
               tasks.register("taskName", MyCustomTaskType) {
                   group = 'custom'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void groovyTaskWithSelect() {
-        rewriteRun(
-          buildGradle(
-            """
-              class TaskHelper {
-                  void task(Map params, Closure cl) { /* ... */ }
-              }
-              def helper = new TaskHelper()
-              helper.task(type: Copy) {
-                  // This is not a standard Gradle task definition
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void groovyTaskWithCustomPluginConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              customPluginConfiguration.task taskName(type: Copy) {
-                  from 'src/main/resources'
-                  into 'build/generated-resources'
               }
               """
           )
@@ -324,20 +283,6 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
     }
 
     @Test
-    void groovyTaskWithMultipleMapEntriesShouldNotDropParameters() {
-        rewriteRun(
-          buildGradle(
-            """
-              task taskName(type: Copy, dependsOn: 'otherTask') {
-                  from 'src/main/resources'
-                  into 'build/generated-resources'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void kotlinTaskWithClosure() {
         rewriteRun(
           buildGradleKts(
@@ -390,34 +335,6 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
     }
 
     @Test
-    void alreadyKotlinTasks() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              tasks.register<Copy>("taskName") {
-                    from("src")
-                    into("dest")
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void kotlinTaskWithCustomPluginConfiguration() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              customPluginConfiguration.task<Copy>("taskName") {
-                    from("src")
-                    into("dest")
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void kotlinTaskWithProject() {
         rewriteRun(
           buildGradleKts(
@@ -461,5 +378,93 @@ class ChangeTaskToTasksRegisterTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void alreadyGroovyTasks() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.register("taskName", Copy)
+                  """
+              )
+            );
+        }
+
+        @Test
+        void groovyTaskWithSelect() {
+            rewriteRun(
+              buildGradle(
+                """
+                  class TaskHelper {
+                      void task(Map params, Closure cl) { /* ... */ }
+                  }
+                  def helper = new TaskHelper()
+                  helper.task(type: Copy) {
+                      // This is not a standard Gradle task definition
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void groovyTaskWithCustomPluginConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  customPluginConfiguration.task taskName(type: Copy) {
+                      from 'src/main/resources'
+                      into 'build/generated-resources'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void groovyTaskWithMultipleMapEntriesShouldNotDropParameters() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task taskName(type: Copy, dependsOn: 'otherTask') {
+                      from 'src/main/resources'
+                      into 'build/generated-resources'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void alreadyKotlinTasks() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  tasks.register<Copy>("taskName") {
+                        from("src")
+                        into("dest")
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void kotlinTaskWithCustomPluginConfiguration() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  customPluginConfiguration.task<Copy>("taskName") {
+                        from("src")
+                        into("dest")
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -145,89 +146,6 @@ class OneDependencyDeclarationPerStatementTest implements RewriteTest {
     }
 
     @Test
-    void leavesSingleCoordinateAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              dependencies {
-                  implementation 'com.google.guava:guava:30.0-jre'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void leavesMultiComponentPositionalFormAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              dependencies {
-                  implementation 'com.google.guava', 'guava', '30.0-jre'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void leavesDependencyHandlerAddAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                 plugins.withId('java') {
-                     dependencies {
-                         add('testImplementation', platform("org.junit:junit-bom:6.1.2"))
-                         add('testImplementation', platform("org.mockito:mockito-bom:5.23.0"))
-                     }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void leavesCallWithTrailingClosureAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              dependencies {
-                  implementation('com.google.guava:guava:30.0-jre') {
-                      exclude group: 'com.google.code.findbugs'
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void splitsAcrossDifferentConfigurations() {
         rewriteRun(
           buildGradle(
@@ -302,24 +220,111 @@ class OneDependencyDeclarationPerStatementTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotTouchKotlinDsl() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-              }
+    @Nested
+    class NoChange {
 
-              repositories {
-                  mavenCentral()
-              }
+        @Test
+        void leavesSingleCoordinateAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java-library'
+                  }
 
-              dependencies {
-                  implementation("com.google.guava:guava:30.0-jre")
-              }
-              """
-          )
-        );
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation 'com.google.guava:guava:30.0-jre'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void leavesMultiComponentPositionalFormAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java-library'
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation 'com.google.guava', 'guava', '30.0-jre'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void leavesDependencyHandlerAddAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                     plugins.withId('java') {
+                         dependencies {
+                             add('testImplementation', platform("org.junit:junit-bom:6.1.2"))
+                             add('testImplementation', platform("org.mockito:mockito-bom:5.23.0"))
+                         }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void leavesCallWithTrailingClosureAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java-library'
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation('com.google.guava:guava:30.0-jre') {
+                          exclude group: 'com.google.code.findbugs'
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotTouchKotlinDsl() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  plugins {
+                      `java-library`
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation("com.google.guava:guava:30.0-jre")
+                  }
+                  """
+              )
+            );
+        }
     }
 }

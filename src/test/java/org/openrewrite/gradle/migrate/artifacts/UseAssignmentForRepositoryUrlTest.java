@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -172,147 +173,151 @@ class UseAssignmentForRepositoryUrlTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeAnAssignment() {
-        rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  maven { url = 'https://example.org/m2' }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangePomUrl() {
-        rewriteRun(
-          buildGradle(
-            """
-              publishing {
-                  publications {
-                      mavenJava(MavenPublication) {
-                          pom {
-                              url 'https://example.org'
-                              licenses {
-                                  license {
-                                      url 'https://example.org/license'
+        @Test
+        void doNotChangeAnAssignment() {
+            rewriteRun(
+              buildGradle(
+                """
+                  repositories {
+                      maven { url = 'https://example.org/m2' }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangePomUrl() {
+            rewriteRun(
+              buildGradle(
+                """
+                  publishing {
+                      publications {
+                          mavenJava(MavenPublication) {
+                              pom {
+                                  url 'https://example.org'
+                                  licenses {
+                                      license {
+                                          url 'https://example.org/license'
+                                      }
                                   }
-                              }
-                              scm {
-                                  url 'https://example.org/scm'
+                                  scm {
+                                      url 'https://example.org/scm'
+                                  }
                               }
                           }
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeLegacyPomProjectClosure() {
-        rewriteRun(
-          buildGradle(
-            """
-              pom.project {
-                  url 'https://example.org'
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeLegacyPomProjectClosure() {
+            rewriteRun(
+              buildGradle(
+                """
+                  pom.project {
+                      url 'https://example.org'
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeBuilderClosure() {
-        rewriteRun(
-          buildGradle(
-            """
-              publishing {
-                  publications {
-                      mavenJava(MavenPublication) {
-                          pom.withXml {
-                              asNode().children().last() + {
+        @Test
+        void doNotChangeBuilderClosure() {
+            rewriteRun(
+              buildGradle(
+                """
+                  publishing {
+                      publications {
+                          mavenJava(MavenPublication) {
+                              pom.withXml {
+                                  asNode().children().last() + {
+                                      url 'https://example.org'
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeUploadArchives() {
+            rewriteRun(
+              buildGradle(
+                """
+                  uploadArchives {
+                      repositories {
+                          maven {
+                              url 'https://example.org/m2'
+                          }
+                          mavenDeployer {
+                              pom.project {
                                   url 'https://example.org'
                               }
                           }
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeUploadArchives() {
-        rewriteRun(
-          buildGradle(
-            """
-              uploadArchives {
+        @Test
+        void doNotChangeBlocksNestedInARepository() {
+            rewriteRun(
+              buildGradle(
+                """
                   repositories {
                       maven {
-                          url 'https://example.org/m2'
-                      }
-                      mavenDeployer {
-                          pom.project {
-                              url 'https://example.org'
+                          credentials {
+                              url 'https://example.org/token'
                           }
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeBlocksNestedInARepository() {
-        rewriteRun(
-          buildGradle(
-            """
-              repositories {
+        @Test
+        void doNotChangeMavenOutsideRepositories() {
+            rewriteRun(
+              buildGradle(
+                """
                   maven {
-                      credentials {
-                          url 'https://example.org/token'
+                      url 'https://example.org/m2'
+                  }
+                  download {
+                      url 'https://example.org/file'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlin() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  repositories {
+                      maven {
+                          url = uri("https://example.org/m2")
                       }
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMavenOutsideRepositories() {
-        rewriteRun(
-          buildGradle(
-            """
-              maven {
-                  url 'https://example.org/m2'
-              }
-              download {
-                  url 'https://example.org/file'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeKotlin() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              repositories {
-                  maven {
-                      url = uri("https://example.org/m2")
-                  }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

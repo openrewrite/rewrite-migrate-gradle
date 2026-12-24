@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -130,62 +131,66 @@ class UseDefaultPathSensitivityTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangeWhenAlreadyRelative() {
-        rewriteRun(
-          java(
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.DirectoryProperty;
-              import org.gradle.api.tasks.InputDirectory;
-              import org.gradle.api.tasks.PathSensitive;
-              import org.gradle.api.tasks.PathSensitivity;
+    @Nested
+    class NoChange {
 
-              public abstract class Report extends DefaultTask {
-                  @InputDirectory
-                  @PathSensitive(PathSensitivity.RELATIVE)
-                  public abstract DirectoryProperty getSources();
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void noChangeWhenAlreadyRelative() {
+            rewriteRun(
+              java(
+                """
+                  import org.gradle.api.DefaultTask;
+                  import org.gradle.api.file.DirectoryProperty;
+                  import org.gradle.api.tasks.InputDirectory;
+                  import org.gradle.api.tasks.PathSensitive;
+                  import org.gradle.api.tasks.PathSensitivity;
 
-    /// The right sensitivity for a file collection depends on whether the task cares about the names within it, which
-    /// the annotation alone does not say, so `@InputFiles` is reported by the catalog but not changed here.
-    @Test
-    void noChangeToAFileCollectionInput() {
-        rewriteRun(
-          java(
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.ConfigurableFileCollection;
-              import org.gradle.api.tasks.InputFiles;
+                  public abstract class Report extends DefaultTask {
+                      @InputDirectory
+                      @PathSensitive(PathSensitivity.RELATIVE)
+                      public abstract DirectoryProperty getSources();
+                  }
+                  """
+              )
+            );
+        }
 
-              public abstract class Report extends DefaultTask {
-                  @InputFiles
-                  public abstract ConfigurableFileCollection getExtras();
-              }
-              """
-          )
-        );
-    }
+        /// The right sensitivity for a file collection depends on whether the task cares about the names within it, which
+        /// the annotation alone does not say, so `@InputFiles` is reported by the catalog but not changed here.
+        @Test
+        void noChangeToAFileCollectionInput() {
+            rewriteRun(
+              java(
+                """
+                  import org.gradle.api.DefaultTask;
+                  import org.gradle.api.file.ConfigurableFileCollection;
+                  import org.gradle.api.tasks.InputFiles;
 
-    @Test
-    void noChangeToAnOutput() {
-        rewriteRun(
-          java(
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.RegularFileProperty;
-              import org.gradle.api.tasks.OutputFile;
+                  public abstract class Report extends DefaultTask {
+                      @InputFiles
+                      public abstract ConfigurableFileCollection getExtras();
+                  }
+                  """
+              )
+            );
+        }
 
-              public abstract class Report extends DefaultTask {
-                  @OutputFile
-                  public abstract RegularFileProperty getReport();
-              }
-              """
-          )
-        );
+        @Test
+        void noChangeToAnOutput() {
+            rewriteRun(
+              java(
+                """
+                  import org.gradle.api.DefaultTask;
+                  import org.gradle.api.file.RegularFileProperty;
+                  import org.gradle.api.tasks.OutputFile;
+
+                  public abstract class Report extends DefaultTask {
+                      @OutputFile
+                      public abstract RegularFileProperty getReport();
+                  }
+                  """
+              )
+            );
+        }
     }
 }

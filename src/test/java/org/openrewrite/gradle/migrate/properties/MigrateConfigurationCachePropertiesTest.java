@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.properties;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -83,32 +84,6 @@ class MigrateConfigurationCachePropertiesTest implements RewriteTest {
     }
 
     @Test
-    void leavesFinalizedPropertiesAlone() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.configuration-cache=true
-              org.gradle.configuration-cache.problems=warn
-              org.gradle.configuration-cache.max-problems=5
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
-    }
-
-    @Test
-    void leavesAnUnlistedUnsafeKeyAlone() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.unsafe.configuration-cache-debug=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
-        );
-    }
-
-    @Test
     void aFileWithBothNamesEndsUpWithADuplicateKey() {
         rewriteRun(
           properties(
@@ -125,15 +100,45 @@ class MigrateConfigurationCachePropertiesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void onlyAppliesToGradleProperties() {
-        rewriteRun(
-          properties(
-            """
-              org.gradle.unsafe.configuration-cache=true
-              """,
-            spec -> spec.path("src/main/resources/application.properties")
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void leavesFinalizedPropertiesAlone() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.configuration-cache=true
+                  org.gradle.configuration-cache.problems=warn
+                  org.gradle.configuration-cache.max-problems=5
+                  """,
+                spec -> spec.path("gradle.properties")
+              )
+            );
+        }
+
+        @Test
+        void leavesAnUnlistedUnsafeKeyAlone() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.unsafe.configuration-cache-debug=true
+                  """,
+                spec -> spec.path("gradle.properties")
+              )
+            );
+        }
+
+        @Test
+        void onlyAppliesToGradleProperties() {
+            rewriteRun(
+              properties(
+                """
+                  org.gradle.unsafe.configuration-cache=true
+                  """,
+                spec -> spec.path("src/main/resources/application.properties")
+              )
+            );
+        }
     }
 }

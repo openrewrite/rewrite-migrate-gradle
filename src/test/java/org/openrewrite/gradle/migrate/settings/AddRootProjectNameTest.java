@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.settings;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.gradle.marker.GradleProject;
@@ -150,24 +151,6 @@ class AddRootProjectNameTest implements RewriteTest {
     }
 
     @Test
-    void noChangeWhenAlreadyNamed() {
-        rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle("rootProject.name = 'something-else'\n")
-        );
-    }
-
-    /// Without the marker there is no way to know the name Gradle is inferring, and guessing one would rename the
-    /// project rather than pin it.
-    @Test
-    void noChangeWhenNameIsUnknown() {
-        rewriteRun(
-          buildGradle("plugins { id 'java' }"),
-          settingsGradle("")
-        );
-    }
-
-    @Test
     void explicitOptionWinsOverTheMarker() {
         rewriteRun(
           spec -> spec.recipe(new AddRootProjectName("chosen-name")),
@@ -192,17 +175,39 @@ class AddRootProjectNameTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotCreateSettingsForANestedBuild() {
-        rewriteRun(
-          // Its own build, with its own root project, which the repository root's name does not describe
-          buildGradle(
-            "plugins { id 'java' }",
-            spec -> spec.path("samples/hello/build.gradle").markers(GradleProject.builder()
-                    .name("hello")
-                    .path(":")
-                    .build())
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void noChangeWhenAlreadyNamed() {
+            rewriteRun(
+              buildGradle("plugins { id 'java' }", named("my-service")),
+              settingsGradle("rootProject.name = 'something-else'\n")
+            );
+        }
+
+        /// Without the marker there is no way to know the name Gradle is inferring, and guessing one would rename the
+        /// project rather than pin it.
+        @Test
+        void noChangeWhenNameIsUnknown() {
+            rewriteRun(
+              buildGradle("plugins { id 'java' }"),
+              settingsGradle("")
+            );
+        }
+
+        @Test
+        void doNotCreateSettingsForANestedBuild() {
+            rewriteRun(
+              // Its own build, with its own root project, which the repository root's name does not describe
+              buildGradle(
+                "plugins { id 'java' }",
+                spec -> spec.path("samples/hello/build.gradle").markers(GradleProject.builder()
+                        .name("hello")
+                        .path(":")
+                        .build())
+              )
+            );
+        }
     }
 }

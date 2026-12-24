@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.gradle.marker.GradleProject;
@@ -182,151 +183,155 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
         );
     }
 
-    /// The Kotlin plugin adds the standard library to `implementation` and nowhere else, so a declaration on a
-    /// configuration of the project's own is not redundant â€” removing it would take the standard library off that
-    /// configuration with nothing putting it back.
-    @Test
-    void noChangeToACustomConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+    @Nested
+    class NoChange {
 
-              repositories {
-                  mavenCentral()
-              }
+        /// The Kotlin plugin adds the standard library to `implementation` and nowhere else, so a declaration on a
+        /// configuration of the project's own is not redundant â€” removing it would take the standard library off that
+        /// configuration with nothing putting it back.
+        @Test
+        void noChangeToACustomConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                  }
 
-              configurations {
-                  tooling
-              }
+                  repositories {
+                      mavenCentral()
+                  }
 
-              dependencies {
-                  tooling 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-              }
-              """
-          )
-        );
-    }
+                  configurations {
+                      tooling
+                  }
 
-    /// `api` is consumer-visible: the plugin's own contribution goes to `implementation`, so removing an `api`
-    /// declaration would drop the standard library out of the published compile scope for everyone downstream.
-    @Test
-    void noChangeToAnApiDeclaration() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-                  id 'java-library'
-              }
+                  dependencies {
+                      tooling 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        /// `api` is consumer-visible: the plugin's own contribution goes to `implementation`, so removing an `api`
+        /// declaration would drop the standard library out of the published compile scope for everyone downstream.
+        @Test
+        void noChangeToAnApiDeclaration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                      id 'java-library'
+                  }
 
-              dependencies {
-                  api 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-              }
-              """
-          )
-        );
-    }
+                  repositories {
+                      mavenCentral()
+                  }
 
-    /// The precondition is load-bearing: a project with no Kotlin plugin that depends on the standard library is using
-    /// it as an ordinary library, and removing the declaration would stop it compiling. Before `FindPlugins` stopped
-    /// treating an unset `pluginClass` as a match for every plugin, this case was removed too.
-    @Test
-    void noChangeWhenNoKotlinPluginApplied() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                  dependencies {
+                      api 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        /// The precondition is load-bearing: a project with no Kotlin plugin that depends on the standard library is using
+        /// it as an ordinary library, and removing the declaration would stop it compiling. Before `FindPlugins` stopped
+        /// treating an unset `pluginClass` as a match for every plugin, this case was removed too.
+        @Test
+        void noChangeWhenNoKotlinPluginApplied() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
 
-              dependencies {
-                  implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-              }
-              """
-          )
-        );
-    }
+                  repositories {
+                      mavenCentral()
+                  }
 
-    @Test
-    void keepsStdlibWhenDefaultDependencyIsDisabled() {
-        rewriteRun(
-          // Without the plugin's default dependency this declaration is the only thing providing the stdlib
-          properties(
-            """
-              kotlin.stdlib.default.dependency=false
-              """,
-            spec -> spec.path("gradle.properties")
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+                  dependencies {
+                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        @Test
+        void keepsStdlibWhenDefaultDependencyIsDisabled() {
+            rewriteRun(
+              // Without the plugin's default dependency this declaration is the only thing providing the stdlib
+              properties(
+                """
+                  kotlin.stdlib.default.dependency=false
+                  """,
+                spec -> spec.path("gradle.properties")
+              ),
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                  }
 
-              dependencies {
-                  implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-              }
-              """
-          )
-        );
-    }
+                  repositories {
+                      mavenCentral()
+                  }
 
-    @Test
-    void keepsStdlibVersionNewerThanThePlugin() {
-        rewriteRun(
-          // Removing it would quietly downgrade the standard library to the plugin's version
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+                  dependencies {
+                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        @Test
+        void keepsStdlibVersionNewerThanThePlugin() {
+            rewriteRun(
+              // Removing it would quietly downgrade the standard library to the plugin's version
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                  }
 
-              dependencies {
-                  implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
-              }
-              """
-          )
-        );
-    }
+                  repositories {
+                      mavenCentral()
+                  }
 
-    @Test
-    void keepsStdlibWhenPluginPredatesTheDefaultDependency() {
-        rewriteRun(
-          // The Kotlin plugin only began adding the standard library itself in 1.4
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '1.3.72'
-              }
+                  dependencies {
+                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
+                  }
+                  """
+              )
+            );
+        }
 
-              repositories {
-                  mavenCentral()
-              }
+        @Test
+        void keepsStdlibWhenPluginPredatesTheDefaultDependency() {
+            rewriteRun(
+              // The Kotlin plugin only began adding the standard library itself in 1.4
+              buildGradle(
+                """
+                  plugins {
+                      id 'org.jetbrains.kotlin.jvm' version '1.3.72'
+                  }
 
-              dependencies {
-                  implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.3.72'
-              }
-              """
-          )
-        );
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.3.72'
+                  }
+                  """
+              )
+            );
+        }
     }
 }

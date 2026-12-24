@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.publishing;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.gradle.marker.GradleProject;
@@ -411,129 +412,6 @@ class MigrateMavenPluginToMavenPublishTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenInstallIsConfigured() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              install {
-                  repositories.mavenInstaller {
-                      pom.project {
-                          name 'example'
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeUnrecognizedDeployerConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
-                          pom.whenConfigured { pom -> pom.dependencies.clear() }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenPomIsSignedButArchivesAreNot() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-              apply plugin: 'signing'
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
-                          repository(url: "https://repo.example.org/releases")
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWarProject() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'war'
-              apply plugin: 'maven'
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemovePluginUsedByAnotherBuildScript() {
-        rewriteRun(
-          buildGradle(
-            """
-              allprojects {
-                  apply plugin: 'java'
-                  apply plugin: 'maven'
-              }
-              """
-          ),
-          buildGradle(
-            """
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
-                      }
-                  }
-              }
-              """,
-            spec -> spec.path("library/build.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWithoutMavenPlugin() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-                  id 'maven-publish'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeMavenAndKeepPublicationPom() {
         rewriteRun(
           buildGradle(
@@ -563,140 +441,6 @@ class MigrateMavenPluginToMavenPublishTest implements RewriteTest {
                           from components.java
                           pom {
                               name = 'example'
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWithoutJavaPlugin() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'base'
-              apply plugin: 'maven'
-
-              task dist(type: Zip) {
-                  from 'src/dist'
-              }
-
-              artifacts {
-                  archives dist
-              }
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemovePluginWhenPomFactoryIsUsed() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              task writePom {
-                  doLast {
-                      pom {
-                          project {
-                              name 'example'
-                          }
-                      }.writeTo("$buildDir/pom.xml")
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemovePluginWhenInstallTaskIsNamed() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              defaultTasks 'clean', 'install'
-              """
-          ),
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              tasks.named('install') {
-                  enabled = false
-              }
-              """,
-            spec -> spec.path("library/build.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doNotConvertWhenAnotherBuildScriptUsesThePlugin() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'java'
-                  apply plugin: 'maven'
-
-                  uploadArchives {
-                      repositories {
-                          mavenDeployer {
-                              repository(url: "https://repo.example.org/releases")
-                          }
-                      }
-                  }
-              }
-              """
-          ),
-          buildGradle(
-            """
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          pom.project {
-                              name 'library'
-                          }
-                      }
-                  }
-              }
-              """,
-            spec -> spec.path("library/build.gradle")
-          )
-        );
-    }
-
-    @Test
-    void doNotChooseSnapshotRepositoryByVersionInSharedConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'java'
-                  apply plugin: 'maven'
-
-                  uploadArchives {
-                      repositories {
-                          mavenDeployer {
-                              repository(url: "https://repo.example.org/releases")
-                              snapshotRepository(url: "https://repo.example.org/snapshots")
                           }
                       }
                   }
@@ -779,29 +523,6 @@ class MigrateMavenPluginToMavenPublishTest implements RewriteTest {
                       name = 'example'
                   }
               }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChooseSnapshotRepositoryByVersionSetLater() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
-                          snapshotRepository(url: "https://repo.example.org/snapshots")
-                      }
-                  }
-              }
-
-              version = '1.0-SNAPSHOT'
               """
           )
         );
@@ -1095,61 +816,6 @@ class MigrateMavenPluginToMavenPublishTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenSignArchivesTaskIsConfigured() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-              apply plugin: 'signing'
-
-              signing {
-                  sign configurations.archives
-              }
-
-              signArchives.enabled = gradle.startParameter.taskNames.contains("publish")
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
-                          repository(url: "https://repo.example.org/releases")
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenSigningPrecedesPlugin() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'signing'
-
-              signing {
-                  sign configurations.archives
-              }
-
-              apply plugin: 'maven'
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
-                          repository(url: "https://repo.example.org/releases")
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void switchPluginAppliedAfterImport() {
         rewriteRun(
           buildGradle(
@@ -1241,77 +907,416 @@ class MigrateMavenPluginToMavenPublishTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeWhenArchivesBaseNameIsSetLater() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
+    @Nested
+    class NoChange {
 
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
+        @Test
+        void doNotChangeWhenInstallIsConfigured() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  install {
+                      repositories.mavenInstaller {
+                          pom.project {
+                              name 'example'
+                          }
                       }
                   }
-              }
+                  """
+              )
+            );
+        }
 
-              archivesBaseName = 'example-api'
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeUnrecognizedDeployerConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
 
-    @Test
-    void doNotChangeWhenJarIsRenamed() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
-
-              jar {
-                  baseName = 'example-api'
-              }
-
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                              pom.whenConfigured { pom -> pom.dependencies.clear() }
+                          }
                       }
                   }
-              }
-              """
-          )
-        );
-    }
-    @Test
-    void doNotChangeWhenArtifactTaskIsDeclaredLater() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
+                  """
+              )
+            );
+        }
 
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "https://repo.example.org/releases")
+        @Test
+        void doNotChangeWhenPomIsSignedButArchivesAreNot() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+                  apply plugin: 'signing'
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
+                              repository(url: "https://repo.example.org/releases")
+                          }
                       }
                   }
-              }
+                  """
+              )
+            );
+        }
 
-              task packageSources(type: Jar) {
-                  classifier = 'sources'
-                  from sourceSets.main.allSource
-              }
+        @Test
+        void doNotChangeWarProject() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'war'
+                  apply plugin: 'maven'
 
-              artifacts {
-                  archives packageSources
-              }
-              """
-          )
-        );
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemovePluginUsedByAnotherBuildScript() {
+            rewriteRun(
+              buildGradle(
+                """
+                  allprojects {
+                      apply plugin: 'java'
+                      apply plugin: 'maven'
+                  }
+                  """
+              ),
+              buildGradle(
+                """
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+                  """,
+                spec -> spec.path("library/build.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWithoutMavenPlugin() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                      id 'maven-publish'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWithoutJavaPlugin() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'base'
+                  apply plugin: 'maven'
+
+                  task dist(type: Zip) {
+                      from 'src/dist'
+                  }
+
+                  artifacts {
+                      archives dist
+                  }
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemovePluginWhenPomFactoryIsUsed() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  task writePom {
+                      doLast {
+                          pom {
+                              project {
+                                  name 'example'
+                              }
+                          }.writeTo("$buildDir/pom.xml")
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemovePluginWhenInstallTaskIsNamed() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  defaultTasks 'clean', 'install'
+                  """
+              ),
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  tasks.named('install') {
+                      enabled = false
+                  }
+                  """,
+                spec -> spec.path("library/build.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doNotConvertWhenAnotherBuildScriptUsesThePlugin() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                      apply plugin: 'java'
+                      apply plugin: 'maven'
+
+                      uploadArchives {
+                          repositories {
+                              mavenDeployer {
+                                  repository(url: "https://repo.example.org/releases")
+                              }
+                          }
+                      }
+                  }
+                  """
+              ),
+              buildGradle(
+                """
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              pom.project {
+                                  name 'library'
+                              }
+                          }
+                      }
+                  }
+                  """,
+                spec -> spec.path("library/build.gradle")
+              )
+            );
+        }
+
+        @Test
+        void doNotChooseSnapshotRepositoryByVersionInSharedConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                      apply plugin: 'java'
+                      apply plugin: 'maven'
+
+                      uploadArchives {
+                          repositories {
+                              mavenDeployer {
+                                  repository(url: "https://repo.example.org/releases")
+                                  snapshotRepository(url: "https://repo.example.org/snapshots")
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChooseSnapshotRepositoryByVersionSetLater() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                              snapshotRepository(url: "https://repo.example.org/snapshots")
+                          }
+                      }
+                  }
+
+                  version = '1.0-SNAPSHOT'
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSignArchivesTaskIsConfigured() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+                  apply plugin: 'signing'
+
+                  signing {
+                      sign configurations.archives
+                  }
+
+                  signArchives.enabled = gradle.startParameter.taskNames.contains("publish")
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSigningPrecedesPlugin() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'signing'
+
+                  signing {
+                      sign configurations.archives
+                  }
+
+                  apply plugin: 'maven'
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenArchivesBaseNameIsSetLater() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+
+                  archivesBaseName = 'example-api'
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenJarIsRenamed() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  jar {
+                      baseName = 'example-api'
+                  }
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+        @Test
+        void doNotChangeWhenArtifactTaskIsDeclaredLater() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'java'
+                  apply plugin: 'maven'
+
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                              repository(url: "https://repo.example.org/releases")
+                          }
+                      }
+                  }
+
+                  task packageSources(type: Jar) {
+                      classifier = 'sources'
+                      from sourceSets.main.allSource
+                  }
+
+                  artifacts {
+                      archives packageSources
+                  }
+                  """
+              )
+            );
+        }
     }
 }

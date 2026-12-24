@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.jacoco;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -121,70 +122,74 @@ class RemoveJacocoTaskExtensionAppendTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedOutsideJacoco() {
-        rewriteRun(
-          buildGradle(
-            """
-              append = false
-              ext.append = false
-              test {
+    @Nested
+    class NoChange {
+
+        @Test
+        void unchangedOutsideJacoco() {
+            rewriteRun(
+              buildGradle(
+                """
                   append = false
-              }
-              myTask {
-                  append = true
-                  foo.append = true
-              }
-              """
-          )
-        );
-    }
+                  ext.append = false
+                  test {
+                      append = false
+                  }
+                  myTask {
+                      append = true
+                      foo.append = true
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedExtraProperty() {
-        rewriteRun(
-          buildGradle(
-            """
-              test {
+        @Test
+        void unchangedExtraProperty() {
+            rewriteRun(
+              buildGradle(
+                """
+                  test {
+                      jacoco {
+                          ext.append = false
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOtherJacocoProperties() {
+            rewriteRun(
+              buildGradle(
+                """
                   jacoco {
-                      ext.append = false
+                      toolVersion = '0.8.12'
                   }
-              }
-              """
-          )
-        );
-    }
+                  test {
+                      jacoco {
+                          enabled = false
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOtherJacocoProperties() {
-        rewriteRun(
-          buildGradle(
-            """
-              jacoco {
-                  toolVersion = '0.8.12'
-              }
-              test {
-                  jacoco {
-                      enabled = false
+        @Test
+        void unchangedKotlin() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  tasks.test {
+                      configure<JacocoTaskExtension> {
+                          isAppend = false
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedKotlin() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              tasks.test {
-                  configure<JacocoTaskExtension> {
-                      isAppend = false
-                  }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

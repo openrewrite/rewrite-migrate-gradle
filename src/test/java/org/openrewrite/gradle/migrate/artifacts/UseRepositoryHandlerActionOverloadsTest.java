@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -155,45 +156,49 @@ class UseRepositoryHandlerActionOverloadsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void leavesActionNotationAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral()
-                  flatDir {
-                      dirs 'libs'
+    @Nested
+    class NoChange {
+
+        @Test
+        void leavesActionNotationAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  repositories {
+                      mavenCentral()
+                      flatDir {
+                          dirs 'libs'
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void leavesArtifactUrlsAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral artifactUrls: ['https://repo.example.com/maven2']
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void leavesArtifactUrlsAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  repositories {
+                      mavenCentral artifactUrls: ['https://repo.example.com/maven2']
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void leavesUnrelatedFlatDirAlone() {
-        rewriteRun(
-          buildGradle(
-            """
-              myExtension {
-                  flatDir dirs: 'libs'
-              }
-              """
-          )
-        );
+        @Test
+        void leavesUnrelatedFlatDirAlone() {
+            rewriteRun(
+              buildGradle(
+                """
+                  myExtension {
+                      flatDir dirs: 'libs'
+                  }
+                  """
+              )
+            );
+        }
     }
 }

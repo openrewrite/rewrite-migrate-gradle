@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -125,99 +126,103 @@ class UseProjectPathForDependencyNotationTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedProjectsOfUnknownPath() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects.each {
-                  dependencies {
-                      implementation it
+    @Nested
+    class NoChange {
+
+        @Test
+        void unchangedProjectsOfUnknownPath() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects.each {
+                      dependencies {
+                          implementation it
+                      }
                   }
-              }
-              subprojects.each { sub ->
-                  dependencies {
-                      implementation sub
+                  subprojects.each { sub ->
+                      dependencies {
+                          implementation sub
+                      }
                   }
-              }
-              dependencies {
-                  implementation rootProject
-                  implementation project.parent
-                  implementation project
-              }
-              """
-          )
-        );
-    }
+                  dependencies {
+                      implementation rootProject
+                      implementation project.parent
+                      implementation project
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOtherInitializers() {
-        rewriteRun(
-          buildGradle(
-            """
-              def a = findProject(':a')
-              def path = ':b'
-              def b = project(path)
-              def c = project(path: ':c')
-              def d = project('relative')
-              def e = rootProject.project(':e')
-              dependencies {
-                  implementation a
-                  implementation b
-                  implementation c
-                  implementation d
-                  implementation e
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedOtherInitializers() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def a = findProject(':a')
+                  def path = ':b'
+                  def b = project(path)
+                  def c = project(path: ':c')
+                  def d = project('relative')
+                  def e = rootProject.project(':e')
+                  dependencies {
+                      implementation a
+                      implementation b
+                      implementation c
+                      implementation d
+                      implementation e
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedReassigned() {
-        rewriteRun(
-          buildGradle(
-            """
-              def sub = project(':a')
-              sub = project(':b')
-              dependencies {
-                  implementation sub
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedShadowed() {
-        rewriteRun(
-          buildGradle(
-            """
-              def sub = project(':a')
-              allprojects.each { sub ->
+        @Test
+        void unchangedReassigned() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def sub = project(':a')
+                  sub = project(':b')
                   dependencies {
                       implementation sub
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOutsideDependencies() {
-        rewriteRun(
-          buildGradle(
-            """
-              def sub = project(':a')
-              println(sub)
-              evaluationDependsOn(sub.path)
-              dependencies {
-                  implementation sub.files('x.jar')
-                  components.all(sub)
-              }
-              """
-          )
-        );
+        @Test
+        void unchangedShadowed() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def sub = project(':a')
+                  allprojects.each { sub ->
+                      dependencies {
+                          implementation sub
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOutsideDependencies() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def sub = project(':a')
+                  println(sub)
+                  evaluationDependsOn(sub.path)
+                  dependencies {
+                      implementation sub.files('x.jar')
+                      components.all(sub)
+                  }
+                  """
+              )
+            );
+        }
     }
 }

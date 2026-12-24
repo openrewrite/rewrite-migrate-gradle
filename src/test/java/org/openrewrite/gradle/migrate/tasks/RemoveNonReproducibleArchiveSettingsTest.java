@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -67,36 +68,6 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
         );
     }
 
-    /// Only the override that defeats reproducibility is removed; a value written explicitly to agree with the
-    /// default is left alone.
-    @Test
-    void noChangeWhenAlreadySetReproducibly() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(Jar) {
-                  preserveFileTimestamps = false
-                  reproducibleFileOrder = true
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeToUnrelatedAssignments() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(Jar) {
-                  archiveBaseName = 'app'
-                  duplicatesStrategy = 'exclude'
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void removesConfigurationBlockLeftEmpty() {
         rewriteRun(
@@ -137,15 +108,49 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotRemoveBlockThatWasAlreadyEmpty() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(AbstractArchiveTask).configureEach {
-              }
-              """
-          )
-        );
+    @Nested
+    class NoChange {
+
+        /// Only the override that defeats reproducibility is removed; a value written explicitly to agree with the
+        /// default is left alone.
+        @Test
+        void noChangeWhenAlreadySetReproducibly() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.withType(Jar) {
+                      preserveFileTimestamps = false
+                      reproducibleFileOrder = true
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeToUnrelatedAssignments() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.withType(Jar) {
+                      archiveBaseName = 'app'
+                      duplicatesStrategy = 'exclude'
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveBlockThatWasAlreadyEmpty() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.withType(AbstractArchiveTask).configureEach {
+                  }
+                  """
+              )
+            );
+        }
     }
 }

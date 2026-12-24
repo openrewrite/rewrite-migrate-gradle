@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -253,131 +254,135 @@ class UseFilePermissionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeComputedValues() {
-        rewriteRun(
-          buildGradle(
-            """
-              def mode = 0644
-              tasks.register('dist', Copy) {
-                  fileMode = mode
-                  dirMode = Integer.parseInt('755', 8)
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              tasks.register<Copy>("dist") {
-                  fileMode = "644".toInt(8)
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeReadsAndDetailsMode() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.register('dist', Copy) {
-                  eachFile { details ->
-                      details.mode = 0644
-                      println details.mode
+        @Test
+        void doNotChangeComputedValues() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def mode = 0644
+                  tasks.register('dist', Copy) {
+                      fileMode = mode
+                      dirMode = Integer.parseInt('755', 8)
                   }
-                  filesMatching('*.sh') {
-                      mode = 0755
+                  """
+              ),
+              buildGradleKts(
+                """
+                  tasks.register<Copy>("dist") {
+                      fileMode = "644".toInt(8)
                   }
-                  println fileMode
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeInsideEachFile() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.register('dist', Copy) {
-                  eachFile {
+        @Test
+        void doNotChangeReadsAndDetailsMode() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.register('dist', Copy) {
+                      eachFile { details ->
+                          details.mode = 0644
+                          println details.mode
+                      }
+                      filesMatching('*.sh') {
+                          mode = 0755
+                      }
+                      println fileMode
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInsideEachFile() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.register('dist', Copy) {
+                      eachFile {
+                          fileMode = 0644
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeUnknownOwners() {
+            rewriteRun(
+              buildGradle(
+                """
+                  fileMode = 0644
+                  custom {
                       fileMode = 0644
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeUnknownOwners() {
-        rewriteRun(
-          buildGradle(
-            """
-              fileMode = 0644
-              custom {
-                  fileMode = 0644
-              }
-              tasks.register('x', MyTask) {
-                  dirMode = 0755
-              }
-              from('in') {
-                  fileMode = 0644
-              }
-              ext.fileMode = 0644
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeNebulaPackaging() {
-        rewriteRun(
-          buildGradle(
-            """
-              ospackage {
-                  fileMode = 0644
-                  from('in') {
-                      fileMode = 0755
-                  }
-              }
-              tasks.register('rpm', Rpm) {
-                  from('in') {
+                  tasks.register('x', MyTask) {
                       dirMode = 0755
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOwnVariable() {
-        rewriteRun(
-          buildGradle(
-            """
-              def fileMode = 0644
-              tasks.register('dist', Copy) {
-                  fileMode = 0640
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAlreadyMigrated() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.register('dist', Copy) {
-                  filePermissions {
-                      unix(0644)
+                  from('in') {
+                      fileMode = 0644
                   }
-              }
-              """
-          )
-        );
+                  ext.fileMode = 0644
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNebulaPackaging() {
+            rewriteRun(
+              buildGradle(
+                """
+                  ospackage {
+                      fileMode = 0644
+                      from('in') {
+                          fileMode = 0755
+                      }
+                  }
+                  tasks.register('rpm', Rpm) {
+                      from('in') {
+                          dirMode = 0755
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOwnVariable() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def fileMode = 0644
+                  tasks.register('dist', Copy) {
+                      fileMode = 0640
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAlreadyMigrated() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.register('dist', Copy) {
+                      filePermissions {
+                          unix(0644)
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.model;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -227,92 +228,6 @@ class UseObjectFactoryDomainObjectContainerTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeAFinalGroovyClass() {
-        rewriteRun(
-          buildGradle(
-            """
-              final class Foo {
-                  String name
-                  Foo(String name) { this.name = name }
-              }
-              def foos = container(Foo)
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAKotlinClassThatIsFinalByDefault() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              class Foo(val name: String)
-              val foos = container(Foo::class.java)
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAKotlinClassFromElsewhere() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val foos = container(com.acme.Foo::class.java)
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAFinalJavaClass() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
-          java(
-            """
-              import org.gradle.api.NamedDomainObjectContainer;
-              import org.gradle.api.Project;
-
-              class Plugin {
-                  public static final class Foo {
-                      public Foo(String name) {
-                      }
-                  }
-
-                  NamedDomainObjectContainer<Foo> foos(Project project) {
-                      return project.container(Foo.class);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAJavaClassWithoutAPublicConstructor() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
-          java(
-            """
-              import org.gradle.api.NamedDomainObjectContainer;
-              import org.gradle.api.Project;
-
-              class Plugin {
-                  public static class Foo {
-                      Foo(String name) {
-                      }
-                  }
-
-                  NamedDomainObjectContainer<Foo> foos(Project project) {
-                      return project.container(Foo.class);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void javaInterface() {
         rewriteRun(
           spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
@@ -349,89 +264,179 @@ class UseObjectFactoryDomainObjectContainerTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeAVariableHoldingAClass() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
-          java(
-            """
-              import org.gradle.api.NamedDomainObjectContainer;
-              import org.gradle.api.Project;
+    @Nested
+    class NoChange {
 
-              class Plugin {
-                  <T> NamedDomainObjectContainer<T> foos(Project project, Class<T> type) {
-                      return project.container(type);
+        @Test
+        void doNotChangeAFinalGroovyClass() {
+            rewriteRun(
+              buildGradle(
+                """
+                  final class Foo {
+                      String name
+                      Foo(String name) { this.name = name }
                   }
-              }
-              """
-          )
-        );
-    }
+                  def foos = container(Foo)
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeTheClosureOverload() {
-        rewriteRun(
-          buildGradle(
-            """
-              class Foo {
-                  String name
-              }
-              def foos = container(Foo) { name -> new Foo(name: name) }
-              def bars = project.container(Foo, { name -> new Foo(name: name) })
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeAKotlinClassThatIsFinalByDefault() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  class Foo(val name: String)
+                  val foos = container(Foo::class.java)
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeTheKotlinReifiedExtension() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              abstract class Foo @javax.inject.Inject constructor(val name: String)
-              val foos = container<Foo>()
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeAKotlinClassFromElsewhere() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val foos = container(com.acme.Foo::class.java)
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeAMethodOfTheSameNameOnAnotherType() {
-        rewriteRun(
-          buildGradle(
-            """
-              docker.container(Foo)
-              def container(type) { type }
-              container('foo')
-              """
-          ),
-          java(
-            """
-              class Other {
-                  Object container(Class<?> type) {
-                      return type;
+        @Test
+        void doNotChangeAFinalJavaClass() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
+              java(
+                """
+                  import org.gradle.api.NamedDomainObjectContainer;
+                  import org.gradle.api.Project;
+
+                  class Plugin {
+                      public static final class Foo {
+                          public Foo(String name) {
+                          }
+                      }
+
+                      NamedDomainObjectContainer<Foo> foos(Project project) {
+                          return project.container(Foo.class);
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  Object read() {
-                      return container(String.class);
+        @Test
+        void doNotChangeAJavaClassWithoutAPublicConstructor() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
+              java(
+                """
+                  import org.gradle.api.NamedDomainObjectContainer;
+                  import org.gradle.api.Project;
+
+                  class Plugin {
+                      public static class Foo {
+                          Foo(String name) {
+                          }
+                      }
+
+                      NamedDomainObjectContainer<Foo> foos(Project project) {
+                          return project.container(Foo.class);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeAScriptClassesOwnMethod() {
-        rewriteRun(
-          buildGradle(
-            """
-              class Helper {
+        @Test
+        void doNotChangeAVariableHoldingAClass() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(GRADLE_API)),
+              java(
+                """
+                  import org.gradle.api.NamedDomainObjectContainer;
+                  import org.gradle.api.Project;
+
+                  class Plugin {
+                      <T> NamedDomainObjectContainer<T> foos(Project project, Class<T> type) {
+                          return project.container(type);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeTheClosureOverload() {
+            rewriteRun(
+              buildGradle(
+                """
+                  class Foo {
+                      String name
+                  }
+                  def foos = container(Foo) { name -> new Foo(name: name) }
+                  def bars = project.container(Foo, { name -> new Foo(name: name) })
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeTheKotlinReifiedExtension() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  abstract class Foo @javax.inject.Inject constructor(val name: String)
+                  val foos = container<Foo>()
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAMethodOfTheSameNameOnAnotherType() {
+            rewriteRun(
+              buildGradle(
+                """
+                  docker.container(Foo)
                   def container(type) { type }
-                  def read() { container(String) }
-              }
-              """
-          )
-        );
+                  container('foo')
+                  """
+              ),
+              java(
+                """
+                  class Other {
+                      Object container(Class<?> type) {
+                          return type;
+                      }
+
+                      Object read() {
+                          return container(String.class);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAScriptClassesOwnMethod() {
+            rewriteRun(
+              buildGradle(
+                """
+                  class Helper {
+                      def container(type) { type }
+                      def read() { container(String) }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

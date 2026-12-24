@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -85,23 +86,6 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
               h2 = { group = "com.h2database", name = "h2", version.ref = "h2" }
               """,
             spec -> spec.path("gradle/libs.versions.toml")
-          )
-        );
-    }
-
-    @Test
-    void doesNotProcessFilesExcludedByPreconditions() {
-        rewriteRun(
-          java(
-            """
-              package com.example;
-
-              public class Example {
-                  public void method() {
-                      String dep = "org.springframework:spring-core:5.3.0";
-                  }
-              }
-              """
           )
         );
     }
@@ -942,63 +926,6 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
     }
 
     @Test
-    void doNotMigrateIncludedBuildBesideRootBuild() {
-        rewriteRun(
-          settingsGradle(
-            """
-              rootProject.name = 'build-logic'
-              """,
-            spec -> spec.path("build-logic/settings.gradle")
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """,
-            spec -> spec.path("build-logic/build.gradle")
-          ),
-          settingsGradle(
-            """
-              rootProject.name = 'test'
-              includeBuild 'build-logic'
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotMigrateMapNotationVersionFromScriptVariable() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
-
-              repositories {
-                  mavenCentral()
-              }
-
-              ext.guavaVersion = '33.0.0-jre'
-
-              dependencies {
-                  implementation version: guavaVersion, group: 'com.google.guava', name: 'guava'
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void keepPropertyReferencedInDependencyClosure() {
         rewriteRun(
           properties(
@@ -1118,5 +1045,83 @@ class MigrateDependenciesToVersionCatalogGroovyDSLTest implements RewriteTest {
             spec -> spec.path("gradle/libs.versions.toml")
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotProcessFilesExcludedByPreconditions() {
+            rewriteRun(
+              java(
+                """
+                  package com.example;
+
+                  public class Example {
+                      public void method() {
+                          String dep = "org.springframework:spring-core:5.3.0";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotMigrateIncludedBuildBesideRootBuild() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'build-logic'
+                  """,
+                spec -> spec.path("build-logic/settings.gradle")
+              ),
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  dependencies {
+                      implementation 'com.google.guava:guava:33.0.0-jre'
+                  }
+                  """,
+                spec -> spec.path("build-logic/build.gradle")
+              ),
+              settingsGradle(
+                """
+                  rootProject.name = 'test'
+                  includeBuild 'build-logic'
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotMigrateMapNotationVersionFromScriptVariable() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
+
+                  repositories {
+                      mavenCentral()
+                  }
+
+                  ext.guavaVersion = '33.0.0-jre'
+
+                  dependencies {
+                      implementation version: guavaVersion, group: 'com.google.guava', name: 'guava'
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.gradle.marker.GradleDependencyConfiguration;
@@ -289,113 +290,6 @@ class UseSourceSetDependencyConfigurationsTest implements RewriteTest {
     }
 
     @Test
-    void unchangedWithoutSourceSet() {
-        rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  fooCompile files('a.jar')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedCustomConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              configurations {
-                  fooCompile
-              }
-
-              dependencies {
-                  fooCompile files('a.jar')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenConfigurationIsDeclaredBesideSourceSet() {
-        rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  foo
-              }
-
-              configurations {
-                  fooCompile
-              }
-
-              dependencies {
-                  fooCompile files('a.jar')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedOtherSuffixes() {
-        rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  intTest
-              }
-
-              dependencies {
-                  intTestCompileOnly files('a.jar')
-                  intTestRuntimeOnly files('b.jar')
-                  intTestAnnotationProcessor files('c.jar')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedMainAndTest() {
-        rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  main
-                  test
-              }
-
-              dependencies {
-                  mainCompile files('a.jar')
-                  testCompile files('b.jar')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedKotlinCustomConfiguration() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val fooCompile by configurations.creating
-              sourceSets {
-                  create("foo")
-              }
-
-              dependencies {
-                  fooCompile(files("a.jar"))
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void sourceSetFromTheModel() {
         rewriteRun(
           buildGradle(
@@ -421,6 +315,133 @@ class UseSourceSetDependencyConfigurationsTest implements RewriteTest {
         );
     }
 
+    @Nested
+    class NoChange {
+
+        @Test
+        void unchangedWithoutSourceSet() {
+            rewriteRun(
+              buildGradle(
+                """
+                  dependencies {
+                      fooCompile files('a.jar')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedCustomConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  configurations {
+                      fooCompile
+                  }
+
+                  dependencies {
+                      fooCompile files('a.jar')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenConfigurationIsDeclaredBesideSourceSet() {
+            rewriteRun(
+              buildGradle(
+                """
+                  sourceSets {
+                      foo
+                  }
+
+                  configurations {
+                      fooCompile
+                  }
+
+                  dependencies {
+                      fooCompile files('a.jar')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOtherSuffixes() {
+            rewriteRun(
+              buildGradle(
+                """
+                  sourceSets {
+                      intTest
+                  }
+
+                  dependencies {
+                      intTestCompileOnly files('a.jar')
+                      intTestRuntimeOnly files('b.jar')
+                      intTestAnnotationProcessor files('c.jar')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedMainAndTest() {
+            rewriteRun(
+              buildGradle(
+                """
+                  sourceSets {
+                      main
+                      test
+                  }
+
+                  dependencies {
+                      mainCompile files('a.jar')
+                      testCompile files('b.jar')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedKotlinCustomConfiguration() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val fooCompile by configurations.creating
+                  sourceSets {
+                      create("foo")
+                  }
+
+                  dependencies {
+                      fooCompile(files("a.jar"))
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOutsideDependencies() {
+            rewriteRun(
+              buildGradle(
+                """
+                  sourceSets {
+                      intTest
+                  }
+
+                  def intTestCompile(x) { x }
+                  intTestCompile('a')
+                  """
+              )
+            );
+        }
+    }
+
     private static GradleProject gradleProject(String... configurations) {
         var nameToConfiguration = new HashMap<String, GradleDependencyConfiguration>();
         for (String configuration : configurations) {
@@ -432,21 +453,5 @@ class UseSourceSetDependencyConfigurationsTest implements RewriteTest {
               .build());
         }
         return GradleProject.builder().name("p").path(":").nameToConfiguration(nameToConfiguration).build();
-    }
-
-    @Test
-    void unchangedOutsideDependencies() {
-        rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  intTest
-              }
-
-              def intTestCompile(x) { x }
-              intTestCompile('a')
-              """
-          )
-        );
     }
 }

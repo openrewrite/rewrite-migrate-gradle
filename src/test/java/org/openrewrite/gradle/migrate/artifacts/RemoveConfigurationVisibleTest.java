@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -224,18 +225,6 @@ class RemoveConfigurationVisibleTest implements RewriteTest {
     }
 
     @Test
-    void doNotDeleteTheCreationOfAConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              configurations.create('foo').visible = false
-              configurations.maybeCreate('bar').setVisible(false)
-              """
-          )
-        );
-    }
-
-    @Test
     void kotlinDoNotDeleteTheCreationOfAConfiguration() {
         rewriteRun(
           buildGradleKts(
@@ -252,78 +241,94 @@ class RemoveConfigurationVisibleTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeAScriptsOwnVisible() {
-        rewriteRun(
-          buildGradle(
-            """
-              def visible = true
-              visible = false
-              ext.visible = false
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeVisibleOutsideAConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              tasks.register('dialog') {
+        @Test
+        void doNotDeleteTheCreationOfAConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  configurations.create('foo').visible = false
+                  configurations.maybeCreate('bar').setVisible(false)
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAScriptsOwnVisible() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def visible = true
                   visible = false
-              }
-              splash {
-                  visible = false
-                  visible true
-              }
-              window.visible = false
-              window.setVisible(false)
-              """
-          )
-        );
-    }
+                  ext.visible = false
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeAKotlinIsVisibleOutsideAConfiguration() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              var isVisible = true
-              isVisible = false
-              window.isVisible = false
-              splash {
-                  isVisible = false
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAReadOfVisible() {
-        rewriteRun(
-          buildGradle(
-            """
-              def shown = configurations.compileClasspath.visible
-              println(configurations.runtimeClasspath.visible)
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeSomeOtherPropertyOfAConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              configurations {
-                  foo {
-                      transitive = false
+        @Test
+        void doNotChangeVisibleOutsideAConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  tasks.register('dialog') {
+                      visible = false
                   }
-              }
-              """
-          )
-        );
+                  splash {
+                      visible = false
+                      visible true
+                  }
+                  window.visible = false
+                  window.setVisible(false)
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAKotlinIsVisibleOutsideAConfiguration() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  var isVisible = true
+                  isVisible = false
+                  window.isVisible = false
+                  splash {
+                      isVisible = false
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAReadOfVisible() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def shown = configurations.compileClasspath.visible
+                  println(configurations.runtimeClasspath.visible)
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeSomeOtherPropertyOfAConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  configurations {
+                      foo {
+                          transitive = false
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

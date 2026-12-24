@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.artifacts;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -199,131 +200,135 @@ class UseAssembleDependsOnInsteadOfArchivesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedFilesAndMaps() {
-        rewriteRun(
-          buildGradle(
-            """
-              def f = file('x.txt')
-              artifacts {
-                  archives f
-                  archives file('y.txt')
-                  archives file: file('z.txt'), name: 'z'
-                  archives(layout.buildDirectory.file('w'))
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void unchangedUnprovenName() {
-        rewriteRun(
-          buildGradle(
-            """
-              artifacts {
-                  archives somethingFromAPlugin
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWithClosure() {
-        rewriteRun(
-          buildGradle(
-            """
-              task a(type: Jar)
-              artifacts {
-                  archives(a) {
-                      classifier = 'x'
+        @Test
+        void unchangedFilesAndMaps() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def f = file('x.txt')
+                  artifacts {
+                      archives f
+                      archives file('y.txt')
+                      archives file: file('z.txt'), name: 'z'
+                      archives(layout.buildDirectory.file('w'))
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedOtherConfiguration() {
-        rewriteRun(
-          buildGradle(
-            """
-              task a(type: Jar)
-              artifacts {
-                  other a
-                  add('other', a)
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedUnprovenName() {
+            rewriteRun(
+              buildGradle(
+                """
+                  artifacts {
+                      archives somethingFromAPlugin
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedWithUploadArchives() {
-        rewriteRun(
-          buildGradle(
-            """
-              task a(type: Jar)
-              artifacts {
-                  archives a
-              }
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
+        @Test
+        void unchangedWithClosure() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task a(type: Jar)
+                  artifacts {
+                      archives(a) {
+                          classifier = 'x'
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedWhenTheConfigurationIsRead() {
-        rewriteRun(
-          buildGradle(
-            """
-              task a(type: Jar)
-              artifacts {
-                  archives a
-              }
-              signing {
-                  sign configurations.archives
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedOtherConfiguration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task a(type: Jar)
+                  artifacts {
+                      other a
+                      add('other', a)
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedWhenTheConfigurationIsLookedUp() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val a = tasks.register<Jar>("a")
-              artifacts {
-                  archives(a)
-              }
-              println(configurations.getByName("archives"))
-              """
-          )
-        );
-    }
+        @Test
+        void unchangedWithUploadArchives() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task a(type: Jar)
+                  artifacts {
+                      archives a
+                  }
+                  uploadArchives {
+                      repositories {
+                          mavenDeployer {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedKotlinFile() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              val f = file("x.txt")
-              artifacts {
-                  archives(f)
-                  add("archives", file("y.txt"))
-              }
-              """
-          )
-        );
+        @Test
+        void unchangedWhenTheConfigurationIsRead() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task a(type: Jar)
+                  artifacts {
+                      archives a
+                  }
+                  signing {
+                      sign configurations.archives
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenTheConfigurationIsLookedUp() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val a = tasks.register<Jar>("a")
+                  artifacts {
+                      archives(a)
+                  }
+                  println(configurations.getByName("archives"))
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedKotlinFile() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  val f = file("x.txt")
+                  artifacts {
+                      archives(f)
+                      add("archives", file("y.txt"))
+                  }
+                  """
+              )
+            );
+        }
     }
 }

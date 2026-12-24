@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.quality;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -230,56 +231,60 @@ class RemovePmdTargetJdkTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotTouchClosureNamedLikeTheProperty() {
-        rewriteRun(
-          buildGradle(
-            """
-              pmd {
-                  targetJdk {
-                      println 'hi'
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotTouchClosureNamedLikeTheProperty() {
+            rewriteRun(
+              buildGradle(
+                """
+                  pmd {
+                      targetJdk {
+                          println 'hi'
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotTouchUnrelatedTargetJdk() {
-        rewriteRun(
-          buildGradle(
-            """
-              myExtension {
-                  targetJdk = '1.7'
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doesNotTouchUnrelatedTargetJdk() {
+            rewriteRun(
+              buildGradle(
+                """
+                  myExtension {
+                      targetJdk = '1.7'
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void leavesEmptyBlockThatHadNothingToMigrate() {
-        rewriteRun(
-          buildGradle(
-            """
-              pmd {
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void leavesEmptyBlockThatHadNothingToMigrate() {
+            rewriteRun(
+              buildGradle(
+                """
+                  pmd {
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotApplyToSettingsFiles() {
-        rewriteRun(
-          settingsGradle(
-            """
-              pmd {
-                  targetJdk = '1.7'
-              }
-              """
-          )
-        );
+        @Test
+        void doesNotApplyToSettingsFiles() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  pmd {
+                      targetJdk = '1.7'
+                  }
+                  """
+              )
+            );
+        }
     }
 }

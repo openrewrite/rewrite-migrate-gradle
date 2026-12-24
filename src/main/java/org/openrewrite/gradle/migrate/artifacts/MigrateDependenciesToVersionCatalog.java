@@ -27,11 +27,7 @@ import org.openrewrite.groovy.GroovyIsoVisitor;
 import org.openrewrite.groovy.tree.G;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
-import org.openrewrite.java.tree.Expression;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JLeftPadded;
-import org.openrewrite.java.tree.JavaSourceFile;
-import org.openrewrite.java.tree.Space;
+import org.openrewrite.java.tree.*;
 import org.openrewrite.kotlin.marker.By;
 import org.openrewrite.kotlin.tree.K;
 import org.openrewrite.marker.Markers;
@@ -603,7 +599,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
                     new AssignmentCollector().visit(sourceFile, acc.assignedNames);
                     new ReferenceCounter().visit(sourceFile, acc.referenceCounts);
                     String fileName = sourcePath.getFileName().toString();
-                    if (fileName.equals("settings.gradle") || fileName.equals("settings.gradle.kts")) {
+                    if ("settings.gradle".equals(fileName) || "settings.gradle.kts".equals(fileName)) {
                         Path directory = sourcePath.getParent();
                         acc.settingsDirectories.add(directory == null ? Paths.get("") : directory);
                         return tree;

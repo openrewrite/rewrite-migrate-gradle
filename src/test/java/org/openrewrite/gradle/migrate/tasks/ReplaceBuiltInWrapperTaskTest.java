@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -208,103 +209,107 @@ class ReplaceBuiltInWrapperTaskTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeSubproject() {
-        rewriteRun(
-          buildGradle(
-            """
-              task wrapper(type: Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              """,
-            spec -> spec.path("sub/build.gradle")
-          ),
-          buildGradleKts(
-            """
-              task<Wrapper>("wrapper") {
-                  gradleVersion = "8.14.4"
-              }
-              """,
-            spec -> spec.path("sub/build.gradle.kts")
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeNestedDeclaration() {
-        rewriteRun(
-          buildGradle(
-            """
-              subprojects {
+        @Test
+        void doNotChangeSubproject() {
+            rewriteRun(
+              buildGradle(
+                """
                   task wrapper(type: Wrapper) {
                       gradleVersion = '8.14.4'
                   }
-              }
-              """
-          )
-        );
-    }
+                  """,
+                spec -> spec.path("sub/build.gradle")
+              ),
+              buildGradleKts(
+                """
+                  task<Wrapper>("wrapper") {
+                      gradleVersion = "8.14.4"
+                  }
+                  """,
+                spec -> spec.path("sub/build.gradle.kts")
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeDeclarationWithOtherArguments() {
-        rewriteRun(
-          buildGradle(
-            """
-              task wrapper(type: Wrapper, group: 'build') {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeNestedDeclaration() {
+            rewriteRun(
+              buildGradle(
+                """
+                  subprojects {
+                      task wrapper(type: Wrapper) {
+                          gradleVersion = '8.14.4'
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeOtherTasksOrTypes() {
-        rewriteRun(
-          buildGradle(
-            """
-              task updateWrapper(type: Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              task wrapper(type: MyWrapper) {
-              }
-              task init(type: Copy) {
-              }
-              tasks.register('foo', Wrapper)
-              tasks.named('wrapper', Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              wrapper {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              tasks.register<Wrapper>("updateWrapper") {
-                  gradleVersion = "8.14.4"
-              }
-              tasks.wrapper {
-                  gradleVersion = "8.14.4"
-              }
-              tasks.named<Wrapper>("wrapper") {
-                  gradleVersion = "8.14.4"
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeDeclarationWithOtherArguments() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task wrapper(type: Wrapper, group: 'build') {
+                      gradleVersion = '8.14.4'
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeWhenImportedFromElsewhere() {
-        rewriteRun(
-          buildGradle(
-            """
-              import com.acme.Wrapper
+        @Test
+        void doNotChangeOtherTasksOrTypes() {
+            rewriteRun(
+              buildGradle(
+                """
+                  task updateWrapper(type: Wrapper) {
+                      gradleVersion = '8.14.4'
+                  }
+                  task wrapper(type: MyWrapper) {
+                  }
+                  task init(type: Copy) {
+                  }
+                  tasks.register('foo', Wrapper)
+                  tasks.named('wrapper', Wrapper) {
+                      gradleVersion = '8.14.4'
+                  }
+                  wrapper {
+                      gradleVersion = '8.14.4'
+                  }
+                  """
+              ),
+              buildGradleKts(
+                """
+                  tasks.register<Wrapper>("updateWrapper") {
+                      gradleVersion = "8.14.4"
+                  }
+                  tasks.wrapper {
+                      gradleVersion = "8.14.4"
+                  }
+                  tasks.named<Wrapper>("wrapper") {
+                      gradleVersion = "8.14.4"
+                  }
+                  """
+              )
+            );
+        }
 
-              task wrapper(type: Wrapper)
-              """
-          )
-        );
+        @Test
+        void doNotChangeWhenImportedFromElsewhere() {
+            rewriteRun(
+              buildGradle(
+                """
+                  import com.acme.Wrapper
+
+                  task wrapper(type: Wrapper)
+                  """
+              )
+            );
+        }
     }
 }

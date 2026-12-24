@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -295,71 +296,6 @@ class UseTaskPropertiesForPluginConventionsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeNonLiteralProjectReportDirName() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'project-report'
-
-              projectReportDirName = "custom-${version}"
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOwnVariableOrExtraProperty() {
-        rewriteRun(
-          buildGradle(
-            """
-              def appDirName = 'x'
-              appDirName = 'y'
-              ext.webAppDirName = 'z'
-              webAppDirName = 'w'
-              ext {
-                  projectReportDirName = 'v'
-              }
-              projectReportDirName = 'u'
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInsideOtherBlocks() {
-        rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'war'
-
-              tasks.register('custom') {
-                  webAppDirName = 'x'
-              }
-              someExtension.appDirName = 'y'
-              println webAppDirName
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAlreadyMigrated() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'war'
-              }
-
-              war {
-                  webAppDirectory = file('src/web')
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void libDirNameMovesIntoTheEarTask() {
         rewriteRun(
           buildGradle(
@@ -408,21 +344,6 @@ class UseTaskPropertiesForPluginConventionsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeAScriptsOwnLibDirName() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'ear'
-              }
-
-              def libDirName = 'mine'
-              """
-          )
-        );
-    }
-
-    @Test
     void multiLineValueKeepsItsOwnIndentation() {
         rewriteRun(
           buildGradle(
@@ -446,5 +367,89 @@ class UseTaskPropertiesForPluginConventionsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeNonLiteralProjectReportDirName() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'project-report'
+
+                  projectReportDirName = "custom-${version}"
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOwnVariableOrExtraProperty() {
+            rewriteRun(
+              buildGradle(
+                """
+                  def appDirName = 'x'
+                  appDirName = 'y'
+                  ext.webAppDirName = 'z'
+                  webAppDirName = 'w'
+                  ext {
+                      projectReportDirName = 'v'
+                  }
+                  projectReportDirName = 'u'
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInsideOtherBlocks() {
+            rewriteRun(
+              buildGradle(
+                """
+                  apply plugin: 'war'
+
+                  tasks.register('custom') {
+                      webAppDirName = 'x'
+                  }
+                  someExtension.appDirName = 'y'
+                  println webAppDirName
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAlreadyMigrated() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'war'
+                  }
+
+                  war {
+                      webAppDirectory = file('src/web')
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAScriptsOwnLibDirName() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'ear'
+                  }
+
+                  def libDirName = 'mine'
+                  """
+              )
+            );
+        }
     }
 }

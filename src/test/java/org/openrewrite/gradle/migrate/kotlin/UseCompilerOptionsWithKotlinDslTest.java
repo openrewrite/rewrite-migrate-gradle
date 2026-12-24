@@ -15,6 +15,7 @@
  */
 package org.openrewrite.gradle.migrate.kotlin;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -90,86 +91,90 @@ class UseCompilerOptionsWithKotlinDslTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeWithoutKotlinDsl() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
+    @Nested
+    class NoChange {
 
-              tasks.withType(KotlinCompile::class).configureEach {
-                  kotlinOptions {
-                      freeCompilerArgs = listOf("-Xcontext-receivers")
+        @Test
+        void doNotChangeWithoutKotlinDsl() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  plugins {
+                      java
                   }
-              }
-              """
-          )
-        );
-    }
 
-    @Test
-    void doNotChangeOtherOptionsInTheBlock() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `kotlin-dsl`
-              }
-
-              tasks.withType(KotlinCompile::class).configureEach {
-                  kotlinOptions {
-                      jvmTarget = "17"
-                      freeCompilerArgs = listOf("-a")
+                  tasks.withType(KotlinCompile::class).configureEach {
+                      kotlinOptions {
+                          freeCompilerArgs = listOf("-Xcontext-receivers")
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeComputedArguments() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `kotlin-dsl`
-              }
-
-              val arg = "-a"
-              tasks.withType(KotlinCompile::class).configureEach {
-                  kotlinOptions {
-                      freeCompilerArgs = freeCompilerArgs + "-a"
+        @Test
+        void doNotChangeOtherOptionsInTheBlock() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  plugins {
+                      `kotlin-dsl`
                   }
-              }
-              tasks.withType(KotlinCompile::class).configureEach {
-                  kotlinOptions {
-                      freeCompilerArgs = listOf(arg)
-                  }
-              }
-              """
-          )
-        );
-    }
 
-    @Test
-    void doNotChangeAlreadyMigrated() {
-        rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `kotlin-dsl`
-              }
-
-              tasks.withType(KotlinCompile::class).configureEach {
-                  compilerOptions {
-                      freeCompilerArgs.addAll("-a")
+                  tasks.withType(KotlinCompile::class).configureEach {
+                      kotlinOptions {
+                          jvmTarget = "17"
+                          freeCompilerArgs = listOf("-a")
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeComputedArguments() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  plugins {
+                      `kotlin-dsl`
+                  }
+
+                  val arg = "-a"
+                  tasks.withType(KotlinCompile::class).configureEach {
+                      kotlinOptions {
+                          freeCompilerArgs = freeCompilerArgs + "-a"
+                      }
+                  }
+                  tasks.withType(KotlinCompile::class).configureEach {
+                      kotlinOptions {
+                          freeCompilerArgs = listOf(arg)
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAlreadyMigrated() {
+            rewriteRun(
+              buildGradleKts(
+                """
+                  plugins {
+                      `kotlin-dsl`
+                  }
+
+                  tasks.withType(KotlinCompile::class).configureEach {
+                      compilerOptions {
+                          freeCompilerArgs.addAll("-a")
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
