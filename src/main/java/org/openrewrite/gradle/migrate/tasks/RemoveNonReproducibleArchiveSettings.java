@@ -26,7 +26,6 @@ import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Statement;
 import org.openrewrite.marker.BuildTool;
-import org.openrewrite.properties.PropertiesVisitor;
 import org.openrewrite.properties.search.FindProperties;
 import org.openrewrite.properties.tree.Properties;
 
@@ -41,7 +40,7 @@ import java.util.Set;
 import static java.util.Arrays.asList;
 import static java.util.Collections.singleton;
 
-public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveNonReproducibleArchiveSettings.WrapperVersions> {
+public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveNonReproducibleArchiveSettings.GradleVersions> {
 
     @Getter
     final String displayName = "Remove archive settings that defeat reproducible builds";
@@ -65,12 +64,14 @@ public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveN
     final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(2);
 
     /**
-     * The Gradle version each wrapper in the repository declares, by the directory of the build it belongs to, so a
-     * build nested in a subdirectory is judged by its own wrapper.
+     * The Gradle version each build file was built with, and otherwise the one each wrapper in the repository
+     * declares, by the directory of the build it belongs to, so a build nested in a subdirectory is judged by its own
+     * wrapper.
      */
-    public static class WrapperVersions {
+    public static class GradleVersions {
         private static final Path ROOT = Paths.get("");
 
+        private final Map<Path, String> versionsByBuildFile = new HashMap<>();
         private final Map<Path, String> versionsByDirectory = new HashMap<>();
 
         void put(Path wrapperPropertiesPath, String version) {
@@ -79,7 +80,11 @@ public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveN
             versionsByDirectory.put(nameCount > 3 ? wrapperPropertiesPath.subpath(0, nameCount - 3) : ROOT, version);
         }
 
-        @Nullable String nearest(Path sourcePath) {
+        @Nullable String of(Path sourcePath) {
+            String ownVersion = versionsByBuildFile.get(sourcePath);
+            if (ownVersion != null) {
+                return ownVersion;
+            }
             for (Path dir = sourcePath.getParent(); ; dir = dir.getParent()) {
                 String version = versionsByDirectory.get(dir == null ? ROOT : dir);
                 if (version != null || dir == null) {
@@ -90,35 +95,41 @@ public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveN
     }
 
     @Override
-    public WrapperVersions getInitialValue(ExecutionContext ctx) {
-        return new WrapperVersions();
+    public GradleVersions getInitialValue(ExecutionContext ctx) {
+        return new GradleVersions();
     }
 
     @Override
-    public TreeVisitor<?, ExecutionContext> getScanner(WrapperVersions acc) {
-        return new PropertiesVisitor<ExecutionContext>() {
+    public TreeVisitor<?, ExecutionContext> getScanner(GradleVersions acc) {
+        return new TreeVisitor<Tree, ExecutionContext>() {
             @Override
-            public boolean isAcceptable(SourceFile sourceFile, ExecutionContext ctx) {
-                return super.isAcceptable(sourceFile, ctx) &&
-                        sourceFile.getSourcePath().endsWith(Paths.get("gradle", "wrapper", "gradle-wrapper.properties"));
-            }
-
-            @Override
-            public Properties visitFile(Properties.File file, ExecutionContext ctx) {
-                for (Properties.Entry entry : FindProperties.find(file, "distributionUrl", false)) {
-                    String version = GradleWrapper.versionFromDistributionUrl(entry.getValue().getText());
-                    if (version != null) {
-                        acc.put(file.getSourcePath(), version);
-                        break;
+            public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                if (!(tree instanceof SourceFile)) {
+                    return tree;
+                }
+                SourceFile sourceFile = (SourceFile) tree;
+                Path path = sourceFile.getSourcePath();
+                // Read before any edits, since a wrapper update earlier in the same run raises the marker's version
+                sourceFile.getMarkers().findFirst(BuildTool.class)
+                        .filter(buildTool -> buildTool.getType() == BuildTool.Type.Gradle && IsBuildGradle.matches(path))
+                        .ifPresent(buildTool -> acc.versionsByBuildFile.put(path, buildTool.getVersion()));
+                if (sourceFile instanceof Properties.File &&
+                    path.endsWith(Paths.get("gradle", "wrapper", "gradle-wrapper.properties"))) {
+                    for (Properties.Entry entry : FindProperties.find((Properties.File) sourceFile, "distributionUrl", false)) {
+                        String version = GradleWrapper.versionFromDistributionUrl(entry.getValue().getText());
+                        if (version != null) {
+                            acc.put(path, version);
+                            break;
+                        }
                     }
                 }
-                return file;
+                return tree;
             }
         };
     }
 
     @Override
-    public TreeVisitor<?, ExecutionContext> getVisitor(WrapperVersions acc) {
+    public TreeVisitor<?, ExecutionContext> getVisitor(GradleVersions acc) {
         return Preconditions.check(new IsBuildGradle<>(), new JavaVisitor<ExecutionContext>() {
             @Override
             public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
@@ -165,11 +176,8 @@ public class RemoveNonReproducibleArchiveSettings extends ScanningRecipe<RemoveN
      * Gradle 9 made archives reproducible by default, so on a build already there these settings are a deliberate
      * opt-out, such as a distribution that keeps its files' times. Earlier builds had these values as defaults.
      */
-    private static boolean isOnGradle9(WrapperVersions acc, SourceFile sourceFile) {
-        String version = sourceFile.getMarkers().findFirst(BuildTool.class)
-                .filter(buildTool -> buildTool.getType() == BuildTool.Type.Gradle)
-                .map(BuildTool::getVersion)
-                .orElseGet(() -> acc.nearest(sourceFile.getSourcePath()));
+    private static boolean isOnGradle9(GradleVersions acc, SourceFile sourceFile) {
+        String version = acc.of(sourceFile.getSourcePath());
         if (version == null) {
             return false;
         }
