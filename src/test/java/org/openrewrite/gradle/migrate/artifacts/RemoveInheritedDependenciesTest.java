@@ -178,39 +178,39 @@ class RemoveInheritedDependenciesTest implements RewriteTest {
               )
             );
         }
-    }
 
-    /// Inside a test suite's `dependencies` block, `implementation` is the suite's own configuration, such as
-    /// `integrationTestImplementation`, which `testImplementation` does not extend.
-    @Test
-    void noChangeForTestSuiteImplementation() {
-        rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+        /// Inside a test suite's `dependencies` block, `implementation` is the suite's own configuration, such as
+        /// `integrationTestImplementation`, which `testImplementation` does not extend.
+        @Test
+        void noChangeForTestSuiteImplementation() {
+            rewriteRun(
+              buildGradle(
+                """
+                  plugins {
+                      id 'java'
+                  }
 
-              repositories {
-                  mavenCentral()
-              }
+                  repositories {
+                      mavenCentral()
+                  }
 
-              testing {
-                  suites {
-                      integrationTest(JvmTestSuite) {
-                          dependencies {
-                              implementation 'com.google.guava:guava:33.0.0-jre'
+                  testing {
+                      suites {
+                          integrationTest(JvmTestSuite) {
+                              dependencies {
+                                  implementation 'com.google.guava:guava:33.0.0-jre'
+                              }
                           }
                       }
                   }
-              }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:32.1.3-jre'
-                  testImplementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
-        );
+                  dependencies {
+                      implementation 'com.google.guava:guava:32.1.3-jre'
+                      testImplementation 'com.google.guava:guava:33.0.0-jre'
+                  }
+                  """
+              )
+            );
+        }
     }
 }

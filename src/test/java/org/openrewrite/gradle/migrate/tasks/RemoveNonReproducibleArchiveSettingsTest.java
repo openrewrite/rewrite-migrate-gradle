@@ -155,44 +155,66 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
               )
             );
         }
-    }
 
-    @Test
-    void keepsOverridesOfAGradle9Build() {
-        // On Gradle 9 archives are reproducible by default, so an override there is a choice made against that default
-        rewriteRun(
-          spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "9.9.1"))),
-          buildGradleKts(
-            """
-              fun AbstractArchiveTask.keepModesAndTimes() {
-                  useFileSystemPermissions()
-                  isPreserveFileTimestamps = true
-              }
+        @Test
+        void keepsOverridesOfAGradle9Build() {
+            // On Gradle 9 archives are reproducible by default, so an override there is a choice made against that default
+            rewriteRun(
+              spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "9.9.1"))),
+              buildGradleKts(
+                """
+                  fun AbstractArchiveTask.keepModesAndTimes() {
+                      useFileSystemPermissions()
+                      isPreserveFileTimestamps = true
+                  }
 
-              tasks.named<Zip>("distZip") {
-                  isPreserveFileTimestamps = true
-              }
-              """
-          )
-        );
-    }
+                  tasks.named<Zip>("distZip") {
+                      isPreserveFileTimestamps = true
+                  }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void keepsOverridesWhenTheWrapperIsOnGradle9() {
-        rewriteRun(
-          properties(
-            "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
-            spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
-          ),
-          buildGradleKts(
-            """
-              tasks.jar {
-                  isPreserveFileTimestamps = true
-                  isReproducibleFileOrder = false
-              }
-              """
-          )
-        );
+        @Test
+        void keepsOverridesWhenTheWrapperIsOnGradle9() {
+            rewriteRun(
+              properties(
+                "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
+                spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
+              ),
+              buildGradleKts(
+                """
+                  tasks.jar {
+                      isPreserveFileTimestamps = true
+                      isReproducibleFileOrder = false
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nestedBuildFollowsItsOwnWrapper() {
+            rewriteRun(
+              properties(
+                "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip",
+                spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
+              ),
+              properties(
+                "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
+                spec -> spec.path("tools/gradle/wrapper/gradle-wrapper.properties")
+              ),
+              buildGradleKts(
+                """
+                  tasks.jar {
+                      isPreserveFileTimestamps = true
+                  }
+                  """,
+                spec -> spec.path("tools/build.gradle.kts")
+              )
+            );
+        }
     }
 
     @Test
@@ -214,28 +236,6 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
                   archiveBaseName = "app"
               }
               """
-          )
-        );
-    }
-
-    @Test
-    void nestedBuildFollowsItsOwnWrapper() {
-        rewriteRun(
-          properties(
-            "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip",
-            spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
-          ),
-          properties(
-            "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
-            spec -> spec.path("tools/gradle/wrapper/gradle-wrapper.properties")
-          ),
-          buildGradleKts(
-            """
-              tasks.jar {
-                  isPreserveFileTimestamps = true
-              }
-              """,
-            spec -> spec.path("tools/build.gradle.kts")
           )
         );
     }
