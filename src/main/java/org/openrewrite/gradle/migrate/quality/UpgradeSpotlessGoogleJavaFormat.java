@@ -19,7 +19,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
-import org.openrewrite.gradle.DependencyVersionSelector;
 import org.openrewrite.gradle.IsBuildGradle;
 import org.openrewrite.gradle.internal.ChangeStringLiteral;
 import org.openrewrite.gradle.marker.GradleProject;
@@ -31,9 +30,14 @@ import org.openrewrite.java.tree.Space;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.marker.Markup;
 import org.openrewrite.maven.MavenDownloadingException;
+import org.openrewrite.maven.VersionSelector;
+import org.openrewrite.maven.internal.MavenPomDownloader;
 import org.openrewrite.maven.table.MavenMetadataFailures;
 import org.openrewrite.maven.tree.GroupArtifactVersion;
+import org.openrewrite.maven.tree.MavenRepository;
 import org.openrewrite.semver.LatestRelease;
+
+import java.util.List;
 
 import static java.util.Collections.singletonList;
 import static org.openrewrite.Tree.randomId;
@@ -62,7 +66,7 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
         MavenMetadataFailures metadataFailures = new MavenMetadataFailures(this);
         return Preconditions.check(new IsBuildGradle<>(), new JavaIsoVisitor<ExecutionContext>() {
             @Nullable
-            DependencyVersionSelector selector;
+            List<MavenRepository> repositories;
 
             boolean pinDefault;
 
@@ -70,8 +74,8 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
             public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
                 if (tree instanceof JavaSourceFile) {
                     JavaSourceFile cu = (JavaSourceFile) tree;
-                    selector = new DependencyVersionSelector(metadataFailures,
-                            cu.getMarkers().findFirst(GradleProject.class).orElse(null), null);
+                    repositories = cu.getMarkers().findFirst(GradleProject.class)
+                            .map(GradleProject::getMavenRepositories).orElse(null);
                     String pluginVersion = declaredPluginVersion(cu, "com.diffplug.spotless", false);
                     pinDefault = pluginVersion != null &&
                                  new LatestRelease(null).compare(null, pluginVersion, FIRST_PLUGIN_WITH_CURRENT_DEFAULT) < 0;
@@ -83,7 +87,7 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 if (!"googleJavaFormat".equals(m.getSimpleName()) || m.getSelect() != null ||
-                    !isInsideBlock(getCursor(), "spotless") || selector == null) {
+                    !isInsideBlock(getCursor(), "spotless")) {
                     return m;
                 }
                 try {
@@ -114,9 +118,9 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
             }
 
             private @Nullable String select(String currentVersion, ExecutionContext ctx) throws MavenDownloadingException {
-                return selector == null ? null : selector.select(
-                        new GroupArtifactVersion("com.google.googlejavaformat", "google-java-format", currentVersion),
-                        null, newVersion, (String) null, ctx);
+                return VersionSelector.of(newVersion, null, metadataFailures).withExactAsGiven(true)
+                        .upgrade(new GroupArtifactVersion("com.google.googlejavaformat", "google-java-format", currentVersion),
+                                new MavenPomDownloader(ctx), repositories, ctx);
             }
         });
     }

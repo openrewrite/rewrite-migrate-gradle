@@ -19,8 +19,9 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
-import org.openrewrite.gradle.DependencyVersionSelector;
 import org.openrewrite.gradle.IsSettingsGradle;
+import org.openrewrite.gradle.marker.GradleBuildscript;
+import org.openrewrite.gradle.marker.GradleDependencyConfiguration;
 import org.openrewrite.gradle.marker.GradleSettings;
 import org.openrewrite.gradle.plugins.ChangePlugin;
 import org.openrewrite.gradle.plugins.UpgradePluginVersion;
@@ -31,8 +32,12 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.maven.MavenDownloadingException;
+import org.openrewrite.maven.VersionSelector;
+import org.openrewrite.maven.internal.MavenPomDownloader;
 import org.openrewrite.maven.table.MavenMetadataFailures;
+import org.openrewrite.maven.tree.Dependency;
 import org.openrewrite.maven.tree.GroupArtifact;
+import org.openrewrite.maven.tree.GroupArtifactVersion;
 
 import java.util.Arrays;
 import java.util.List;
@@ -74,9 +79,7 @@ public class MigrateGradleEnterpriseToDevelocity extends Recipe {
                         }
 
                         try {
-                            String newVersion = new DependencyVersionSelector(metadataFailures, null, maybeGs.get())
-                                    .select(new GroupArtifact("com.gradle.develocity", "com.gradle.develocity.gradle.plugin"), "classpath", version, null, ctx);
-                            if (newVersion == null) {
+                            if (selectVersion(maybeGs.get().getBuildscript(), ctx) == null) {
                                 // The develocity plugin was first published as of 3.17
                                 return cu;
                             }
@@ -93,6 +96,20 @@ public class MigrateGradleEnterpriseToDevelocity extends Recipe {
                     }
                 }
         );
+    }
+
+    private @Nullable String selectVersion(GradleBuildscript buildscript, ExecutionContext ctx) throws MavenDownloadingException {
+        GroupArtifact plugin = new GroupArtifact("com.gradle.develocity", "com.gradle.develocity.gradle.plugin");
+        GradleDependencyConfiguration classpath = buildscript.getConfiguration("classpath");
+        Dependency requested = classpath == null ? null :
+                classpath.findRequestedDependency(plugin.getGroupId(), plugin.getArtifactId());
+
+        VersionSelector versions = VersionSelector.of(version, null, metadataFailures).withExactAsGiven(true);
+        MavenPomDownloader downloader = new MavenPomDownloader(ctx);
+        return requested == null || requested.getVersion() == null ?
+                versions.select(plugin, null, downloader, buildscript.getMavenRepositories(), ctx) :
+                versions.upgrade(new GroupArtifactVersion(plugin.getGroupId(), plugin.getArtifactId(), requested.getVersion()),
+                        downloader, buildscript.getMavenRepositories(), ctx);
     }
 
     private static class MigrateConfigurationVisitor extends GroovyIsoVisitor<ExecutionContext> {

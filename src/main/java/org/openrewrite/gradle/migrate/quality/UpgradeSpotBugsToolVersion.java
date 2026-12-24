@@ -19,7 +19,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
-import org.openrewrite.gradle.DependencyVersionSelector;
 import org.openrewrite.gradle.IsBuildGradle;
 import org.openrewrite.gradle.internal.ChangeStringLiteral;
 import org.openrewrite.gradle.marker.GradleProject;
@@ -28,8 +27,11 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markup;
 import org.openrewrite.maven.MavenDownloadingException;
+import org.openrewrite.maven.VersionSelector;
+import org.openrewrite.maven.internal.MavenPomDownloader;
 import org.openrewrite.maven.table.MavenMetadataFailures;
 import org.openrewrite.maven.tree.GroupArtifactVersion;
+import org.openrewrite.maven.tree.MavenRepository;
 import org.openrewrite.semver.LatestRelease;
 
 import java.util.List;
@@ -67,11 +69,11 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
                     return (J) tree;
                 }
                 JavaSourceFile cu = (JavaSourceFile) tree;
-                DependencyVersionSelector selector = new DependencyVersionSelector(metadataFailures,
-                        cu.getMarkers().findFirst(GradleProject.class).orElse(null), null);
+                List<MavenRepository> repositories = cu.getMarkers().findFirst(GradleProject.class)
+                        .map(GradleProject::getMavenRepositories).orElse(null);
                 try {
                     AtomicBoolean toolVersionSet = new AtomicBoolean();
-                    JavaSourceFile upgraded = (JavaSourceFile) new UpgradeToolVersion(selector, toolVersionSet).visitNonNull(cu, ctx);
+                    JavaSourceFile upgraded = (JavaSourceFile) new UpgradeToolVersion(metadataFailures, repositories, toolVersionSet).visitNonNull(cu, ctx);
                     if (toolVersionSet.get()) {
                         return upgraded;
                     }
@@ -80,7 +82,7 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
                         new LatestRelease(null).compare(null, pluginVersion, FIRST_PLUGIN_WITH_CURRENT_DEFAULT) >= 0) {
                         return cu;
                     }
-                    String version = select(selector, "0", ctx);
+                    String version = select("0", metadataFailures, repositories, ctx);
                     return version == null ? cu : addToolVersion(cu, version, ctx);
                 } catch (MavenDownloadingException e) {
                     return Markup.warn(cu, e);
@@ -89,9 +91,11 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
         });
     }
 
-    private @Nullable String select(DependencyVersionSelector selector, String currentVersion, ExecutionContext ctx) throws MavenDownloadingException {
-        return selector.select(new GroupArtifactVersion("com.github.spotbugs", "spotbugs", currentVersion),
-                "spotbugs", newVersion, (String) null, ctx);
+    private @Nullable String select(String currentVersion, MavenMetadataFailures metadataFailures,
+                                    @Nullable List<MavenRepository> repositories, ExecutionContext ctx) throws MavenDownloadingException {
+        return VersionSelector.of(newVersion, null, metadataFailures).withExactAsGiven(true)
+                .upgrade(new GroupArtifactVersion("com.github.spotbugs", "spotbugs", currentVersion),
+                        new MavenPomDownloader(ctx), repositories, ctx);
     }
 
     private JavaSourceFile addToolVersion(JavaSourceFile cu, String version, ExecutionContext ctx) {
@@ -139,7 +143,11 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
     @EqualsAndHashCode(callSuper = false)
     @Value
     private class UpgradeToolVersion extends JavaIsoVisitor<ExecutionContext> {
-        DependencyVersionSelector selector;
+        MavenMetadataFailures metadataFailures;
+
+        @Nullable
+        List<MavenRepository> repositories;
+
         AtomicBoolean toolVersionSet;
 
         @Override
@@ -185,7 +193,7 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
                 return value;
             }
             try {
-                String version = select(selector, (String) ((J.Literal) value).getValue(), ctx);
+                String version = select((String) ((J.Literal) value).getValue(), metadataFailures, repositories, ctx);
                 return version == null ? value : ChangeStringLiteral.withStringValue((J.Literal) value, version);
             } catch (MavenDownloadingException e) {
                 return Markup.warn(value, e);
