@@ -217,6 +217,43 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void buildWithoutSettingsFile() {
+            rewriteRun(
+              buildGradle(
+                """
+                  repositories {
+                      mavenCentral()
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void pluginRepositoryBesideFlatDir() {
+            rewriteRun(
+              settingsGradle(
+                """
+                  rootProject.name = 'my-service'
+                  """
+              ),
+              buildGradle(
+                """
+                  repositories {
+                      mavenCentral()
+                      flatDir {
+                          dirs 'libs'
+                      }
+                  }
+                  """,
+                spec -> spec.markers(project(
+                  MavenRepository.MAVEN_CENTRAL,
+                  new MavenRepository("addedByPlugin", "https://repo.example.com/maven", "true", "true", true, null, null, null, null)))
+              )
+            );
+        }
+
+        @Test
         void twoRepositoriesBlocks() {
             rewriteRun(
               settingsGradle(

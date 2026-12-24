@@ -34,6 +34,7 @@ import org.openrewrite.tree.ParseError;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 
 import static java.util.Collections.singletonList;
@@ -61,6 +62,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
     Duration estimatedEffortPerOccurrence = Duration.ofMinutes(10);
 
     public static class Accumulator {
+        boolean settingsExist;
         boolean multiProject;
         boolean settingsManagesResolution;
         boolean pluginsAddRepositories;
@@ -70,7 +72,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
         String repositoriesSource;
 
         boolean eligible() {
-            return !multiProject && !settingsManagesResolution && !pluginsAddRepositories &&
+            return settingsExist && !multiProject && !settingsManagesResolution && !pluginsAddRepositories &&
                    !multipleRepositoriesBlocks && repositoriesSource != null;
         }
     }
@@ -91,6 +93,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
                 SourceFile s = (SourceFile) tree;
 
                 if (isSettings(s) && s instanceof JavaSourceFile) {
+                    acc.settingsExist = true;
                     new JavaIsoVisitor<Integer>() {
                         @Override
                         public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
@@ -116,7 +119,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
                             // A project that has any repository of its own ignores those in settings. When the
                             // project resolves from more repositories than the block declares, a plugin or another
                             // block adds them, and the moved ones would silently stop being used.
-                            int declared = declaredRepositories((J.MethodInvocation) statement);
+                            int declared = declaredMavenRepositories((J.MethodInvocation) statement);
                             s.getMarkers().findFirst(GradleProject.class).ifPresent(project -> {
                                 if (project.getMavenRepositories().size() > declared) {
                                     acc.pluginsAddRepositories = true;
@@ -217,12 +220,24 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
         return mapStatements(cu, statements -> ListUtils.filter(statements, s -> !isRepositories(s)));
     }
 
-    private static int declaredRepositories(J.MethodInvocation repositories) {
-        if (repositories.getArguments().isEmpty() || !(repositories.getArguments().get(0) instanceof J.Lambda)) {
-            return 0;
-        }
-        J body = ((J.Lambda) repositories.getArguments().get(0)).getBody();
-        return body instanceof J.Block ? ((J.Block) body).getStatements().size() : 1;
+    /**
+     * Leaves out `flatDir` and `ivy` repositories, which the `GradleProject` marker does not list.
+     */
+    private static int declaredMavenRepositories(J.MethodInvocation repositories) {
+        AtomicInteger declared = new AtomicInteger();
+        new JavaIsoVisitor<AtomicInteger>() {
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicInteger count) {
+                if (method == repositories) {
+                    return super.visitMethodInvocation(method, count);
+                }
+                if (!"flatDir".equals(method.getSimpleName()) && !"ivy".equals(method.getSimpleName())) {
+                    count.incrementAndGet();
+                }
+                return method;
+            }
+        }.visit(repositories, declared);
+        return declared.get();
     }
 
     private static @Nullable Statement parseStatement(Path path, String source, ExecutionContext ctx) {
