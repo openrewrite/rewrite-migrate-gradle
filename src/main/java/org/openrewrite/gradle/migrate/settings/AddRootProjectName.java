@@ -202,6 +202,9 @@ public class AddRootProjectName extends ScanningRecipe<AddRootProjectName.Accumu
      * After the settings preamble Gradle requires to come first, and otherwise at the top of the script.
      */
     private static JavaSourceFile insertAfterPreamble(JavaSourceFile cu, Statement statement) {
+        if (SettingsScripts.isEmpty(cu)) {
+            return SettingsScripts.withOnlyStatement(cu, statement);
+        }
         if (cu instanceof G.CompilationUnit) {
             G.CompilationUnit g = (G.CompilationUnit) cu;
             return g.withStatements(insert(g.getStatements(), statement));

@@ -36,6 +36,13 @@ public class UseLoggingGetLogger extends Recipe {
     private static final String PLUGIN_TYPE = "org.gradle.api.Plugin";
     private static final String LOGGER_TYPE = "org.gradle.api.logging.Logger";
     private static final String LOGGING_TYPE = "org.gradle.api.logging.Logging";
+
+    // The Gradle API is not on the classpath of a recipe run, so the template is parsed against stubs of what it uses
+    private static final String[] GRADLE_LOGGING_STUBS = {
+            "package org.gradle.api.logging; public interface Logger extends org.slf4j.Logger {}",
+            "package org.gradle.api.logging; public class Logging { public static Logger getLogger(Class<?> c) { return null; } }",
+            "package org.slf4j; public interface Logger {}"
+    };
     private static final String FIELD_NAME = "LOGGER";
 
     private static final MethodMatcher PROJECT_GET_LOGGER =
@@ -83,7 +90,7 @@ public class UseLoggingGetLogger extends Recipe {
                         .imports(LOGGER_TYPE, LOGGING_TYPE)
                         // Parsed against the surrounding file so the `TheClass.class` reference resolves to it
                         .contextSensitive()
-                        .javaParser(JavaParser.fromJavaVersion().classpath("gradle-api"))
+                        .javaParser(JavaParser.fromJavaVersion().dependsOn(GRADLE_LOGGING_STUBS))
                         .build()
                         .apply(getCursor(), c.getBody().getCoordinates().firstStatement(), c.getSimpleName());
             }

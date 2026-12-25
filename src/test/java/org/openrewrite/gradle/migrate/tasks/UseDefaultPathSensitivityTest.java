@@ -18,6 +18,7 @@ package org.openrewrite.gradle.migrate.tasks;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
@@ -29,9 +30,10 @@ class UseDefaultPathSensitivityTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         // The first test in this module to parse build logic rather than a build script, so the Gradle API has to be
-        // on the parser's classpath for `@InputFile` and friends to resolve to their types.
+        // on the parser's classpath for `@InputFile` and friends to resolve to their types. It comes from the type
+        // table, as in a recipe run, where the Gradle API is not on the runtime classpath.
         spec.recipe(new UseDefaultPathSensitivity())
-                .parser(JavaParser.fromJavaVersion().classpath("gradle-api"));
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "gradle-public-api-9."));
     }
 
     @DocumentExample("Make a file input's cache key independent of where the file sits")
