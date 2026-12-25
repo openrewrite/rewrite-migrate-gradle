@@ -15,6 +15,7 @@ dependencies {
     implementation("org.openrewrite:rewrite-kotlin")
     implementation("org.openrewrite:rewrite-properties")
 
+    testImplementation("org.openrewrite:rewrite-ruby")
     testImplementation("org.openrewrite:rewrite-test")
     testImplementation("org.openrewrite.gradle.tooling:model:${rewriteVersion}")
     testImplementation(gradleApi())
