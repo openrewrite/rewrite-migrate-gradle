@@ -35,84 +35,84 @@ class UseVersionClosureTest implements RewriteTest {
     @Test
     void convertsVersionAssignmentToClosure() {
         rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation('org.example:lib') {
-                      version = {
-                          strictly '1.0'
-                      }
-                  }
-              }
-              """,
-            """
-              dependencies {
-                  implementation('org.example:lib') {
-                      version {
-                          strictly '1.0'
-                      }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                dependencies {
+                                    implementation('org.example:lib') {
+                                        version = {
+                                            strictly '1.0'
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    implementation('org.example:lib') {
+                                        version {
+                                            strictly '1.0'
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void convertsMultipleVersionAssignments() {
         rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation('org.example:lib') {
-                      version = {
-                          strictly '1.0'
-                      }
-                  }
-                  implementation('org.example:other') {
-                      version = {
-                          require '2.0'
-                      }
-                  }
-              }
-              """,
-            """
-              dependencies {
-                  implementation('org.example:lib') {
-                      version {
-                          strictly '1.0'
-                      }
-                  }
-                  implementation('org.example:other') {
-                      version {
-                          require '2.0'
-                      }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                dependencies {
+                                    implementation('org.example:lib') {
+                                        version = {
+                                            strictly '1.0'
+                                        }
+                                    }
+                                    implementation('org.example:other') {
+                                        version = {
+                                            require '2.0'
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    implementation('org.example:lib') {
+                                        version {
+                                            strictly '1.0'
+                                        }
+                                    }
+                                    implementation('org.example:other') {
+                                        version {
+                                            require '2.0'
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void rewritesEmptyClosure() {
         rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation('org.example:lib') {
-                      version = { }
-                  }
-              }
-              """,
-            """
-              dependencies {
-                  implementation('org.example:lib') {
-                      version { }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                dependencies {
+                                    implementation('org.example:lib') {
+                                        version = { }
+                                    }
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    implementation('org.example:lib') {
+                                        version { }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -122,95 +122,95 @@ class UseVersionClosureTest implements RewriteTest {
         @Test
         void alreadyUsingClosureForm() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation('org.example:lib') {
-                          version {
-                              strictly '1.0'
-                          }
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation('org.example:lib') {
+                                            version {
+                                                strictly '1.0'
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unrelatedAssignmentLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  ext {
-                      foo = {
-                          bar '1.0'
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    ext {
+                                        foo = {
+                                            bar '1.0'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void stringLiteralAssignmentLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation('org.example:lib') {
-                          version = '1.0'
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation('org.example:lib') {
+                                            version = '1.0'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void identifierAssignmentLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  def libVersion = '1.0'
-                  dependencies {
-                      implementation('org.example:lib') {
-                          version = libVersion
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def libVersion = '1.0'
+                                    dependencies {
+                                        implementation('org.example:lib') {
+                                            version = libVersion
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldAccessVersionAssignmentLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  allprojects {
-                      project.version = {
-                          strictly '1.0'
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    allprojects {
+                                        project.version = {
+                                            strictly '1.0'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinDsl() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  dependencies {
-                      implementation("org.example:lib") {
-                          version {
-                              strictly("1.0")
-                          }
-                      }
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    dependencies {
+                                        implementation("org.example:lib") {
+                                            version {
+                                                strictly("1.0")
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -35,76 +35,76 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
     @Test
     void removesBothOverrides() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(Jar) {
-                  preserveFileTimestamps = true
-                  reproducibleFileOrder = false
-                  archiveBaseName = 'app'
-              }
-              """,
-            """
-              tasks.withType(Jar) {
-                  archiveBaseName = 'app'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(Jar) {
+                                    preserveFileTimestamps = true
+                                    reproducibleFileOrder = false
+                                    archiveBaseName = 'app'
+                                }
+                                """,
+                        """
+                                tasks.withType(Jar) {
+                                    archiveBaseName = 'app'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removesKotlinDslOverrides() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.jar {
-                  isPreserveFileTimestamps = true
-                  isReproducibleFileOrder = false
-              }
-              """,
-            // Emptied, it would only realise the task eagerly
-            ""
-          )
+                buildGradleKts(
+                        """
+                                tasks.jar {
+                                    isPreserveFileTimestamps = true
+                                    isReproducibleFileOrder = false
+                                }
+                                """,
+                        // Emptied, it would only realise the task eagerly
+                        ""
+                )
         );
     }
 
     @Test
     void removesConfigurationBlockLeftEmpty() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              tasks.withType(AbstractArchiveTask).configureEach {
-                  preserveFileTimestamps = true
-                  reproducibleFileOrder = false
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
-              """
-          )
+                                tasks.withType(AbstractArchiveTask).configureEach {
+                                    preserveFileTimestamps = true
+                                    reproducibleFileOrder = false
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsTaskRegistrationLeftEmpty() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('bundle', Zip) {
-                  preserveFileTimestamps = true
-              }
-              """,
-            // The registration stays - removing it would remove the task - but its closure is optional
-            """
-              tasks.register('bundle', Zip)
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('bundle', Zip) {
+                                    preserveFileTimestamps = true
+                                }
+                                """,
+                        // The registration stays - removing it would remove the task - but its closure is optional
+                        """
+                                tasks.register('bundle', Zip)
+                                """
+                )
         );
     }
 
@@ -116,40 +116,40 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
         @Test
         void noChangeWhenAlreadySetReproducibly() {
             rewriteRun(
-              buildGradle(
-                """
-                  tasks.withType(Jar) {
-                      preserveFileTimestamps = false
-                      reproducibleFileOrder = true
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    tasks.withType(Jar) {
+                                        preserveFileTimestamps = false
+                                        reproducibleFileOrder = true
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeToUnrelatedAssignments() {
             rewriteRun(
-              buildGradle(
-                """
-                  tasks.withType(Jar) {
-                      archiveBaseName = 'app'
-                      duplicatesStrategy = 'exclude'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    tasks.withType(Jar) {
+                                        archiveBaseName = 'app'
+                                        duplicatesStrategy = 'exclude'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveBlockThatWasAlreadyEmpty() {
             rewriteRun(
-              buildGradle(
-                """
-                  tasks.withType(AbstractArchiveTask).configureEach {
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    tasks.withType(AbstractArchiveTask).configureEach {
+                                    }
+                                    """
+                    )
             );
         }
     }

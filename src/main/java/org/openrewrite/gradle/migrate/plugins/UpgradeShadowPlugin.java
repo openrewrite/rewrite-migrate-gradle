@@ -51,23 +51,23 @@ public class UpgradeShadowPlugin extends Recipe {
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                         if (!"version".equals(m.getSimpleName()) ||
-                            !(m.getSelect() instanceof J.MethodInvocation) ||
-                            m.getArguments().size() != 1 || !(m.getArguments().get(0) instanceof J.Literal) ||
-                            !(((J.Literal) m.getArguments().get(0)).getValue() instanceof String)) {
+                                !(m.getSelect() instanceof J.MethodInvocation) ||
+                                m.getArguments().size() != 1 || !(m.getArguments().get(0) instanceof J.Literal) ||
+                                !(((J.Literal) m.getArguments().get(0)).getValue() instanceof String)) {
                             return m;
                         }
                         J.MethodInvocation id = (J.MethodInvocation) m.getSelect();
                         // An explicit receiver can be a user-defined DSL, even inside plugins {}.
                         // Exclude it before the trait interprets its arguments as plugin strings.
                         if (!"id".equals(id.getSimpleName()) || id.getSelect() != null || id.getArguments().size() != 1 ||
-                            !(id.getArguments().get(0) instanceof J.Literal) ||
-                            !(((J.Literal) id.getArguments().get(0)).getValue() instanceof String)) {
+                                !(id.getArguments().get(0) instanceof J.Literal) ||
+                                !(((J.Literal) id.getArguments().get(0)).getValue() instanceof String)) {
                             return m;
                         }
                         GradlePlugin plugin = new GradlePlugin.Matcher().get(getCursor()).orElse(null);
                         if (plugin == null || plugin.getVersion() == null ||
-                            !("com.github.johnrengelman.shadow".equals(plugin.getPluginId()) ||
-                              "com.gradleup.shadow".equals(plugin.getPluginId()))) {
+                                !("com.github.johnrengelman.shadow".equals(plugin.getPluginId()) ||
+                                        "com.gradleup.shadow".equals(plugin.getPluginId()))) {
                             return m;
                         }
                         // Versionless or computed declarations can be managed elsewhere. Only rewrite

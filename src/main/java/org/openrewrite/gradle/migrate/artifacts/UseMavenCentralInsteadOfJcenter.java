@@ -64,7 +64,7 @@ public class UseMavenCentralInsteadOfJcenter extends Recipe {
                             return rename(m);
                         }
                         if (!"repositories".equals(m.getSimpleName()) || m.getArguments().size() != 1 ||
-                            !(m.getArguments().get(0) instanceof J.Lambda)) {
+                                !(m.getArguments().get(0) instanceof J.Lambda)) {
                             return m;
                         }
                         J.Lambda lambda = (J.Lambda) m.getArguments().get(0);

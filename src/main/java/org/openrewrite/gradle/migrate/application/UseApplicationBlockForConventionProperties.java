@@ -104,7 +104,7 @@ public class UseApplicationBlockForConventionProperties extends Recipe {
                 if (variable instanceof J.FieldAccess) {
                     J.FieldAccess field = (J.FieldAccess) variable;
                     if (PROPERTIES.contains(field.getSimpleName()) && field.getTarget() instanceof J.Identifier &&
-                        "project".equals(((J.Identifier) field.getTarget()).getSimpleName())) {
+                            "project".equals(((J.Identifier) field.getTarget()).getSimpleName())) {
                         return field.getSimpleName();
                     }
                 }

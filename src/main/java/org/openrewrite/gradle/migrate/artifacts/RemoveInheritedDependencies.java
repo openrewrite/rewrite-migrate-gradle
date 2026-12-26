@@ -134,8 +134,8 @@ public class RemoveInheritedDependencies extends Recipe {
 
             for (Declaration narrower : declarations) {
                 if (narrower.getId().equals(wider.getId()) ||
-                    !narrower.getCoordinate().equals(wider.getCoordinate()) ||
-                    !extendingNames.contains(narrower.getConfiguration())) {
+                        !narrower.getCoordinate().equals(wider.getCoordinate()) ||
+                        !extendingNames.contains(narrower.getConfiguration())) {
                     continue;
                 }
                 // A different version is a different resolution, not a duplicate declaration

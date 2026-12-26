@@ -37,35 +37,35 @@ class RemoveInheritedDependenciesTest implements RewriteTest {
     @Test
     void removesTestImplementationAlreadyOnImplementation() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-                  testImplementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                dependencies {
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                    testImplementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
+                                dependencies {
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """
+                )
         );
     }
 
@@ -74,35 +74,35 @@ class RemoveInheritedDependenciesTest implements RewriteTest {
     @Test
     void keepsTheWiderApiDeclaration() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api 'com.google.guava:guava:33.0.0-jre'
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api 'com.google.guava:guava:33.0.0-jre'
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
+                                dependencies {
+                                    api 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """
+                )
         );
     }
 
@@ -114,22 +114,22 @@ class RemoveInheritedDependenciesTest implements RewriteTest {
         @Test
         void noChangeWhenVersionsDiffer() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'com.google.guava:guava:33.0.0-jre'
-                      testImplementation 'com.google.guava:guava:32.1.3-jre'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'com.google.guava:guava:33.0.0-jre'
+                                        testImplementation 'com.google.guava:guava:32.1.3-jre'
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -138,44 +138,44 @@ class RemoveInheritedDependenciesTest implements RewriteTest {
         @Test
         void noChangeForUnrelatedConfigurations() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'com.google.guava:guava:33.0.0-jre'
-                      compileOnly 'com.google.guava:guava:33.0.0-jre'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'com.google.guava:guava:33.0.0-jre'
+                                        compileOnly 'com.google.guava:guava:33.0.0-jre'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForDistinctCoordinates() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'com.google.guava:guava:33.0.0-jre'
-                      testImplementation 'org.assertj:assertj-core:3.25.3'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'com.google.guava:guava:33.0.0-jre'
+                                        testImplementation 'org.assertj:assertj-core:3.25.3'
+                                    }
+                                    """
+                    )
             );
         }
     }

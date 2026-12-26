@@ -36,27 +36,27 @@ class RemoveEnableFeaturePreviewTest implements RewriteTest {
     void singleQuotes() {
         //language=gradle
         rewriteRun(
-          settingsGradle(
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                settingsGradle(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = 'merge-service'
-              enableFeaturePreview('ONE_LOCKFILE_PER_PROJECT')
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                                rootProject.name = 'merge-service'
+                                enableFeaturePreview('ONE_LOCKFILE_PER_PROJECT')
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = 'merge-service'
-              """
-          )
+                                rootProject.name = 'merge-service'
+                                """
+                )
         );
     }
 
@@ -64,31 +64,31 @@ class RemoveEnableFeaturePreviewTest implements RewriteTest {
     void doubleQuotes() {
         //language=gradle
         rewriteRun(
-          settingsGradle(
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                settingsGradle(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = 'merge-service'
-              enableFeaturePreview("ONE_LOCKFILE_PER_PROJECT")
+                                rootProject.name = 'merge-service'
+                                enableFeaturePreview("ONE_LOCKFILE_PER_PROJECT")
 
-              include 'service'
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                                include 'service'
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = 'merge-service'
+                                rootProject.name = 'merge-service'
 
-              include 'service'
-              """
-          )
+                                include 'service'
+                                """
+                )
         );
     }
 
@@ -96,62 +96,62 @@ class RemoveEnableFeaturePreviewTest implements RewriteTest {
     void onlyStatementFirst() {
         //language=gradle
         rewriteRun(
-          settingsGradle(
-            """
-              enableFeaturePreview('ONE_LOCKFILE_PER_PROJECT')
+                settingsGradle(
+                        """
+                                enableFeaturePreview('ONE_LOCKFILE_PER_PROJECT')
 
-              rootProject.name = 'merge-service'
-              """,
-            """
-              rootProject.name = 'merge-service'
-              """
-          )
+                                rootProject.name = 'merge-service'
+                                """,
+                        """
+                                rootProject.name = 'merge-service'
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDsl() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                settingsGradleKts(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = "merge-service"
-              enableFeaturePreview("ONE_LOCKFILE_PER_PROJECT")
+                                rootProject.name = "merge-service"
+                                enableFeaturePreview("ONE_LOCKFILE_PER_PROJECT")
 
-              include("service")
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                                include("service")
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = "merge-service"
+                                rootProject.name = "merge-service"
 
-              include("service")
-              """
-          )
+                                include("service")
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDslOnlyStatement() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              enableFeaturePreview("ONE_LOCKFILE_PER_PROJECT")
-              rootProject.name = "merge-service"
-              """,
-            """
-              rootProject.name = "merge-service"
-              """
-          )
+                settingsGradleKts(
+                        """
+                                enableFeaturePreview("ONE_LOCKFILE_PER_PROJECT")
+                                rootProject.name = "merge-service"
+                                """,
+                        """
+                                rootProject.name = "merge-service"
+                                """
+                )
         );
     }
 
@@ -161,21 +161,21 @@ class RemoveEnableFeaturePreviewTest implements RewriteTest {
         void differentFeature() {
             //language=gradle
             rewriteRun(
-              settingsGradle(
-                """
-                  pluginManagement {
-                      repositories {
-                          gradlePluginPortal()
-                      }
-                  }
+                    settingsGradle(
+                            """
+                                    pluginManagement {
+                                        repositories {
+                                            gradlePluginPortal()
+                                        }
+                                    }
 
-                  enableFeaturePreview("DIFFERENT_FEATURE")
+                                    enableFeaturePreview("DIFFERENT_FEATURE")
 
-                  rootProject.name = 'merge-service'
+                                    rootProject.name = 'merge-service'
 
-                  include 'service'
-                  """
-              )
+                                    include 'service'
+                                    """
+                    )
             );
         }
 
@@ -183,34 +183,34 @@ class RemoveEnableFeaturePreviewTest implements RewriteTest {
         void nullArgument() {
             //language=gradle
             rewriteRun(
-              settingsGradle(
-                """
-                  pluginManagement {
-                      repositories {
-                          gradlePluginPortal()
-                      }
-                  }
+                    settingsGradle(
+                            """
+                                    pluginManagement {
+                                        repositories {
+                                            gradlePluginPortal()
+                                        }
+                                    }
 
-                  enableFeaturePreview(null)
+                                    enableFeaturePreview(null)
 
-                  rootProject.name = 'merge-service'
+                                    rootProject.name = 'merge-service'
 
-                  include 'service'
-                  """
-              )
+                                    include 'service'
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinDslDifferentFeature() {
             rewriteRun(
-              settingsGradleKts(
-                """
-                  enableFeaturePreview("DIFFERENT_FEATURE")
+                    settingsGradleKts(
+                            """
+                                    enableFeaturePreview("DIFFERENT_FEATURE")
 
-                  rootProject.name = "merge-service"
-                  """
-              )
+                                    rootProject.name = "merge-service"
+                                    """
+                    )
             );
         }
     }

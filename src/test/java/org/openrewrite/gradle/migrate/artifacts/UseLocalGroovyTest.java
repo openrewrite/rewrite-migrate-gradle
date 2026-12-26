@@ -34,56 +34,56 @@ class UseLocalGroovyTest implements RewriteTest {
     @Test
     void useLocalGroovyInsteadOfGroovyAll() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'groovy'
-                  id 'java-gradle-plugin'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'groovy'
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  implementation 'org.codehaus.groovy:groovy-all:2.5.4'
-              }
-              """,
-            """
-              plugins {
-                  id 'groovy'
-                  id 'java-gradle-plugin'
-              }
+                                dependencies {
+                                    implementation 'org.codehaus.groovy:groovy-all:2.5.4'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'groovy'
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  implementation localGroovy()
-              }
-              """
-          )
+                                dependencies {
+                                    implementation localGroovy()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void useLocalGroovyInsteadOfGroovy3() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-gradle-plugin'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  api "org.codehaus.groovy:groovy:3.0.7"
-                  testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-gradle-plugin'
-              }
+                                dependencies {
+                                    api "org.codehaus.groovy:groovy:3.0.7"
+                                    testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  api localGroovy()
-                  testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
-              }
-              """
-          )
+                                dependencies {
+                                    api localGroovy()
+                                    testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
+                                }
+                                """
+                )
         );
     }
 
@@ -98,94 +98,94 @@ class UseLocalGroovyTest implements RewriteTest {
         @Test
         void groovy4DoesNotConflict() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  dependencies {
-                      implementation 'org.apache.groovy:groovy:4.0.33'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.apache.groovy:groovy:4.0.33'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notAPluginProject() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'groovy'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'groovy'
+                                    }
 
-                  dependencies {
-                      implementation 'org.codehaus.groovy:groovy-all:2.5.4'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.codehaus.groovy:groovy-all:2.5.4'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void aModuleOfTheDistribution() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  dependencies {
-                      implementation 'org.codehaus.groovy:groovy-json:2.5.4'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.codehaus.groovy:groovy-json:2.5.4'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void aBuildscriptClasspath() {
             rewriteRun(
-              buildGradle(
-                """
-                  buildscript {
-                      repositories {
-                          mavenCentral()
-                      }
-                      dependencies {
-                          classpath 'org.codehaus.groovy:groovy-all:2.5.4'
-                      }
-                  }
+                    buildGradle(
+                            """
+                                    buildscript {
+                                        repositories {
+                                            mavenCentral()
+                                        }
+                                        dependencies {
+                                            classpath 'org.codehaus.groovy:groovy-all:2.5.4'
+                                        }
+                                    }
 
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
-                  """
-              )
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void aVersionThatIsNotWrittenInTheNotation() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  ext {
-                      groovyVersion = '2.5.4'
-                  }
+                                    ext {
+                                        groovyVersion = '2.5.4'
+                                    }
 
-                  dependencies {
-                      implementation "org.codehaus.groovy:groovy-all:$groovyVersion"
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation "org.codehaus.groovy:groovy-all:$groovyVersion"
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -104,7 +104,7 @@ public class UseGetOnConfigurationAccessors extends Recipe {
                 if (container instanceof J.FieldAccess) {
                     J.FieldAccess qualified = (J.FieldAccess) container;
                     return CONFIGURATIONS.equals(qualified.getSimpleName()) && qualified.getTarget() instanceof J.Identifier &&
-                           "project".equals(((J.Identifier) qualified.getTarget()).getSimpleName());
+                            "project".equals(((J.Identifier) qualified.getTarget()).getSimpleName());
                 }
                 return false;
             }
@@ -115,7 +115,7 @@ public class UseGetOnConfigurationAccessors extends Recipe {
             private boolean isContainerType(Expression container) {
                 JavaType type = container.getType();
                 return type == null || type instanceof JavaType.Unknown ||
-                       TypeUtils.isOfClassType(type, "org.gradle.api.artifacts.ConfigurationContainer");
+                        TypeUtils.isOfClassType(type, "org.gradle.api.artifacts.ConfigurationContainer");
             }
 
             private J.MethodInvocation get(Expression accessor) {

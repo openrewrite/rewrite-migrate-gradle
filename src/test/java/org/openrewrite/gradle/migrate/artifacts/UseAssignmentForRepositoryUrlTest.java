@@ -34,142 +34,142 @@ class UseAssignmentForRepositoryUrlTest implements RewriteTest {
     @Test
     void mavenAndIvyRepositories() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  maven {
-                      url 'https://example.org/m2'
-                  }
-                  ivy {
-                      name = 'ivy'
-                      url 'https://example.org/ivy'
-                      patternLayout {
-                          artifact '[module]/[revision]/[artifact].[ext]'
-                      }
-                  }
-              }
-              """,
-            """
-              repositories {
-                  maven {
-                      url = 'https://example.org/m2'
-                  }
-                  ivy {
-                      name = 'ivy'
-                      url = 'https://example.org/ivy'
-                      patternLayout {
-                          artifact '[module]/[revision]/[artifact].[ext]'
-                      }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    maven {
+                                        url 'https://example.org/m2'
+                                    }
+                                    ivy {
+                                        name = 'ivy'
+                                        url 'https://example.org/ivy'
+                                        patternLayout {
+                                            artifact '[module]/[revision]/[artifact].[ext]'
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                repositories {
+                                    maven {
+                                        url = 'https://example.org/m2'
+                                    }
+                                    ivy {
+                                        name = 'ivy'
+                                        url = 'https://example.org/ivy'
+                                        patternLayout {
+                                            artifact '[module]/[revision]/[artifact].[ext]'
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void parenthesizedAndComputedValues() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  maven { url('https://example.org/a') }
-                  maven { url uri('https://example.org/b') }
-                  maven { url "https://$host/c" }
-              }
-              """,
-            """
-              repositories {
-                  maven { url = 'https://example.org/a' }
-                  maven { url = uri('https://example.org/b') }
-                  maven { url = "https://$host/c" }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    maven { url('https://example.org/a') }
+                                    maven { url uri('https://example.org/b') }
+                                    maven { url "https://$host/c" }
+                                }
+                                """,
+                        """
+                                repositories {
+                                    maven { url = 'https://example.org/a' }
+                                    maven { url = uri('https://example.org/b') }
+                                    maven { url = "https://$host/c" }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void publishingAndBuildscriptRepositories() {
         rewriteRun(
-          buildGradle(
-            """
-              buildscript {
-                  repositories {
-                      maven { url 'https://example.org/plugins' }
-                  }
-              }
-              publishing {
-                  repositories {
-                      maven {
-                          url 'https://example.org/publish'
-                      }
-                  }
-              }
-              """,
-            """
-              buildscript {
-                  repositories {
-                      maven { url = 'https://example.org/plugins' }
-                  }
-              }
-              publishing {
-                  repositories {
-                      maven {
-                          url = 'https://example.org/publish'
-                      }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                buildscript {
+                                    repositories {
+                                        maven { url 'https://example.org/plugins' }
+                                    }
+                                }
+                                publishing {
+                                    repositories {
+                                        maven {
+                                            url 'https://example.org/publish'
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                buildscript {
+                                    repositories {
+                                        maven { url = 'https://example.org/plugins' }
+                                    }
+                                }
+                                publishing {
+                                    repositories {
+                                        maven {
+                                            url = 'https://example.org/publish'
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void settingsRepositories() {
         rewriteRun(
-          settingsGradle(
-            """
-              pluginManagement {
-                  repositories {
-                      maven { url 'https://example.org/plugins' }
-                  }
-              }
-              dependencyResolutionManagement {
-                  repositories {
-                      maven { url 'https://example.org/m2' }
-                  }
-              }
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      maven { url = 'https://example.org/plugins' }
-                  }
-              }
-              dependencyResolutionManagement {
-                  repositories {
-                      maven { url = 'https://example.org/m2' }
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        maven { url 'https://example.org/plugins' }
+                                    }
+                                }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        maven { url 'https://example.org/m2' }
+                                    }
+                                }
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        maven { url = 'https://example.org/plugins' }
+                                    }
+                                }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        maven { url = 'https://example.org/m2' }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void repositoriesAsAReceiver() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories.maven { url 'https://example.org/m2' }
-              project.repositories.maven { url 'https://example.org/m2' }
-              """,
-            """
-              repositories.maven { url = 'https://example.org/m2' }
-              project.repositories.maven { url = 'https://example.org/m2' }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories.maven { url 'https://example.org/m2' }
+                                project.repositories.maven { url 'https://example.org/m2' }
+                                """,
+                        """
+                                repositories.maven { url = 'https://example.org/m2' }
+                                project.repositories.maven { url = 'https://example.org/m2' }
+                                """
+                )
         );
     }
 
@@ -179,144 +179,144 @@ class UseAssignmentForRepositoryUrlTest implements RewriteTest {
         @Test
         void doNotChangeAnAssignment() {
             rewriteRun(
-              buildGradle(
-                """
-                  repositories {
-                      maven { url = 'https://example.org/m2' }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    repositories {
+                                        maven { url = 'https://example.org/m2' }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangePomUrl() {
             rewriteRun(
-              buildGradle(
-                """
-                  publishing {
-                      publications {
-                          mavenJava(MavenPublication) {
-                              pom {
-                                  url 'https://example.org'
-                                  licenses {
-                                      license {
-                                          url 'https://example.org/license'
-                                      }
-                                  }
-                                  scm {
-                                      url 'https://example.org/scm'
-                                  }
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    publishing {
+                                        publications {
+                                            mavenJava(MavenPublication) {
+                                                pom {
+                                                    url 'https://example.org'
+                                                    licenses {
+                                                        license {
+                                                            url 'https://example.org/license'
+                                                        }
+                                                    }
+                                                    scm {
+                                                        url 'https://example.org/scm'
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeLegacyPomProjectClosure() {
             rewriteRun(
-              buildGradle(
-                """
-                  pom.project {
-                      url 'https://example.org'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    pom.project {
+                                        url 'https://example.org'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeBuilderClosure() {
             rewriteRun(
-              buildGradle(
-                """
-                  publishing {
-                      publications {
-                          mavenJava(MavenPublication) {
-                              pom.withXml {
-                                  asNode().children().last() + {
-                                      url 'https://example.org'
-                                  }
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    publishing {
+                                        publications {
+                                            mavenJava(MavenPublication) {
+                                                pom.withXml {
+                                                    asNode().children().last() + {
+                                                        url 'https://example.org'
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeUploadArchives() {
             rewriteRun(
-              buildGradle(
-                """
-                  uploadArchives {
-                      repositories {
-                          maven {
-                              url 'https://example.org/m2'
-                          }
-                          mavenDeployer {
-                              pom.project {
-                                  url 'https://example.org'
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    uploadArchives {
+                                        repositories {
+                                            maven {
+                                                url 'https://example.org/m2'
+                                            }
+                                            mavenDeployer {
+                                                pom.project {
+                                                    url 'https://example.org'
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeBlocksNestedInARepository() {
             rewriteRun(
-              buildGradle(
-                """
-                  repositories {
-                      maven {
-                          credentials {
-                              url 'https://example.org/token'
-                          }
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    repositories {
+                                        maven {
+                                            credentials {
+                                                url 'https://example.org/token'
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeMavenOutsideRepositories() {
             rewriteRun(
-              buildGradle(
-                """
-                  maven {
-                      url 'https://example.org/m2'
-                  }
-                  download {
-                      url 'https://example.org/file'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    maven {
+                                        url 'https://example.org/m2'
+                                    }
+                                    download {
+                                        url 'https://example.org/file'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeKotlin() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  repositories {
-                      maven {
-                          url = uri("https://example.org/m2")
-                      }
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    repositories {
+                                        maven {
+                                            url = uri("https://example.org/m2")
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

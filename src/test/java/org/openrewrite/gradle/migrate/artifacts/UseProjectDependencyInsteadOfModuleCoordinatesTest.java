@@ -29,11 +29,11 @@ class UseProjectDependencyInsteadOfModuleCoordinatesTest implements RewriteTest 
 
     private static GradleProject gradleProject() {
         return GradleProject.builder()
-          .group("com.example")
-          .name("my-project")
-          .version("1.0.0")
-          .path(":my-project")
-          .build();
+                .group("com.example")
+                .name("my-project")
+                .version("1.0.0")
+                .path(":my-project")
+                .build();
     }
 
     @Override
@@ -45,57 +45,57 @@ class UseProjectDependencyInsteadOfModuleCoordinatesTest implements RewriteTest 
     @Test
     void replacesSelfCoordinatesWithProjectNotation() {
         rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation 'com.example:my-project:1.0.0'
-              }
-              """,
-            """
-              dependencies {
-                  implementation project(':my-project')
-              }
-              """,
-            spec -> spec.markers(gradleProject())
-          )
+                buildGradle(
+                        """
+                                dependencies {
+                                    implementation 'com.example:my-project:1.0.0'
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    implementation project(':my-project')
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 
     @Test
     void parenthesizedForm() {
         rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation('com.example:my-project:1.0.0')
-              }
-              """,
-            """
-              dependencies {
-                  implementation(project(':my-project'))
-              }
-              """,
-            spec -> spec.markers(gradleProject())
-          )
+                buildGradle(
+                        """
+                                dependencies {
+                                    implementation('com.example:my-project:1.0.0')
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    implementation(project(':my-project'))
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 
     @Test
     void coordinatesWithoutVersion() {
         rewriteRun(
-          buildGradle(
-            """
-              dependencies {
-                  implementation 'com.example:my-project'
-              }
-              """,
-            """
-              dependencies {
-                  implementation project(':my-project')
-              }
-              """,
-            spec -> spec.markers(gradleProject())
-          )
+                buildGradle(
+                        """
+                                dependencies {
+                                    implementation 'com.example:my-project'
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    implementation project(':my-project')
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 
@@ -105,57 +105,57 @@ class UseProjectDependencyInsteadOfModuleCoordinatesTest implements RewriteTest 
         @Test
         void differentCoordinatesLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation 'com.google.guava:guava:33.0.0-jre'
-                  }
-                  """,
-                spec -> spec.markers(gradleProject())
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation 'com.google.guava:guava:33.0.0-jre'
+                                    }
+                                    """,
+                            spec -> spec.markers(gradleProject())
+                    )
             );
         }
 
         @Test
         void sameGroupDifferentArtifactLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation 'com.example:other-project:1.0.0'
-                  }
-                  """,
-                spec -> spec.markers(gradleProject())
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation 'com.example:other-project:1.0.0'
+                                    }
+                                    """,
+                            spec -> spec.markers(gradleProject())
+                    )
             );
         }
 
         @Test
         void constraintsLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      constraints {
-                          implementation 'com.example:my-project:1.0.0'
-                      }
-                  }
-                  """,
-                spec -> spec.markers(gradleProject())
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        constraints {
+                                            implementation 'com.example:my-project:1.0.0'
+                                        }
+                                    }
+                                    """,
+                            spec -> spec.markers(gradleProject())
+                    )
             );
         }
 
         @Test
         void noGradleProjectMarkerLeftAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation 'com.example:my-project:1.0.0'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation 'com.example:my-project:1.0.0'
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -163,28 +163,28 @@ class UseProjectDependencyInsteadOfModuleCoordinatesTest implements RewriteTest 
         void kotlinDslLeftAlone() {
             // The Groovy `project('...')` replacement is generated by the Groovy parser, so Kotlin DSL is out of scope
             rewriteRun(
-              buildGradleKts(
-                """
-                  dependencies {
-                      implementation("com.example:my-project:1.0.0")
-                  }
-                  """,
-                spec -> spec.markers(gradleProject())
-              )
+                    buildGradleKts(
+                            """
+                                    dependencies {
+                                        implementation("com.example:my-project:1.0.0")
+                                    }
+                                    """,
+                            spec -> spec.markers(gradleProject())
+                    )
             );
         }
 
         @Test
         void alreadyProjectNotation() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation project(':my-project')
-                  }
-                  """,
-                spec -> spec.markers(gradleProject())
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation project(':my-project')
+                                    }
+                                    """,
+                            spec -> spec.markers(gradleProject())
+                    )
             );
         }
     }

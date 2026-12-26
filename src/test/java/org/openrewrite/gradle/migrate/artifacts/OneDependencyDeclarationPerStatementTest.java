@@ -35,188 +35,188 @@ class OneDependencyDeclarationPerStatementTest implements RewriteTest {
     @Test
     void splitsMultipleStringLiteralCoordinates() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    implementation 'com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:30.0-jre'
-                  implementation 'org.apache.commons:commons-lang3:3.12.0'
-              }
-              """
-          )
+                                dependencies {
+                                    implementation 'com.google.guava:guava:30.0-jre'
+                                    implementation 'org.apache.commons:commons-lang3:3.12.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void splitsParenthesizedCall() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation('com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0')
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    implementation('com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0')
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation('com.google.guava:guava:30.0-jre')
-                  implementation('org.apache.commons:commons-lang3:3.12.0')
-              }
-              """
-          )
+                                dependencies {
+                                    implementation('com.google.guava:guava:30.0-jre')
+                                    implementation('org.apache.commons:commons-lang3:3.12.0')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void splitsWhenSecondCoordinateUsesVersionVariable() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              ext {
-                  guavaVersion = '30.0-jre'
-              }
+                                ext {
+                                    guavaVersion = '30.0-jre'
+                                }
 
-              dependencies {
-                  implementation 'org.apache.commons:commons-lang3:3.12.0', 'com.google.guava:guava:' + guavaVersion
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    implementation 'org.apache.commons:commons-lang3:3.12.0', 'com.google.guava:guava:' + guavaVersion
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              ext {
-                  guavaVersion = '30.0-jre'
-              }
+                                ext {
+                                    guavaVersion = '30.0-jre'
+                                }
 
-              dependencies {
-                  implementation 'org.apache.commons:commons-lang3:3.12.0'
-                  implementation 'com.google.guava:guava:' + guavaVersion
-              }
-              """
-          )
+                                dependencies {
+                                    implementation 'org.apache.commons:commons-lang3:3.12.0'
+                                    implementation 'com.google.guava:guava:' + guavaVersion
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void splitsAcrossDifferentConfigurations() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0'
-                  testImplementation 'junit:junit:4.13.2', 'org.mockito:mockito-core:5.0.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    implementation 'com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0'
+                                    testImplementation 'junit:junit:4.13.2', 'org.mockito:mockito-core:5.0.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:30.0-jre'
-                  implementation 'org.apache.commons:commons-lang3:3.12.0'
-                  testImplementation 'junit:junit:4.13.2'
-                  testImplementation 'org.mockito:mockito-core:5.0.0'
-              }
-              """
-          )
+                                dependencies {
+                                    implementation 'com.google.guava:guava:30.0-jre'
+                                    implementation 'org.apache.commons:commons-lang3:3.12.0'
+                                    testImplementation 'junit:junit:4.13.2'
+                                    testImplementation 'org.mockito:mockito-core:5.0.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preservesLineCommentOnFirstSplitOnly() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  // bump these together later
-                  implementation 'com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    // bump these together later
+                                    implementation 'com.google.guava:guava:30.0-jre', 'org.apache.commons:commons-lang3:3.12.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  // bump these together later
-                  implementation 'com.google.guava:guava:30.0-jre'
-                  implementation 'org.apache.commons:commons-lang3:3.12.0'
-              }
-              """
-          )
+                                dependencies {
+                                    // bump these together later
+                                    implementation 'com.google.guava:guava:30.0-jre'
+                                    implementation 'org.apache.commons:commons-lang3:3.12.0'
+                                }
+                                """
+                )
         );
     }
 
@@ -226,104 +226,104 @@ class OneDependencyDeclarationPerStatementTest implements RewriteTest {
         @Test
         void leavesSingleCoordinateAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-library'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-library'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'com.google.guava:guava:30.0-jre'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'com.google.guava:guava:30.0-jre'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void leavesMultiComponentPositionalFormAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-library'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-library'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'com.google.guava', 'guava', '30.0-jre'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'com.google.guava', 'guava', '30.0-jre'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void leavesDependencyHandlerAddAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                     plugins.withId('java') {
-                         dependencies {
-                             add('testImplementation', platform("org.junit:junit-bom:6.1.2"))
-                             add('testImplementation', platform("org.mockito:mockito-bom:5.23.0"))
-                         }
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                       plugins.withId('java') {
+                                           dependencies {
+                                               add('testImplementation', platform("org.junit:junit-bom:6.1.2"))
+                                               add('testImplementation', platform("org.mockito:mockito-bom:5.23.0"))
+                                           }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void leavesCallWithTrailingClosureAlone() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-library'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-library'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation('com.google.guava:guava:30.0-jre') {
-                          exclude group: 'com.google.code.findbugs'
-                      }
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation('com.google.guava:guava:30.0-jre') {
+                                            exclude group: 'com.google.code.findbugs'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotTouchKotlinDsl() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      `java-library`
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        `java-library`
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation("com.google.guava:guava:30.0-jre")
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation("com.google.guava:guava:30.0-jre")
+                                    }
+                                    """
+                    )
             );
         }
     }

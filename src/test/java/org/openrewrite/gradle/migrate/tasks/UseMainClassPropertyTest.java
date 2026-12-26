@@ -35,112 +35,112 @@ class UseMainClassPropertyTest implements RewriteTest {
     @Test
     void assignmentInTypedTask() {
         rewriteRun(
-          buildGradle(
-            """
-              task runApp(type: JavaExec) {
-                  main = 'com.example.App'
-              }
-              """,
-            """
-              task runApp(type: JavaExec) {
-                  mainClass = 'com.example.App'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                task runApp(type: JavaExec) {
+                                    main = 'com.example.App'
+                                }
+                                """,
+                        """
+                                task runApp(type: JavaExec) {
+                                    mainClass = 'com.example.App'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodCallForm() {
         rewriteRun(
-          buildGradle(
-            """
-              task runApp(type: JavaExec) {
-                  main 'com.example.App'
-                  args 'a'
-              }
-              tasks.register('other', JavaExec) {
-                  args 'a'
-                  main('com.example.Other')
-              }
-              """,
-            """
-              task runApp(type: JavaExec) {
-                  mainClass = 'com.example.App'
-                  args 'a'
-              }
-              tasks.register('other', JavaExec) {
-                  args 'a'
-                  mainClass = 'com.example.Other'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                task runApp(type: JavaExec) {
+                                    main 'com.example.App'
+                                    args 'a'
+                                }
+                                tasks.register('other', JavaExec) {
+                                    args 'a'
+                                    main('com.example.Other')
+                                }
+                                """,
+                        """
+                                task runApp(type: JavaExec) {
+                                    mainClass = 'com.example.App'
+                                    args 'a'
+                                }
+                                tasks.register('other', JavaExec) {
+                                    args 'a'
+                                    mainClass = 'com.example.Other'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withType() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(JavaExec) {
-                  main = 'com.example.App'
-              }
-              """,
-            """
-              tasks.withType(JavaExec) {
-                  mainClass = 'com.example.App'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(JavaExec) {
+                                    main = 'com.example.App'
+                                }
+                                """,
+                        """
+                                tasks.withType(JavaExec) {
+                                    mainClass = 'com.example.App'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void applicationRunTask() {
         rewriteRun(
-          buildGradle(
-            """
-              run {
-                  main = 'com.example.App'
-              }
-              tasks.run {
-                  main 'com.example.App'
-              }
-              tasks.named('run') {
-                  main = 'com.example.App'
-              }
-              """,
-            """
-              run {
-                  mainClass = 'com.example.App'
-              }
-              tasks.run {
-                  mainClass = 'com.example.App'
-              }
-              tasks.named('run') {
-                  mainClass = 'com.example.App'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                run {
+                                    main = 'com.example.App'
+                                }
+                                tasks.run {
+                                    main 'com.example.App'
+                                }
+                                tasks.named('run') {
+                                    main = 'com.example.App'
+                                }
+                                """,
+                        """
+                                run {
+                                    mainClass = 'com.example.App'
+                                }
+                                tasks.run {
+                                    mainClass = 'com.example.App'
+                                }
+                                tasks.named('run') {
+                                    mainClass = 'com.example.App'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinRegister() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.register<JavaExec>("runApp") {
-                  main = "com.example.App"
-              }
-              """,
-            """
-              tasks.register<JavaExec>("runApp") {
-                  mainClass = "com.example.App"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks.register<JavaExec>("runApp") {
+                                    main = "com.example.App"
+                                }
+                                """,
+                        """
+                                tasks.register<JavaExec>("runApp") {
+                                    mainClass = "com.example.App"
+                                }
+                                """
+                )
         );
     }
 
@@ -149,62 +149,62 @@ class UseMainClassPropertyTest implements RewriteTest {
         @Test
         void alreadyMigrated() {
             rewriteRun(
-              buildGradle(
-                """
-                  task runApp(type: JavaExec) {
-                      mainClass = 'com.example.App'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    task runApp(type: JavaExec) {
+                                        mainClass = 'com.example.App'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notAJavaExec() {
             rewriteRun(
-              buildGradle(
-                """
-                  task other(type: Exec) {
-                      ext.main = 'a'
-                      main = 'b'
-                  }
-                  sourceSets {
-                      main {
-                          java.srcDirs = ['src']
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    task other(type: Exec) {
+                                        ext.main = 'a'
+                                        main = 'b'
+                                    }
+                                    sourceSets {
+                                        main {
+                                            java.srcDirs = ['src']
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void sourceSetsMainInsideJavaExec() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
-                  task runApp(type: JavaExec) {
-                      classpath = sourceSets.main.runtimeClasspath
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
+                                    task runApp(type: JavaExec) {
+                                        classpath = sourceSets.main.runtimeClasspath
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinScopeFunctionNamedRun() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  var main = "a"
-                  run {
-                      main = "b"
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    var main = "a"
+                                    run {
+                                        main = "b"
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -89,7 +89,7 @@ public class UseSetFromForJacocoFileCollections extends Recipe {
                 if (variable instanceof J.FieldAccess) {
                     J.FieldAccess field = (J.FieldAccess) variable;
                     if (PROPERTIES.contains(field.getSimpleName()) &&
-                        (namesJacocoTask(field.getTarget()) || isOwnTask(field.getTarget()) && isInsideJacocoTask())) {
+                            (namesJacocoTask(field.getTarget()) || isOwnTask(field.getTarget()) && isInsideJacocoTask())) {
                         return setFrom(a, "#{any()}." + field.getSimpleName() + ".setFrom(#{any()})", field.getTarget(), a.getAssignment());
                     }
                 }
@@ -166,7 +166,7 @@ public class UseSetFromForJacocoFileCollections extends Recipe {
         }
         for (Expression argument : m.getArguments()) {
             if (argument instanceof J.Literal && TASK_NAMES.contains(String.valueOf(((J.Literal) argument).getValue())) ||
-                namesJacocoType(argument)) {
+                    namesJacocoType(argument)) {
                 return true;
             }
         }
@@ -221,7 +221,7 @@ public class UseSetFromForJacocoFileCollections extends Recipe {
      */
     private static boolean isOwnTask(Expression expression) {
         return expression instanceof J.Identifier &&
-               ("it".equals(((J.Identifier) expression).getSimpleName()) || "delegate".equals(((J.Identifier) expression).getSimpleName()));
+                ("it".equals(((J.Identifier) expression).getSimpleName()) || "delegate".equals(((J.Identifier) expression).getSimpleName()));
     }
 
     private static @Nullable String propertyOfSetter(String name) {

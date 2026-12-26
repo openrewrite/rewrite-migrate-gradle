@@ -44,16 +44,16 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
     String displayName = "Declare dependency repositories in the settings file";
 
     String description = "Move a build script's top-level `repositories` block into `dependencyResolutionManagement` in the " +
-               "settings file, so the build has one place that says where dependencies come from and a project " +
-               "cannot quietly resolve from somewhere the rest of the build does not. Deliberately narrow, because " +
-               "the risk is all in the cases it declines: a build with more than one project is left alone, since " +
-               "hoisting one project's repositories applies them to every project and can change which repository a " +
-               "coordinate resolves from; `buildscript` repositories resolve the build's own classpath, which " +
-               "`dependencyResolutionManagement` does not serve; `publishing` repositories are where artifacts go " +
-               "rather than where dependencies come from; and a block inside `allprojects` or `subprojects` is " +
-               "multi-project configuration whatever the build looks like today. A settings file that already " +
-               "declares `dependencyResolutionManagement` is left for a person to merge. See the " +
-               "[Gradle best practice](https://docs.gradle.org/current/userguide/best_practices_dependencies.html#set_up_repositories_in_settings).";
+            "settings file, so the build has one place that says where dependencies come from and a project " +
+            "cannot quietly resolve from somewhere the rest of the build does not. Deliberately narrow, because " +
+            "the risk is all in the cases it declines: a build with more than one project is left alone, since " +
+            "hoisting one project's repositories applies them to every project and can change which repository a " +
+            "coordinate resolves from; `buildscript` repositories resolve the build's own classpath, which " +
+            "`dependencyResolutionManagement` does not serve; `publishing` repositories are where artifacts go " +
+            "rather than where dependencies come from; and a block inside `allprojects` or `subprojects` is " +
+            "multi-project configuration whatever the build looks like today. A settings file that already " +
+            "declares `dependencyResolutionManagement` is left for a person to merge. See the " +
+            "[Gradle best practice](https://docs.gradle.org/current/userguide/best_practices_dependencies.html#set_up_repositories_in_settings).";
 
     Duration estimatedEffortPerOccurrence = Duration.ofMinutes(10);
 
@@ -168,7 +168,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
      */
     private static boolean isRepositories(Statement statement) {
         return statement instanceof J.MethodInvocation &&
-               "repositories".equals(((J.MethodInvocation) statement).getSimpleName());
+                "repositories".equals(((J.MethodInvocation) statement).getSimpleName());
     }
 
     private static JavaSourceFile withoutTopLevelRepositories(JavaSourceFile cu) {

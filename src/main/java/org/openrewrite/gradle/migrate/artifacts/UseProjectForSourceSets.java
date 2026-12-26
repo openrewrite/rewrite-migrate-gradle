@@ -65,16 +65,16 @@ public class UseProjectForSourceSets extends Recipe {
                         if (statement instanceof J.MethodInvocation) {
                             call = (J.MethodInvocation) statement;
                         } else if (statement instanceof J.Return &&
-                                   ((J.Return) statement).getExpression() instanceof J.MethodInvocation &&
-                                   (((J.Return) statement).getMarkers().findFirst(ImplicitReturn.class).isPresent() ||
-                                    ((J.Return) statement).getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent())) {
+                                ((J.Return) statement).getExpression() instanceof J.MethodInvocation &&
+                                (((J.Return) statement).getMarkers().findFirst(ImplicitReturn.class).isPresent() ||
+                                        ((J.Return) statement).getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent())) {
                             call = (J.MethodInvocation) ((J.Return) statement).getExpression();
                         } else {
                             return statement;
                         }
                         if (call.getSelect() != null || !"compileOnly".equals(call.getSimpleName()) ||
-                            !gradleMethod(call) || call.getArguments().size() != 1 ||
-                            !(call.getArguments().get(0) instanceof J.FieldAccess)) {
+                                !gradleMethod(call) || call.getArguments().size() != 1 ||
+                                !(call.getArguments().get(0) instanceof J.FieldAccess)) {
                             return statement;
                         }
                         J.FieldAccess runtime = (J.FieldAccess) call.getArguments().get(0);
@@ -135,8 +135,8 @@ public class UseProjectForSourceSets extends Recipe {
                 }
                 J.MethodInvocation project = (J.MethodInvocation) sourceSets.getTarget();
                 if (project.getSelect() != null || !"project".equals(project.getSimpleName()) ||
-                    !gradleMethod(project) || project.getArguments().size() != 1 ||
-                    !(project.getArguments().get(0) instanceof J.Literal)) {
+                        !gradleMethod(project) || project.getArguments().size() != 1 ||
+                        !(project.getArguments().get(0) instanceof J.Literal)) {
                     return null;
                 }
                 Object path = ((J.Literal) project.getArguments().get(0)).getValue();
@@ -151,14 +151,14 @@ public class UseProjectForSourceSets extends Recipe {
                 }
                 Cursor parent = getCursor().getParentTreeCursor();
                 if (parent.getValue() instanceof J.Assignment &&
-                    ((J.Assignment) parent.getValue()).getVariable() == field ||
-                    parent.getValue() instanceof J.AssignmentOperation &&
-                    ((J.AssignmentOperation) parent.getValue()).getVariable() == field) {
+                        ((J.Assignment) parent.getValue()).getVariable() == field ||
+                        parent.getValue() instanceof J.AssignmentOperation &&
+                                ((J.AssignmentOperation) parent.getValue()).getVariable() == field) {
                     return f;
                 }
                 J.MethodInvocation project = (J.MethodInvocation) f.getTarget();
                 if (!"project".equals(project.getSimpleName()) || project.getArguments().size() != 1 ||
-                    !(project.getArguments().get(0) instanceof J.Literal)) {
+                        !(project.getArguments().get(0) instanceof J.Literal)) {
                     return f;
                 }
                 Object path = ((J.Literal) project.getArguments().get(0)).getValue();
@@ -170,7 +170,7 @@ public class UseProjectForSourceSets extends Recipe {
                 // dependencies block into a custom closure. Require the canonical context even
                 // for attributed unqualified calls, and never rewrite an explicit receiver.
                 if (project.getSelect() != null || method != null && !gradleMethod(project) ||
-                    !canonicalContext() || hasShadows()) {
+                        !canonicalContext() || hasShadows()) {
                     return f;
                 }
                 JavaType.FullyQualified projectType = JavaType.ShallowClass.build("org.gradle.api.Project");
@@ -199,8 +199,8 @@ public class UseProjectForSourceSets extends Recipe {
             private boolean gradleMethod(J.MethodInvocation method) {
                 JavaType.Method type = method.getMethodType();
                 return type == null || type.getDeclaringType().getFullyQualifiedName().startsWith("org.gradle.") ||
-                       "RewriteGradleProject".equals(type.getDeclaringType().getFullyQualifiedName()) ||
-                       "DependencyHandlerSpec".equals(type.getDeclaringType().getFullyQualifiedName());
+                        "RewriteGradleProject".equals(type.getDeclaringType().getFullyQualifiedName()) ||
+                        "DependencyHandlerSpec".equals(type.getDeclaringType().getFullyQualifiedName());
             }
 
             private boolean canonicalContext() {
@@ -211,8 +211,8 @@ public class UseProjectForSourceSets extends Recipe {
                     if (value instanceof J.Lambda) {
                         J.Lambda lambda = (J.Lambda) value;
                         if (!lambda.getParameters().getParameters().isEmpty() &&
-                            !(lambda.getParameters().getParameters().size() == 1 &&
-                              lambda.getParameters().getParameters().get(0) instanceof J.Empty)) {
+                                !(lambda.getParameters().getParameters().size() == 1 &&
+                                        lambda.getParameters().getParameters().get(0) instanceof J.Empty)) {
                             return false;
                         }
                         Cursor owner = c.getParentTreeCursor();
@@ -222,9 +222,9 @@ public class UseProjectForSourceSets extends Recipe {
                         J.MethodInvocation call = owner.getValue();
                         String name = call.getSimpleName();
                         if (call.getSelect() != null || !gradleMethod(call) ||
-                            (closures == 0 ? !"dependencies".equals(name) :
-                                    !("subprojects".equals(name) || "allprojects".equals(name) || filteredSubprojects(call))) ||
-                            (filteredSubprojects(call) ? call.getArguments().size() != 2 : call.getArguments().size() != 1)) {
+                                (closures == 0 ? !"dependencies".equals(name) :
+                                        !("subprojects".equals(name) || "allprojects".equals(name) || filteredSubprojects(call))) ||
+                                (filteredSubprojects(call) ? call.getArguments().size() != 2 : call.getArguments().size() != 1)) {
                             return false;
                         }
                         closures++;
@@ -238,14 +238,14 @@ public class UseProjectForSourceSets extends Recipe {
 
             private boolean filteredSubprojects(J.MethodInvocation call) {
                 if (!"configure".equals(call.getSimpleName()) || call.getArguments().size() != 2 ||
-                    !(call.getArguments().get(0) instanceof J.MethodInvocation)) {
+                        !(call.getArguments().get(0) instanceof J.MethodInvocation)) {
                     return false;
                 }
                 J.MethodInvocation filter = (J.MethodInvocation) call.getArguments().get(0);
                 return "findAll".equals(filter.getSimpleName()) && filter.getArguments().size() == 1 &&
-                       filter.getArguments().get(0) instanceof J.Lambda &&
-                       filter.getSelect() instanceof J.Identifier &&
-                       "subprojects".equals(((J.Identifier) filter.getSelect()).getSimpleName());
+                        filter.getArguments().get(0) instanceof J.Lambda &&
+                        filter.getSelect() instanceof J.Identifier &&
+                        "subprojects".equals(((J.Identifier) filter.getSelect()).getSimpleName());
             }
 
             private boolean hasShadows(String... additionalNames) {
@@ -278,7 +278,7 @@ public class UseProjectForSourceSets extends Recipe {
                                         @Override
                                         public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean found) {
                                             if (assignment.getVariable() instanceof J.Identifier &&
-                                                names.contains(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                                                    names.contains(((J.Identifier) assignment.getVariable()).getSimpleName())) {
                                                 found.set(true);
                                             }
                                             return super.visitAssignment(assignment, found);
@@ -309,12 +309,12 @@ public class UseProjectForSourceSets extends Recipe {
                             @Override
                             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean shadow) {
                                 if (assignment.getVariable() instanceof J.Identifier &&
-                                    names.contains(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                                        names.contains(((J.Identifier) assignment.getVariable()).getSimpleName())) {
                                     shadow.set(true);
                                 } else if (assignment.getVariable() instanceof J.FieldAccess) {
                                     J.FieldAccess access = (J.FieldAccess) assignment.getVariable();
                                     if (names.contains(access.getSimpleName()) && access.getTarget() instanceof J.Identifier &&
-                                        Arrays.asList("ext", "this").contains(((J.Identifier) access.getTarget()).getSimpleName())) {
+                                            Arrays.asList("ext", "this").contains(((J.Identifier) access.getTarget()).getSimpleName())) {
                                         shadow.set(true);
                                     }
                                 }

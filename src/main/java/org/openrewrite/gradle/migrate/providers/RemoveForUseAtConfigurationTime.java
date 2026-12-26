@@ -53,7 +53,7 @@ public class RemoveForUseAtConfigurationTime extends Recipe {
                     return m;
                 }
                 if (getCursor().getParentTreeCursor().getValue() instanceof J.Block &&
-                    !(provider instanceof J.MethodInvocation)) {
+                        !(provider instanceof J.MethodInvocation)) {
                     // The call is the whole statement and what it was made on cannot stand as one:
                     // `provider;` is not a statement in Java, and in no language is a bare
                     // `J.Identifier` a `Statement`, so leaving one among a block's statements makes

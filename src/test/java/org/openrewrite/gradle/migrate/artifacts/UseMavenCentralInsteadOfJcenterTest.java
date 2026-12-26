@@ -34,316 +34,316 @@ class UseMavenCentralInsteadOfJcenterTest implements RewriteTest {
     @Test
     void renameWhenOnlyRepository() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  jcenter()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameKeepsPosition() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  google()
-                  jcenter()
-                  maven { url = 'https://repo.example.org' }
-              }
-              """,
-            """
-              repositories {
-                  google()
-                  mavenCentral()
-                  maven { url = 'https://repo.example.org' }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    google()
+                                    jcenter()
+                                    maven { url = 'https://repo.example.org' }
+                                }
+                                """,
+                        """
+                                repositories {
+                                    google()
+                                    mavenCentral()
+                                    maven { url = 'https://repo.example.org' }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void deleteWhenMavenCentralFollows() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  jcenter()
-                  mavenCentral()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    jcenter()
+                                    mavenCentral()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void deleteWhenLastAfterMavenCentral() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral()
-                  jcenter()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    mavenCentral()
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void twoJcentersBecomeOne() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  jcenter()
-                  jcenter()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    jcenter()
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameConfiguredJcenterAlongsideMavenCentral() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral()
-                  jcenter {
-                      content {
-                          includeGroup 'org.example'
-                      }
-                  }
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-                  mavenCentral {
-                      content {
-                          includeGroup 'org.example'
-                      }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    mavenCentral()
+                                    jcenter {
+                                        content {
+                                            includeGroup 'org.example'
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                    mavenCentral {
+                                        content {
+                                            includeGroup 'org.example'
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameWhenSiblingMavenCentralIsFiltered() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  mavenCentral {
-                      content {
-                          includeGroup 'org.example'
-                      }
-                  }
-                  jcenter()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral {
-                      content {
-                          includeGroup 'org.example'
-                      }
-                  }
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    mavenCentral {
+                                        content {
+                                            includeGroup 'org.example'
+                                        }
+                                    }
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral {
+                                        content {
+                                            includeGroup 'org.example'
+                                        }
+                                    }
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void eachRepositoriesBlockStandsAlone() {
         rewriteRun(
-          buildGradle(
-            """
-              buildscript {
-                  repositories {
-                      jcenter()
-                  }
-              }
+                buildGradle(
+                        """
+                                buildscript {
+                                    repositories {
+                                        jcenter()
+                                    }
+                                }
 
-              repositories {
-                  mavenCentral()
-                  jcenter()
-              }
-              """,
-            """
-              buildscript {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
+                                repositories {
+                                    mavenCentral()
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                buildscript {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void subprojects() {
         rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  repositories {
-                      jcenter()
-                  }
-              }
-              """,
-            """
-              subprojects {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                subprojects {
+                                    repositories {
+                                        jcenter()
+                                    }
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void qualifiedCall() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories.jcenter()
-              project.repositories.jcenter()
-              """,
-            """
-              repositories.mavenCentral()
-              project.repositories.mavenCentral()
-              """
-          )
+                buildGradle(
+                        """
+                                repositories.jcenter()
+                                project.repositories.jcenter()
+                                """,
+                        """
+                                repositories.mavenCentral()
+                                project.repositories.mavenCentral()
+                                """
+                )
         );
     }
 
     @Test
     void settingsScript() {
         rewriteRun(
-          settingsGradle(
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                      jcenter()
-                  }
-              }
-              dependencyResolutionManagement {
-                  repositories {
-                      jcenter()
-                      mavenCentral()
-                  }
-              }
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                      mavenCentral()
-                  }
-              }
-              dependencyResolutionManagement {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                        jcenter()
+                                    }
+                                }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        jcenter()
+                                        mavenCentral()
+                                    }
+                                }
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                        mavenCentral()
+                                    }
+                                }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinRename() {
         rewriteRun(
-          buildGradleKts(
-            """
-              repositories {
-                  jcenter()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                repositories {
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDelete() {
         rewriteRun(
-          buildGradleKts(
-            """
-              repositories {
-                  mavenCentral()
-                  jcenter()
-              }
-              """,
-            """
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                repositories {
+                                    mavenCentral()
+                                    jcenter()
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinSettingsScript() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              dependencyResolutionManagement {
-                  repositories {
-                      jcenter()
-                  }
-              }
-              """,
-            """
-              dependencyResolutionManagement {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          )
+                settingsGradleKts(
+                        """
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        jcenter()
+                                    }
+                                }
+                                """,
+                        """
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -352,38 +352,38 @@ class UseMavenCentralInsteadOfJcenterTest implements RewriteTest {
         @Test
         void alreadyMavenCentral() {
             rewriteRun(
-              buildGradle(
-                """
-                  repositories {
-                      mavenCentral()
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void jcenterOutsideRepositories() {
             rewriteRun(
-              buildGradle(
-                """
-                  def jcenter() { 'not a repository' }
-                  println jcenter()
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def jcenter() { 'not a repository' }
+                                    println jcenter()
+                                    """
+                    )
             );
         }
 
         @Test
         void qualifiedByAnotherReceiver() {
             rewriteRun(
-              buildGradle(
-                """
-                  repositories {
-                      helper.jcenter()
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    repositories {
+                                        helper.jcenter()
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -35,118 +35,118 @@ class UseIdeaModuleTestSourcesTest implements RewriteTest {
     @Test
     void addingGroovy() {
         rewriteRun(
-          buildGradle(
-            """
-              idea {
-                  module {
-                      testSourceDirs += file('src/it/java')
-                      testResourceDirs += file('src/it/resources')
-                  }
-              }
-              """,
-            """
-              idea {
-                  module {
-                      testSources.from(file('src/it/java'))
-                      testResources.from(file('src/it/resources'))
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                idea {
+                                    module {
+                                        testSourceDirs += file('src/it/java')
+                                        testResourceDirs += file('src/it/resources')
+                                    }
+                                }
+                                """,
+                        """
+                                idea {
+                                    module {
+                                        testSources.from(file('src/it/java'))
+                                        testResources.from(file('src/it/resources'))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replacingGroovy() {
         rewriteRun(
-          buildGradle(
-            """
-              idea {
-                  module {
-                      testSourceDirs = [file('s')] as Set
-                      testResourceDirs = testResourceDirs + file('r')
-                  }
-              }
-              """,
-            """
-              idea {
-                  module {
-                      testSources.setFrom([file('s')] as Set)
-                      testResources.from(file('r'))
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                idea {
+                                    module {
+                                        testSourceDirs = [file('s')] as Set
+                                        testResourceDirs = testResourceDirs + file('r')
+                                    }
+                                }
+                                """,
+                        """
+                                idea {
+                                    module {
+                                        testSources.setFrom([file('s')] as Set)
+                                        testResources.from(file('r'))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodCalls() {
         rewriteRun(
-          buildGradle(
-            """
-              idea {
-                  module {
-                      testSourceDirs.add(file('a'))
-                      testResourceDirs.addAll(files('b'))
-                  }
-              }
-              """,
-            """
-              idea {
-                  module {
-                      testSources.from(file('a'))
-                      testResources.from(files('b'))
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                idea {
+                                    module {
+                                        testSourceDirs.add(file('a'))
+                                        testResourceDirs.addAll(files('b'))
+                                    }
+                                }
+                                """,
+                        """
+                                idea {
+                                    module {
+                                        testSources.from(file('a'))
+                                        testResources.from(files('b'))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void receivers() {
         rewriteRun(
-          buildGradle(
-            """
-              idea.module.testSourceDirs += file('a')
-              idea {
-                  module.testResourceDirs += file('b')
-              }
-              """,
-            """
-              idea.module.testSources.from(file('a'))
-              idea {
-                  module.testResources.from(file('b'))
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                idea.module.testSourceDirs += file('a')
+                                idea {
+                                    module.testResourceDirs += file('b')
+                                }
+                                """,
+                        """
+                                idea.module.testSources.from(file('a'))
+                                idea {
+                                    module.testResources.from(file('b'))
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              idea {
-                  module {
-                      testSourceDirs = testSourceDirs + file("a")
-                      testResourceDirs = setOf(file("b"))
-                      testSourceDirs.add(file("c"))
-                  }
-              }
-              """,
-            """
-              idea {
-                  module {
-                      testSources.from(file("a"))
-                      testResources.setFrom(setOf(file("b")))
-                      testSources.from(file("c"))
-                  }
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                idea {
+                                    module {
+                                        testSourceDirs = testSourceDirs + file("a")
+                                        testResourceDirs = setOf(file("b"))
+                                        testSourceDirs.add(file("c"))
+                                    }
+                                }
+                                """,
+                        """
+                                idea {
+                                    module {
+                                        testSources.from(file("a"))
+                                        testResources.setFrom(setOf(file("b")))
+                                        testSources.from(file("c"))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -156,53 +156,53 @@ class UseIdeaModuleTestSourcesTest implements RewriteTest {
         @Test
         void doNotChangeOutsideIdeaModule() {
             rewriteRun(
-              buildGradle(
-                """
-                  testSourceDirs += file('a')
-                  module {
-                      testSourceDirs += file('a')
-                  }
-                  custom {
-                      module {
-                          testSourceDirs += file('a')
-                      }
-                  }
-                  other.module.testResourceDirs += file('b')
-                  """
-              )
+                    buildGradle(
+                            """
+                                    testSourceDirs += file('a')
+                                    module {
+                                        testSourceDirs += file('a')
+                                    }
+                                    custom {
+                                        module {
+                                            testSourceDirs += file('a')
+                                        }
+                                    }
+                                    other.module.testResourceDirs += file('b')
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeReadsOrOtherUsesOfOldValue() {
             rewriteRun(
-              buildGradle(
-                """
-                  idea {
-                      module {
-                          sourceDirs -= testSourceDirs
-                          testResourceDirs = testResourceDirs.findAll { it.exists() }
-                          println testSourceDirs
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    idea {
+                                        module {
+                                            sourceDirs -= testSourceDirs
+                                            testResourceDirs = testResourceDirs.findAll { it.exists() }
+                                            println testSourceDirs
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAlreadyMigrated() {
             rewriteRun(
-              buildGradle(
-                """
-                  idea {
-                      module {
-                          testSources.from(file('a'))
-                          testResources.from(file('b'))
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    idea {
+                                        module {
+                                            testSources.from(file('a'))
+                                            testResources.from(file('b'))
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

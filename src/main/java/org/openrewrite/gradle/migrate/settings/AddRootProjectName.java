@@ -56,7 +56,7 @@ public class AddRootProjectName extends ScanningRecipe<AddRootProjectName.Accumu
 
     @Option(displayName = "Root project name",
             description = "The name to assign. When omitted the name Gradle already resolved for the root project is " +
-                          "used, which is the one the root directory's name was supplying.",
+                    "used, which is the one the root directory's name was supplying.",
             required = false,
             example = "my-service")
     @Nullable
@@ -171,8 +171,8 @@ public class AddRootProjectName extends ScanningRecipe<AddRootProjectName.Accumu
             @Override
             public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, AtomicBoolean found) {
                 if ("name".equals(fieldAccess.getSimpleName()) &&
-                    fieldAccess.getTarget() instanceof J.Identifier &&
-                    "rootProject".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName())) {
+                        fieldAccess.getTarget() instanceof J.Identifier &&
+                        "rootProject".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName())) {
                     found.set(true);
                 }
                 return super.visitFieldAccess(fieldAccess, found);

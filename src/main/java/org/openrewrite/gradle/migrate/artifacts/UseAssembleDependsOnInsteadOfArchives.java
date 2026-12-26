@@ -132,7 +132,7 @@ public class UseAssembleDependsOnInsteadOfArchives extends Recipe {
                 if (m.getSelect() == null && ARCHIVES.equals(m.getSimpleName()) && m.getArguments().size() == 1) {
                     notation = m.getArguments().get(0);
                 } else if (m.getSelect() == null && "add".equals(m.getSimpleName()) && m.getArguments().size() == 2 &&
-                           isArchivesLiteral(m.getArguments().get(0))) {
+                        isArchivesLiteral(m.getArguments().get(0))) {
                     notation = m.getArguments().get(1);
                 } else if (isArchivesLiteral(m.getSelect()) && m.getArguments().size() == 1) {
                     // Kotlin's `"archives"(x)`
@@ -150,14 +150,14 @@ public class UseAssembleDependsOnInsteadOfArchives extends Recipe {
                     return script.tasks.contains(name) || !script.kotlin && "jar".equals(name) && !script.variables.contains(name);
                 }
                 return notation instanceof J.FieldAccess && isTasks(((J.FieldAccess) notation).getTarget()) ||
-                       notation instanceof J.MethodInvocation && isTaskLookup((J.MethodInvocation) notation);
+                        notation instanceof J.MethodInvocation && isTaskLookup((J.MethodInvocation) notation);
             }
 
             private Statement assembleDependsOn(List<String> tasks, Space prefix, ExecutionContext ctx) {
                 String indent = indent(prefix);
                 String snippet = "tasks.named(\"assemble\") {\n" +
-                                 indent + "    dependsOn(" + String.join(", ", tasks) + ")\n" +
-                                 indent + "}\n";
+                        indent + "    dependsOn(" + String.join(", ", tasks) + ")\n" +
+                        indent + "}\n";
                 SourceFile parsed = GradleParser.builder().build()
                         .parseInputs(singletonList(Parser.Input.fromString(Paths.get(script.kotlin ? "build.gradle.kts" : "build.gradle"), snippet)), null, ctx)
                         .findFirst()
@@ -175,7 +175,7 @@ public class UseAssembleDependsOnInsteadOfArchives extends Recipe {
         }
         J.MethodInvocation m = (J.MethodInvocation) expression;
         return "artifacts".equals(m.getSimpleName()) && m.getSelect() == null && m.getArguments().size() == 1 &&
-               m.getArguments().get(0) instanceof J.Lambda && ((J.Lambda) m.getArguments().get(0)).getBody() instanceof J.Block ? m : null;
+                m.getArguments().get(0) instanceof J.Lambda && ((J.Lambda) m.getArguments().get(0)).getBody() instanceof J.Block ? m : null;
     }
 
     private static @Nullable Expression unwrap(Statement statement) {
@@ -251,7 +251,7 @@ public class UseAssembleDependsOnInsteadOfArchives extends Recipe {
                             script.tasks.add(declared);
                         }
                     } else if (isTaskLookup(method) && !"named".equals(name) && !"getByName".equals(name) &&
-                               !method.getArguments().isEmpty() && method.getArguments().get(0) instanceof J.Literal) {
+                            !method.getArguments().isEmpty() && method.getArguments().get(0) instanceof J.Literal) {
                         Object value = ((J.Literal) method.getArguments().get(0)).getValue();
                         if (value instanceof String) {
                             script.tasks.add((String) value);

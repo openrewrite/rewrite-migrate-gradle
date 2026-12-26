@@ -83,9 +83,9 @@ public class UseMainClassProperty extends Recipe {
 
             private boolean isMainCall(J.MethodInvocation method) {
                 return "main".equals(method.getSimpleName()) && method.getSelect() == null &&
-                       method.getArguments().size() == 1 && !(method.getArguments().get(0) instanceof J.Lambda) &&
-                       !(method.getArguments().get(0) instanceof J.Empty) &&
-                       getCursor().firstEnclosing(JavaSourceFile.class) instanceof G.CompilationUnit;
+                        method.getArguments().size() == 1 && !(method.getArguments().get(0) instanceof J.Lambda) &&
+                        !(method.getArguments().get(0) instanceof J.Empty) &&
+                        getCursor().firstEnclosing(JavaSourceFile.class) instanceof G.CompilationUnit;
             }
 
             /**
@@ -101,7 +101,7 @@ public class UseMainClassProperty extends Recipe {
                     return method.getSelect() == null || isTasks(method.getSelect());
                 }
                 return "named".equals(method.getSimpleName()) && isTasks(method.getSelect()) && !arguments.isEmpty() &&
-                       arguments.get(0) instanceof J.Literal && "run".equals(((J.Literal) arguments.get(0)).getValue());
+                        arguments.get(0) instanceof J.Literal && "run".equals(((J.Literal) arguments.get(0)).getValue());
             }
 
             private boolean isTasks(@Nullable Expression select) {

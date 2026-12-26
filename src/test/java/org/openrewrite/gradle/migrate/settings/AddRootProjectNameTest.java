@@ -48,130 +48,130 @@ class AddRootProjectNameTest implements RewriteTest {
     @Test
     void addsRootProjectName() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle(
-            "",
-            "rootProject.name = 'my-service'\n"
-          )
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradle(
+                        "",
+                        "rootProject.name = 'my-service'\n"
+                )
         );
     }
 
     @Test
     void addsRootProjectNameToKotlinDsl() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradleKts(
-            "",
-            "rootProject.name = \"my-service\"\n"
-          )
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradleKts(
+                        "",
+                        "rootProject.name = \"my-service\"\n"
+                )
         );
     }
 
     @Test
     void insertsAfterPluginManagement() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle(
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradle(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              rootProject.name = 'my-service'
-              """
-          )
+                                rootProject.name = 'my-service'
+                                """
+                )
         );
     }
 
     @Test
     void insertsAfterPluginManagementAndPlugins() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle(
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradle(
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              plugins {
-                  id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-              }
+                                plugins {
+                                    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+                                }
 
-              include 'api'
-              """,
-            """
-              pluginManagement {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-              }
+                                include 'api'
+                                """,
+                        """
+                                pluginManagement {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                }
 
-              plugins {
-                  id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-              }
+                                plugins {
+                                    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+                                }
 
-              rootProject.name = 'my-service'
+                                rootProject.name = 'my-service'
 
-              include 'api'
-              """
-          )
+                                include 'api'
+                                """
+                )
         );
     }
 
     @Test
     void insertsAfterPluginsBlockWithoutPluginManagement() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle(
-            """
-              plugins {
-                  id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-              }
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradle(
+                        """
+                                plugins {
+                                    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+                                }
 
-              rootProject.name = 'my-service'
-              """
-          )
+                                rootProject.name = 'my-service'
+                                """
+                )
         );
     }
 
     @Test
     void explicitOptionWinsOverTheMarker() {
         rewriteRun(
-          spec -> spec.recipe(new AddRootProjectName("chosen-name")),
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle(
-            "",
-            "rootProject.name = 'chosen-name'\n"
-          )
+                spec -> spec.recipe(new AddRootProjectName("chosen-name")),
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradle(
+                        "",
+                        "rootProject.name = 'chosen-name'\n"
+                )
         );
     }
 
     @Test
     void createsSettingsForARootBuildWithNone() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }", named("my-service")),
-          settingsGradle(
-            doesNotExist(),
-            """
-              rootProject.name = 'my-service'
-              """
-          )
+                buildGradle("plugins { id 'java' }", named("my-service")),
+                settingsGradle(
+                        doesNotExist(),
+                        """
+                                rootProject.name = 'my-service'
+                                """
+                )
         );
     }
 
@@ -181,8 +181,8 @@ class AddRootProjectNameTest implements RewriteTest {
         @Test
         void noChangeWhenAlreadyNamed() {
             rewriteRun(
-              buildGradle("plugins { id 'java' }", named("my-service")),
-              settingsGradle("rootProject.name = 'something-else'\n")
+                    buildGradle("plugins { id 'java' }", named("my-service")),
+                    settingsGradle("rootProject.name = 'something-else'\n")
             );
         }
 
@@ -191,22 +191,22 @@ class AddRootProjectNameTest implements RewriteTest {
         @Test
         void noChangeWhenNameIsUnknown() {
             rewriteRun(
-              buildGradle("plugins { id 'java' }"),
-              settingsGradle("")
+                    buildGradle("plugins { id 'java' }"),
+                    settingsGradle("")
             );
         }
 
         @Test
         void doNotCreateSettingsForANestedBuild() {
             rewriteRun(
-              // Its own build, with its own root project, which the repository root's name does not describe
-              buildGradle(
-                "plugins { id 'java' }",
-                spec -> spec.path("samples/hello/build.gradle").markers(GradleProject.builder()
-                        .name("hello")
-                        .path(":")
-                        .build())
-              )
+                    // Its own build, with its own root project, which the repository root's name does not describe
+                    buildGradle(
+                            "plugins { id 'java' }",
+                            spec -> spec.path("samples/hello/build.gradle").markers(GradleProject.builder()
+                                    .name("hello")
+                                    .path(":")
+                                    .build())
+                    )
             );
         }
     }

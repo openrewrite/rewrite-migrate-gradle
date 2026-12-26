@@ -77,8 +77,8 @@ public class RemoveEnableFeaturePreview extends Recipe {
         }
         J.MethodInvocation method = (J.MethodInvocation) statement;
         return "enableFeaturePreview".equals(method.getSimpleName()) &&
-               method.getArguments().size() == 1 &&
-               J.Literal.isLiteralValue(method.getArguments().get(0), previewFeatureName);
+                method.getArguments().size() == 1 &&
+                J.Literal.isLiteralValue(method.getArguments().get(0), previewFeatureName);
     }
 
     /**

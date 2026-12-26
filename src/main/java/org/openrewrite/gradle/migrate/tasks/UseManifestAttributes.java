@@ -58,8 +58,8 @@ public class UseManifestAttributes extends Recipe {
             public J visitAssignmentOperation(J.AssignmentOperation operation, ExecutionContext ctx) {
                 J.AssignmentOperation a = (J.AssignmentOperation) super.visitAssignmentOperation(operation, ctx);
                 if (a.getOperator() != J.AssignmentOperation.Type.Addition ||
-                    !(a.getAssignment() instanceof G.MapLiteral ||
-                      TypeUtils.isAssignableTo("java.util.Map", a.getAssignment().getType()))) {
+                        !(a.getAssignment() instanceof G.MapLiteral ||
+                                TypeUtils.isAssignableTo("java.util.Map", a.getAssignment().getType()))) {
                     return a;
                 }
                 Expression variable = a.getVariable();
@@ -75,8 +75,8 @@ public class UseManifestAttributes extends Recipe {
                 boolean canonical = canonicalContext() && !hasShadows();
                 // Known non-Manifest attribution is never overridden by the sparse-model fallback.
                 if (field != null && !attributed ||
-                    variable instanceof J.Identifier && !canonical ||
-                    !attributed && !(variable instanceof J.Identifier && canonical)) {
+                        variable instanceof J.Identifier && !canonical ||
+                        !attributed && !(variable instanceof J.Identifier && canonical)) {
                     return a;
                 }
                 Cursor parent = getCursor().getParentTreeCursor();
@@ -120,8 +120,8 @@ public class UseManifestAttributes extends Recipe {
                     if (v instanceof J.Lambda) {
                         J.Lambda lambda = (J.Lambda) v;
                         if (!lambda.getParameters().getParameters().isEmpty() &&
-                            !(lambda.getParameters().getParameters().size() == 1 &&
-                              lambda.getParameters().getParameters().get(0) instanceof J.Empty)) {
+                                !(lambda.getParameters().getParameters().size() == 1 &&
+                                        lambda.getParameters().getParameters().get(0) instanceof J.Empty)) {
                             return false;
                         }
                         Cursor owner = c.getParentTreeCursor();
@@ -137,14 +137,14 @@ public class UseManifestAttributes extends Recipe {
                                 m.getMethodType() != null &&
                                 TypeUtils.isAssignableTo("org.gradle.api.Project", m.getMethodType().getDeclaringType());
                         if (m.getSelect() != null ||
-                            (!projectConfiguration && (m.getArguments().size() != 1 ||
-                                (wanted == null ? !("allprojects".equals(m.getSimpleName()) || "subprojects".equals(m.getSimpleName())) :
-                                        !wanted.equals(m.getSimpleName()))))) {
+                                (!projectConfiguration && (m.getArguments().size() != 1 ||
+                                        (wanted == null ? !("allprojects".equals(m.getSimpleName()) || "subprojects".equals(m.getSimpleName())) :
+                                                !wanted.equals(m.getSimpleName()))))) {
                             return false;
                         }
                         if (m.getMethodType() != null &&
-                            !m.getMethodType().getDeclaringType().getFullyQualifiedName().startsWith("org.gradle.") &&
-                            !"RewriteGradleProject".equals(m.getMethodType().getDeclaringType().getFullyQualifiedName())) {
+                                !m.getMethodType().getDeclaringType().getFullyQualifiedName().startsWith("org.gradle.") &&
+                                !"RewriteGradleProject".equals(m.getMethodType().getDeclaringType().getFullyQualifiedName())) {
                             return false;
                         }
                         // Configuration closure results are ignored only when the call itself is a statement.
@@ -152,7 +152,7 @@ public class UseManifestAttributes extends Recipe {
                         if (statement.getValue() instanceof J.Return) {
                             J.Return ret = statement.getValue();
                             if (!(ret.getMarkers().findFirst(ImplicitReturn.class).isPresent() ||
-                                  ret.getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent())) {
+                                    ret.getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent())) {
                                 return false;
                             }
                             statement = statement.getParentTreeCursor();
@@ -179,15 +179,17 @@ public class UseManifestAttributes extends Recipe {
                 return new JavaIsoVisitor<AtomicBoolean>() {
                     private void check(String name, AtomicBoolean found) {
                         if ("attributes".equals(name) || "manifest".equals(name) || "jar".equals(name) ||
-                            "allprojects".equals(name) || "subprojects".equals(name)) {
+                                "allprojects".equals(name) || "subprojects".equals(name)) {
                             found.set(true);
                         }
                     }
+
                     @Override
                     public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable v, AtomicBoolean found) {
                         check(v.getSimpleName(), found);
                         return super.visitVariable(v, found);
                     }
+
                     @Override
                     public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration m, AtomicBoolean found) {
                         check(m.getSimpleName(), found);

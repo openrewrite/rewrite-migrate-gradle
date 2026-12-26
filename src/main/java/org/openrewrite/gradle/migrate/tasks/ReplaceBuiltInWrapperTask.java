@@ -77,7 +77,7 @@ public class ReplaceBuiltInWrapperTask extends Recipe {
             private @Nullable J groovy(J.MethodInvocation m) {
                 J.Lambda closure;
                 if ("task".equals(m.getSimpleName()) && m.getSelect() == null && m.getArguments().size() == 1 &&
-                    m.getArguments().get(0) instanceof J.MethodInvocation) {
+                        m.getArguments().get(0) instanceof J.MethodInvocation) {
                     // task wrapper(type: Wrapper) { }
                     J.MethodInvocation declaration = (J.MethodInvocation) m.getArguments().get(0);
                     if (!WRAPPER.equals(declaration.getSimpleName()) || declaration.getSelect() != null) {
@@ -85,7 +85,7 @@ public class ReplaceBuiltInWrapperTask extends Recipe {
                     }
                     List<Expression> arguments = declaration.getArguments();
                     if (arguments.isEmpty() || !isTypeEntry(arguments.get(0)) || arguments.size() > 2 ||
-                        arguments.size() == 2 && !(arguments.get(1) instanceof J.Lambda)) {
+                            arguments.size() == 2 && !(arguments.get(1) instanceof J.Lambda)) {
                         return m;
                     }
                     closure = arguments.size() == 2 ? (J.Lambda) arguments.get(1) : null;
@@ -101,12 +101,12 @@ public class ReplaceBuiltInWrapperTask extends Recipe {
             private @Nullable J kotlin(J.MethodInvocation m) {
                 boolean declares = "task".equals(m.getSimpleName()) && m.getSelect() == null || isContainerDeclaration(m);
                 if (!declares || m.getTypeParameters() == null || m.getTypeParameters().size() != 1 ||
-                    !isWrapperType(m.getTypeParameters().get(0))) {
+                        !isWrapperType(m.getTypeParameters().get(0))) {
                     return m;
                 }
                 List<Expression> arguments = m.getArguments();
                 if (arguments.isEmpty() || arguments.size() > 2 || !isWrapperName(arguments.get(0)) ||
-                    arguments.size() == 2 && !(arguments.get(1) instanceof J.Lambda)) {
+                        arguments.size() == 2 && !(arguments.get(1) instanceof J.Lambda)) {
                     return m;
                 }
                 if (arguments.size() == 1) {
@@ -129,12 +129,12 @@ public class ReplaceBuiltInWrapperTask extends Recipe {
 
             private boolean isContainerDeclaration(J.MethodInvocation m) {
                 return ("register".equals(m.getSimpleName()) || "create".equals(m.getSimpleName())) &&
-                       m.getSelect() instanceof J.Identifier && "tasks".equals(((J.Identifier) m.getSelect()).getSimpleName());
+                        m.getSelect() instanceof J.Identifier && "tasks".equals(((J.Identifier) m.getSelect()).getSimpleName());
             }
 
             private boolean isGroovyTypedName(List<Expression> arguments) {
                 return (arguments.size() == 2 || arguments.size() == 3 && arguments.get(2) instanceof J.Lambda) &&
-                       isWrapperName(arguments.get(0)) && isWrapperType(arguments.get(1));
+                        isWrapperName(arguments.get(0)) && isWrapperType(arguments.get(1));
             }
 
             private boolean isWrapperName(Expression expression) {
@@ -147,7 +147,7 @@ public class ReplaceBuiltInWrapperTask extends Recipe {
                 }
                 G.MapEntry entry = (G.MapEntry) expression;
                 return entry.getKey() instanceof J.Literal && "type".equals(((J.Literal) entry.getKey()).getValue()) &&
-                       isWrapperType(entry.getValue());
+                        isWrapperType(entry.getValue());
             }
 
             private boolean isWrapperType(Expression expression) {

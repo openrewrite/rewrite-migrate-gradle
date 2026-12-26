@@ -63,7 +63,7 @@ public class UseWithPluginInsteadOfHasPlugin extends Recipe {
                 J.If i = (J.If) super.visitIf(iff, ctx);
                 J.MethodInvocation hasPlugin = hasPluginCondition(i);
                 if (hasPlugin == null || i.getElsePart() != null || !(i.getThenPart() instanceof J.Block) ||
-                    !isStatement() || !isSafeToDefer((J.Block) i.getThenPart())) {
+                        !isStatement() || !isSafeToDefer((J.Block) i.getThenPart())) {
                     return i;
                 }
                 J.MethodInvocation withPlugin = withPluginTemplate(ctx);
@@ -243,7 +243,7 @@ public class UseWithPluginInsteadOfHasPlugin extends Recipe {
 
                     private boolean assignsScriptVariable(Expression variable) {
                         return variable instanceof J.Identifier &&
-                               scriptVariables.contains(((J.Identifier) variable).getSimpleName());
+                                scriptVariables.contains(((J.Identifier) variable).getSimpleName());
                     }
                 }.reduce(thenBlock, new AtomicBoolean(), getCursor()).get();
             }
@@ -257,13 +257,13 @@ public class UseWithPluginInsteadOfHasPlugin extends Recipe {
         }
         J.MethodInvocation m = (J.MethodInvocation) condition;
         if (!"hasPlugin".equals(m.getSimpleName()) || m.getArguments().size() != 1 ||
-            !(m.getArguments().get(0) instanceof J.Literal) ||
-            !(((J.Literal) m.getArguments().get(0)).getValue() instanceof String)) {
+                !(m.getArguments().get(0) instanceof J.Literal) ||
+                !(((J.Literal) m.getArguments().get(0)).getValue() instanceof String)) {
             return null;
         }
         Expression select = m.getSelect();
         if (select instanceof J.Identifier && PLUGIN_CONTAINERS.contains(((J.Identifier) select).getSimpleName()) ||
-            select instanceof J.FieldAccess && PLUGIN_CONTAINERS.contains(((J.FieldAccess) select).getSimpleName())) {
+                select instanceof J.FieldAccess && PLUGIN_CONTAINERS.contains(((J.FieldAccess) select).getSimpleName())) {
             return m;
         }
         return null;

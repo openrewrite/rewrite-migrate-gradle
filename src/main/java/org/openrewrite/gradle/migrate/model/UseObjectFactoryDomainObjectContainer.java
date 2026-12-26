@@ -145,7 +145,7 @@ public class UseObjectFactoryDomainObjectContainer extends Recipe {
         }
         for (JavaType.Method method : type.getMethods()) {
             if (method.isConstructor() && method.hasFlags(Flag.Public) && method.getParameterTypes().size() == 1 &&
-                TypeUtils.isString(method.getParameterTypes().get(0))) {
+                    TypeUtils.isString(method.getParameterTypes().get(0))) {
                 return true;
             }
         }

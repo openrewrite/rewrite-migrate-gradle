@@ -35,52 +35,52 @@ class AddToolingParallelPropertyTest implements RewriteTest {
     @Test
     void addsNextToParallel() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.caching=true
-              org.gradle.parallel=true
-              org.gradle.jvmargs=-Xmx2g
-              """,
-            """
-              org.gradle.caching=true
-              org.gradle.parallel=true
-              org.gradle.tooling.parallel=true
-              org.gradle.jvmargs=-Xmx2g
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                properties(
+                        """
+                                org.gradle.caching=true
+                                org.gradle.parallel=true
+                                org.gradle.jvmargs=-Xmx2g
+                                """,
+                        """
+                                org.gradle.caching=true
+                                org.gradle.parallel=true
+                                org.gradle.tooling.parallel=true
+                                org.gradle.jvmargs=-Xmx2g
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
     @Test
     void addsWhenParallelIsTheOnlyEntry() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.parallel=true
-              """,
-            """
-              org.gradle.parallel=true
-              org.gradle.tooling.parallel=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                properties(
+                        """
+                                org.gradle.parallel=true
+                                """,
+                        """
+                                org.gradle.parallel=true
+                                org.gradle.tooling.parallel=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
     @Test
     void gradleReadsTheValueIgnoringCase() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.parallel=True
-              """,
-            """
-              org.gradle.parallel=True
-              org.gradle.tooling.parallel=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                properties(
+                        """
+                                org.gradle.parallel=True
+                                """,
+                        """
+                                org.gradle.parallel=True
+                                org.gradle.tooling.parallel=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
@@ -90,88 +90,88 @@ class AddToolingParallelPropertyTest implements RewriteTest {
         @Test
         void lastValueOfARepeatedKeyDecides() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.parallel=true
-                  org.gradle.parallel=false
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.parallel=true
+                                    org.gradle.parallel=false
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenParallelIsFalse() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.parallel=false
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.parallel=false
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenParallelIsAbsent() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.caching=true
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.caching=true
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
         @Test
         void doNotOverrideAnExplicitTrue() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.parallel=true
-                  org.gradle.tooling.parallel=true
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.parallel=true
+                                    org.gradle.tooling.parallel=true
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
         @Test
         void doNotOverrideAnExplicitFalse() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.tooling.parallel=false
-                  org.gradle.parallel=true
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.tooling.parallel=false
+                                    org.gradle.parallel=true
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
         @Test
         void doNotCreateAFile() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void onlyAppliesToGradleProperties() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.parallel=true
-                  """,
-                spec -> spec.path("src/main/resources/application.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.parallel=true
+                                    """,
+                            spec -> spec.path("src/main/resources/application.properties")
+                    )
             );
         }
     }

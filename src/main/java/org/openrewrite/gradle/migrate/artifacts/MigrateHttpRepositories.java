@@ -183,7 +183,7 @@ public class MigrateHttpRepositories extends Recipe {
                 if (s instanceof J.MethodInvocation) {
                     J.MethodInvocation mi = (J.MethodInvocation) s;
                     if (("url".equals(mi.getSimpleName()) || "setUrl".equals(mi.getSimpleName())) &&
-                        mi.getSelect() == null && mi.getArguments().size() == 1) {
+                            mi.getSelect() == null && mi.getArguments().size() == 1) {
                         return mi.getArguments().get(0);
                     }
                 } else if (s instanceof J.Assignment && isUrl(((J.Assignment) s).getVariable())) {
@@ -213,7 +213,7 @@ public class MigrateHttpRepositories extends Recipe {
                     value = !strings.isEmpty() && strings.get(0) instanceof J.Literal ? (J.Literal) strings.get(0) : null;
                 }
                 if (value instanceof J.Literal && ((J.Literal) value).getValue() instanceof String &&
-                    ((String) ((J.Literal) value).getValue()).startsWith("http://")) {
+                        ((String) ((J.Literal) value).getValue()).startsWith("http://")) {
                     return new HttpUrl((J.Literal) value, interpolated);
                 }
                 return null;

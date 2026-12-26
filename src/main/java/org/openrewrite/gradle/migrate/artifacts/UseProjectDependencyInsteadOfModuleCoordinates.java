@@ -109,6 +109,6 @@ public class UseProjectDependencyInsteadOfModuleCoordinates extends Recipe {
 
     private static String projectPath(GradleProject gp) {
         String path = gp.getPath();
-        return StringUtils.isNullOrEmpty( path ) ? ":" : path;
+        return StringUtils.isNullOrEmpty(path) ? ":" : path;
     }
 }

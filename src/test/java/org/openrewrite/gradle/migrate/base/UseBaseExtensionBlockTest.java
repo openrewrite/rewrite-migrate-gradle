@@ -35,408 +35,408 @@ class UseBaseExtensionBlockTest implements RewriteTest {
     @Test
     void archivesBaseNameAssignment() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              archivesBaseName = 'gradle'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                archivesBaseName = 'gradle'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = 'gradle'
-              }
-              """
-          )
+                                base {
+                                    archivesName = 'gradle'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void projectQualifiedAndExpressionValue() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              project.archivesBaseName = "app-${rootProject.name}"
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                project.archivesBaseName = "app-${rootProject.name}"
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = "app-${rootProject.name}"
-              }
-              """
-          )
+                                base {
+                                    archivesName = "app-${rootProject.name}"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodCallForm() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              archivesBaseName 'gradle'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                archivesBaseName 'gradle'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = 'gradle'
-              }
-              """
-          )
+                                base {
+                                    archivesName = 'gradle'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void directoryNames() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              libsDirName = 'custom-libs'
-              distsDirName = 'custom-dist'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                libsDirName = 'custom-libs'
+                                distsDirName = 'custom-dist'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  libsDirectory = layout.buildDirectory.dir('custom-libs')
-              }
-              base {
-                  distsDirectory = layout.buildDirectory.dir('custom-dist')
-              }
-              """
-          )
+                                base {
+                                    libsDirectory = layout.buildDirectory.dir('custom-libs')
+                                }
+                                base {
+                                    distsDirectory = layout.buildDirectory.dir('custom-dist')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withinExistingBaseBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesBaseName = 'gradle'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                base {
+                                    archivesBaseName = 'gradle'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = 'gradle'
-              }
-              """
-          )
+                                base {
+                                    archivesName = 'gradle'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void subprojects() {
         rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'java'
-                  archivesBaseName = "app-$name"
-              }
-              """,
-            """
-              subprojects {
-                  apply plugin: 'java'
-                  base {
-                      archivesName = "app-$name"
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                subprojects {
+                                    apply plugin: 'java'
+                                    archivesBaseName = "app-$name"
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    apply plugin: 'java'
+                                    base {
+                                        archivesName = "app-$name"
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void conditional() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              if (hasProperty('release')) {
-                  archivesBaseName = 'gradle'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                if (hasProperty('release')) {
+                                    archivesBaseName = 'gradle'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              if (hasProperty('release')) {
-                  base {
-                      archivesName = 'gradle'
-                  }
-              }
-              """
-          )
+                                if (hasProperty('release')) {
+                                    base {
+                                        archivesName = 'gradle'
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinSetPropertyWithPluginsBlock() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                }
 
-              setProperty("archivesBaseName", "gradle")
-              """,
-            """
-              plugins {
-                  java
-              }
+                                setProperty("archivesBaseName", "gradle")
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
 
-              base {
-                  archivesName.set("gradle")
-              }
-              """
-          )
+                                base {
+                                    archivesName.set("gradle")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinBaseAccessorProperty() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                }
 
-              base.archivesBaseName = "gradle"
-              """,
-            """
-              plugins {
-                  java
-              }
+                                base.archivesBaseName = "gradle"
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
 
-              base {
-                  archivesName.set("gradle")
-              }
-              """
-          )
+                                base {
+                                    archivesName.set("gradle")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinWithinBaseBlock() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                }
 
-              base {
-                  archivesBaseName = "gradle"
-              }
-              """,
-            """
-              plugins {
-                  java
-              }
+                                base {
+                                    archivesBaseName = "gradle"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
 
-              base {
-                  archivesName.set("gradle")
-              }
-              """
-          )
+                                base {
+                                    archivesName.set("gradle")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinSubprojectsHaveNoAccessor() {
         rewriteRun(
-          buildGradleKts(
-            """
-              subprojects {
-                  apply(plugin = "java")
-                  setProperty("archivesBaseName", "gradle")
-              }
-              """,
-            """
-              subprojects {
-                  apply(plugin = "java")
-                  configure<BasePluginExtension> {
-                      archivesName.set("gradle")
-                  }
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                subprojects {
+                                    apply(plugin = "java")
+                                    setProperty("archivesBaseName", "gradle")
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    apply(plugin = "java")
+                                    configure<BasePluginExtension> {
+                                        archivesName.set("gradle")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineValueKeepsItsOwnIndentation() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              archivesBaseName = [
-                  'gradle',
-                  'core'
-              ].join('-')
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                archivesBaseName = [
+                                    'gradle',
+                                    'core'
+                                ].join('-')
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = [
-                      'gradle',
-                      'core'
-                  ].join('-')
-              }
-              """
-          )
+                                base {
+                                    archivesName = [
+                                        'gradle',
+                                        'core'
+                                    ].join('-')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineValueWithinExistingBaseBlockStaysWhereItIs() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesBaseName = [
-                      'gradle',
-                      'core'
-                  ].join('-')
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                base {
+                                    archivesBaseName = [
+                                        'gradle',
+                                        'core'
+                                    ].join('-')
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = [
-                      'gradle',
-                      'core'
-                  ].join('-')
-              }
-              """
-          )
+                                base {
+                                    archivesName = [
+                                        'gradle',
+                                        'core'
+                                    ].join('-')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void readBecomesTheBaseExtensionProperty() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              archivesBaseName = 'gradle'
+                                archivesBaseName = 'gradle'
 
-              println archivesBaseName
-              println project.archivesBaseName
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                println archivesBaseName
+                                println project.archivesBaseName
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              base {
-                  archivesName = 'gradle'
-              }
+                                base {
+                                    archivesName = 'gradle'
+                                }
 
-              println base.archivesName.get()
-              println base.archivesName.get()
-              """
-          )
+                                println base.archivesName.get()
+                                println base.archivesName.get()
+                                """
+                )
         );
     }
 
     @Test
     void readInsideAPublication() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-                  id 'maven-publish'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'maven-publish'
+                                }
 
-              archivesBaseName = 'jmix-masquerade'
+                                archivesBaseName = 'jmix-masquerade'
 
-              publishing {
-                  publications {
-                      javaMaven(MavenPublication) {
-                          artifactId = archivesBaseName
-                          from components.java
-                      }
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-                  id 'maven-publish'
-              }
+                                publishing {
+                                    publications {
+                                        javaMaven(MavenPublication) {
+                                            artifactId = archivesBaseName
+                                            from components.java
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'maven-publish'
+                                }
 
-              base {
-                  archivesName = 'jmix-masquerade'
-              }
+                                base {
+                                    archivesName = 'jmix-masquerade'
+                                }
 
-              publishing {
-                  publications {
-                      javaMaven(MavenPublication) {
-                          artifactId = base.archivesName.get()
-                          from components.java
-                      }
-                  }
-              }
-              """
-          )
+                                publishing {
+                                    publications {
+                                        javaMaven(MavenPublication) {
+                                            artifactId = base.archivesName.get()
+                                            from components.java
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -445,84 +445,84 @@ class UseBaseExtensionBlockTest implements RewriteTest {
         @Test
         void alreadyMigrated() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  base {
-                      archivesName = 'gradle'
-                  }
-                  """
-              )
+                                    base {
+                                        archivesName = 'gradle'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void scriptVariableOfTheSameName() {
             rewriteRun(
-              buildGradle(
-                """
-                  def archivesBaseName = 'a'
-                  archivesBaseName = 'b'
-                  println archivesBaseName
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def archivesBaseName = 'a'
+                                    archivesBaseName = 'b'
+                                    println archivesBaseName
+                                    """
+                    )
             );
         }
 
         @Test
         void extraPropertyOfTheSameName() {
             rewriteRun(
-              buildGradle(
-                """
-                  ext.archivesBaseName = 'a'
-                  archivesBaseName = 'b'
-                  """
-              )
+                    buildGradle(
+                            """
+                                    ext.archivesBaseName = 'a'
+                                    archivesBaseName = 'b'
+                                    """
+                    )
             );
         }
 
         @Test
         void extBlockOfTheSameName() {
             rewriteRun(
-              buildGradle(
-                """
-                  ext {
-                      archivesBaseName = 'a'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    ext {
+                                        archivesBaseName = 'a'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void insideTaskConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  jar {
-                      archivesBaseName = 'gradle'
-                  }
-                  """
-              )
+                                    jar {
+                                        archivesBaseName = 'gradle'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void anotherReceiver() {
             rewriteRun(
-              buildGradle(
-                """
-                  def helper = new Expando()
-                  helper.archivesBaseName = 'gradle'
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def helper = new Expando()
+                                    helper.archivesBaseName = 'gradle'
+                                    """
+                    )
             );
         }
     }

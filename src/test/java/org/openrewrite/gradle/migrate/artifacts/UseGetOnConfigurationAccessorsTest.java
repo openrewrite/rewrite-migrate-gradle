@@ -35,78 +35,78 @@ class UseGetOnConfigurationAccessorsTest implements RewriteTest {
     @Test
     void propertyAccess() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                }
 
-              tasks.register("show") {
-                  doLast {
-                      println(configurations.compileClasspath.files)
-                      println(configurations.runtimeClasspath.asPath)
-                  }
-              }
-              """,
-            """
-              plugins {
-                  java
-              }
+                                tasks.register("show") {
+                                    doLast {
+                                        println(configurations.compileClasspath.files)
+                                        println(configurations.runtimeClasspath.asPath)
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
 
-              tasks.register("show") {
-                  doLast {
-                      println(configurations.compileClasspath.get().files)
-                      println(configurations.runtimeClasspath.get().asPath)
-                  }
-              }
-              """
-          )
+                                tasks.register("show") {
+                                    doLast {
+                                        println(configurations.compileClasspath.get().files)
+                                        println(configurations.runtimeClasspath.get().asPath)
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodCall() {
         rewriteRun(
-          buildGradleKts(
-            """
-              val classpath = configurations.compileClasspath.resolve()
-              configurations.implementation.exclude(group = "a")
-              """,
-            """
-              val classpath = configurations.compileClasspath.get().resolve()
-              configurations.implementation.get().exclude(group = "a")
-              """
-          )
+                buildGradleKts(
+                        """
+                                val classpath = configurations.compileClasspath.resolve()
+                                configurations.implementation.exclude(group = "a")
+                                """,
+                        """
+                                val classpath = configurations.compileClasspath.get().resolve()
+                                configurations.implementation.get().exclude(group = "a")
+                                """
+                )
         );
     }
 
     @Test
     void assignment() {
         rewriteRun(
-          buildGradleKts(
-            """
-              configurations.implementation.isTransitive = false
-              """,
-            """
-              configurations.implementation.get().isTransitive = false
-              """
-          )
+                buildGradleKts(
+                        """
+                                configurations.implementation.isTransitive = false
+                                """,
+                        """
+                                configurations.implementation.get().isTransitive = false
+                                """
+                )
         );
     }
 
     @Test
     void chained() {
         rewriteRun(
-          buildGradleKts(
-            """
-              val names = configurations.runtimeClasspath.files.map { it.name }
-              val also = project.configurations.compileClasspath.singleFile
-              """,
-            """
-              val names = configurations.runtimeClasspath.get().files.map { it.name }
-              val also = project.configurations.compileClasspath.get().singleFile
-              """
-          )
+                buildGradleKts(
+                        """
+                                val names = configurations.runtimeClasspath.files.map { it.name }
+                                val also = project.configurations.compileClasspath.singleFile
+                                """,
+                        """
+                                val names = configurations.runtimeClasspath.get().files.map { it.name }
+                                val also = project.configurations.compileClasspath.get().singleFile
+                                """
+                )
         );
     }
 
@@ -116,79 +116,79 @@ class UseGetOnConfigurationAccessorsTest implements RewriteTest {
         @Test
         void unchangedDelegateAndLookups() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val foo by configurations.creating
-                  val a = foo.files
-                  val b = configurations.getByName("foo").files
-                  val c = configurations["foo"].files
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val foo by configurations.creating
+                                    val a = foo.files
+                                    val b = configurations.getByName("foo").files
+                                    val c = configurations["foo"].files
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedAlreadyGet() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val a = configurations.compileClasspath.get().files
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val a = configurations.compileClasspath.get().files
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedProviderMembers() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val a = configurations.compileClasspath.map { it.name }
-                  val b = configurations.compileClasspath.name
-                  configurations.implementation {
-                      isTransitive = false
-                  }
-                  configurations.implementation.configure {
-                      isTransitive = false
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val a = configurations.compileClasspath.map { it.name }
+                                    val b = configurations.compileClasspath.name
+                                    configurations.implementation {
+                                        isTransitive = false
+                                    }
+                                    configurations.implementation.configure {
+                                        isTransitive = false
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedOtherReceivers() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val a = rootProject.configurations.compileClasspath.files
-                  val b = sourceSets.main.files
-                  val c = foo.compileClasspath.files
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val a = rootProject.configurations.compileClasspath.files
+                                    val b = sourceSets.main.files
+                                    val c = foo.compileClasspath.files
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedLocalVariableNamedLikeContainer() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val configurations = mapOf("a" to "b")
-                  val a = configurations.keys.isEmpty
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val configurations = mapOf("a" to "b")
+                                    val a = configurations.keys.isEmpty
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedGroovy() {
             rewriteRun(
-              buildGradle(
-                """
-                  def a = configurations.compileClasspath.files
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def a = configurations.compileClasspath.files
+                                    """
+                    )
             );
         }
     }

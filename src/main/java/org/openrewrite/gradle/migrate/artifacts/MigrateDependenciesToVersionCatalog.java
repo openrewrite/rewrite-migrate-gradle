@@ -61,16 +61,16 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
     String displayName = "Migrate Gradle project dependencies to version catalog";
 
     String description = "Migrates Gradle project dependencies to use the [version catalog](https://docs.gradle.org/current/userguide/platforms.html) feature. " +
-                "Supports migrating dependency declarations of various forms:\n" +
-                " * `String` notation: `\"group:artifact:version\"`\n" +
-                " * `Map` notation: `group: 'group', name: 'artifact', version: 'version'`\n" +
-                " * Property references: `\"group:artifact:$version\"` or `\"group:artifact:${version}\"`\n\n" +
-                "The recipe will:\n" +
-                " * Create a `gradle/libs.versions.toml` file with version declarations\n" +
-                " * Replace dependency declarations with catalog references (e.g., `libs.spring.core`)\n" +
-                " * Migrate version properties from `gradle.properties` to the version catalog\n" +
-                " * Preserve project dependencies unchanged\n\n" +
-                "**Note:** If a version catalog already exists, the recipe does not modify it and replaces only declarations of libraries that catalog already defines.";
+            "Supports migrating dependency declarations of various forms:\n" +
+            " * `String` notation: `\"group:artifact:version\"`\n" +
+            " * `Map` notation: `group: 'group', name: 'artifact', version: 'version'`\n" +
+            " * Property references: `\"group:artifact:$version\"` or `\"group:artifact:${version}\"`\n\n" +
+            "The recipe will:\n" +
+            " * Create a `gradle/libs.versions.toml` file with version declarations\n" +
+            " * Replace dependency declarations with catalog references (e.g., `libs.spring.core`)\n" +
+            " * Migrate version properties from `gradle.properties` to the version catalog\n" +
+            " * Preserve project dependencies unchanged\n\n" +
+            "**Note:** If a version catalog already exists, the recipe does not modify it and replaces only declarations of libraries that catalog already defines.";
 
     static class DependencyAccumulator {
         final List<Declaration> declarations = new ArrayList<>();
@@ -152,9 +152,9 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
          */
         private boolean isMigratable(Declaration declaration) {
             return declaration.eligible &&
-                   (declaration.versionVariable == null ||
-                    propertyValues.containsKey(declaration.versionVariable) && !assignedNames.contains(declaration.versionVariable)) &&
-                   isProjectBuildScript(declaration.sourcePath);
+                    (declaration.versionVariable == null ||
+                            propertyValues.containsKey(declaration.versionVariable) && !assignedNames.contains(declaration.versionVariable)) &&
+                    isProjectBuildScript(declaration.sourcePath);
         }
 
         private boolean isProjectBuildScript(Path sourcePath) {
@@ -357,8 +357,8 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         @Override
         public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<String> names) {
             if ("set".equals(method.getSimpleName()) && !method.getArguments().isEmpty() &&
-                method.getArguments().get(0) instanceof J.Literal &&
-                ((J.Literal) method.getArguments().get(0)).getValue() instanceof String) {
+                    method.getArguments().get(0) instanceof J.Literal &&
+                    ((J.Literal) method.getArguments().get(0)).getValue() instanceof String) {
                 names.add((String) ((J.Literal) method.getArguments().get(0)).getValue());
             }
             return super.visitMethodInvocation(method, names);
@@ -367,7 +367,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
 
     private static boolean isProjectDelegate(J.VariableDeclarations.NamedVariable variable) {
         return variable.getInitializer() instanceof J.Identifier &&
-               "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName());
+                "project".equals(((J.Identifier) variable.getInitializer()).getSimpleName());
     }
 
     /**
@@ -422,7 +422,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             return false;
         }
         return !isKotlin(cursor.firstEnclosingOrThrow(JavaSourceFile.class)) ||
-               !isInsideBlock(cursor, "subprojects") && !isInsideBlock(cursor, "allprojects") && !isInsideBlock(cursor, "configure");
+                !isInsideBlock(cursor, "subprojects") && !isInsideBlock(cursor, "allprojects") && !isInsideBlock(cursor, "configure");
     }
 
     private static @Nullable CatalogEntry findCatalogEntry(Cursor cursor, DependencyAccumulator acc) {
@@ -467,7 +467,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         if (notation instanceof G.MapEntry || notation instanceof J.Assignment) {
             for (Expression arg : m.getArguments()) {
                 if (arg instanceof G.MapEntry && !isCoordinateKey(((G.MapEntry) arg).getKey()) ||
-                    arg instanceof J.Assignment && !isCoordinateKey(((J.Assignment) arg).getVariable())) {
+                        arg instanceof J.Assignment && !isCoordinateKey(((J.Assignment) arg).getVariable())) {
                     return false;
                 }
             }
@@ -483,7 +483,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
             Object value = ((J.Literal) notation).getValue();
             Dependency dependency = value instanceof String ? DependencyNotation.parse((String) value) : null;
             return dependency != null && dependency.getVersion() != null &&
-                   dependency.getClassifier() == null && dependency.getType() == null;
+                    dependency.getClassifier() == null && dependency.getType() == null;
         }
         List<J> strings = notation instanceof G.GString ? ((G.GString) notation).getStrings() :
                 notation instanceof K.StringTemplate ? ((K.StringTemplate) notation).getStrings() :
@@ -555,65 +555,65 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
     @Override
     public TreeVisitor<?, ExecutionContext> getScanner(DependencyAccumulator acc) {
         return Preconditions.check(
-            new TreeVisitor<Tree, ExecutionContext>() {
-                @Override
-                public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
-                    if (tree instanceof SourceFile) {
-                        Path path = ((SourceFile) tree).getSourcePath();
-                        if (path.endsWith(GRADLE_PROPERTIES) || path.endsWith(CATALOG_PATH) || isGradleScript(path)) {
-                            return SearchResult.found(tree);
-                        }
-                    }
-                    return tree;
-                }
-            },
-            new TreeVisitor<Tree, ExecutionContext>() {
-                @Override
-                public Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
-                    if (!(tree instanceof SourceFile)) {
-                        return tree;
-                    }
-
-                    SourceFile sourceFile = (SourceFile) tree;
-                    Path sourcePath = sourceFile.getSourcePath();
-
-                    if (sourcePath.endsWith(CATALOG_PATH)) {
-                        collectExistingLibraries(sourceFile, acc);
-                        return tree;
-                    }
-
-                    if (sourcePath.endsWith(GRADLE_PROPERTIES) && sourceFile instanceof Properties.File) {
-                        for (Properties.Content content : ((Properties.File) sourceFile).getContent()) {
-                            if (content instanceof Properties.Entry) {
-                                Properties.Entry entry = (Properties.Entry) content;
-                                acc.propertyValues.put(entry.getKey(), entry.getValue().getText());
+                new TreeVisitor<Tree, ExecutionContext>() {
+                    @Override
+                    public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                        if (tree instanceof SourceFile) {
+                            Path path = ((SourceFile) tree).getSourcePath();
+                            if (path.endsWith(GRADLE_PROPERTIES) || path.endsWith(CATALOG_PATH) || isGradleScript(path)) {
+                                return SearchResult.found(tree);
                             }
                         }
                         return tree;
                     }
-
-                    if (!isGradleScript(sourcePath)) {
-                        return tree;
-                    }
-
-                    new AssignmentCollector().visit(sourceFile, acc.assignedNames);
-                    new ReferenceCounter().visit(sourceFile, acc.referenceCounts);
-                    String fileName = sourcePath.getFileName().toString();
-                    if ("settings.gradle".equals(fileName) || "settings.gradle.kts".equals(fileName)) {
-                        Path directory = sourcePath.getParent();
-                        acc.settingsDirectories.add(directory == null ? Paths.get("") : directory);
-                        return tree;
-                    }
-
-                    return new GradleDependency.Matcher().asVisitor((dep, ctx2) -> {
-                        Declaration declaration = Declaration.of(dep, sourcePath);
-                        if (declaration != null) {
-                            acc.declarations.add(declaration);
+                },
+                new TreeVisitor<Tree, ExecutionContext>() {
+                    @Override
+                    public Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                        if (!(tree instanceof SourceFile)) {
+                            return tree;
                         }
-                        return dep.getTree();
-                    }).visitNonNull(sourceFile, ctx);
-                }
-            });
+
+                        SourceFile sourceFile = (SourceFile) tree;
+                        Path sourcePath = sourceFile.getSourcePath();
+
+                        if (sourcePath.endsWith(CATALOG_PATH)) {
+                            collectExistingLibraries(sourceFile, acc);
+                            return tree;
+                        }
+
+                        if (sourcePath.endsWith(GRADLE_PROPERTIES) && sourceFile instanceof Properties.File) {
+                            for (Properties.Content content : ((Properties.File) sourceFile).getContent()) {
+                                if (content instanceof Properties.Entry) {
+                                    Properties.Entry entry = (Properties.Entry) content;
+                                    acc.propertyValues.put(entry.getKey(), entry.getValue().getText());
+                                }
+                            }
+                            return tree;
+                        }
+
+                        if (!isGradleScript(sourcePath)) {
+                            return tree;
+                        }
+
+                        new AssignmentCollector().visit(sourceFile, acc.assignedNames);
+                        new ReferenceCounter().visit(sourceFile, acc.referenceCounts);
+                        String fileName = sourcePath.getFileName().toString();
+                        if ("settings.gradle".equals(fileName) || "settings.gradle.kts".equals(fileName)) {
+                            Path directory = sourcePath.getParent();
+                            acc.settingsDirectories.add(directory == null ? Paths.get("") : directory);
+                            return tree;
+                        }
+
+                        return new GradleDependency.Matcher().asVisitor((dep, ctx2) -> {
+                            Declaration declaration = Declaration.of(dep, sourcePath);
+                            if (declaration != null) {
+                                acc.declarations.add(declaration);
+                            }
+                            return dep.getTree();
+                        }).visitNonNull(sourceFile, ctx);
+                    }
+                });
     }
 
     @Override
@@ -715,7 +715,7 @@ public class MigrateDependenciesToVersionCatalog extends ScanningRecipe<MigrateD
         }
 
         @Override
-        public  J.@Nullable VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
+        public J.@Nullable VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
             J.VariableDeclarations vd = super.visitVariableDeclarations(multiVariable, ctx);
 
             // Remove a property delegation (val propertyName: String by project) whose property the recipe removes

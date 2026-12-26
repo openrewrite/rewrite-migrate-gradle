@@ -79,7 +79,7 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
                     }
                     String pluginVersion = declaredPluginVersion(cu, PLUGIN_ID_PATTERN, true);
                     if (pluginVersion == null ||
-                        new LatestRelease(null).compare(null, pluginVersion, FIRST_PLUGIN_WITH_CURRENT_DEFAULT) >= 0) {
+                            new LatestRelease(null).compare(null, pluginVersion, FIRST_PLUGIN_WITH_CURRENT_DEFAULT) >= 0) {
                         return cu;
                     }
                     String version = select("0", metadataFailures, repositories, ctx);
@@ -92,7 +92,7 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
     }
 
     private @Nullable String select(String currentVersion, MavenMetadataFailures metadataFailures,
-                                    @Nullable List<MavenRepository> repositories, ExecutionContext ctx) throws MavenDownloadingException {
+            @Nullable List<MavenRepository> repositories, ExecutionContext ctx) throws MavenDownloadingException {
         return VersionSelector.of(newVersion, null, metadataFailures).withExactAsGiven(true)
                 .upgrade(new GroupArtifactVersion("com.github.spotbugs", "spotbugs", currentVersion),
                         new MavenPomDownloader(ctx), repositories, ctx);
@@ -125,7 +125,7 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
         if (existingBody.getStatements().isEmpty()) {
             String indent = spotbugs.getPrefix().getIndent();
             newBody = existingBody.withStatements(ListUtils.map(parsedBody.getStatements(),
-                            s -> s.withPrefix(Space.format("\n" + indent + "    "))))
+                    s -> s.withPrefix(Space.format("\n" + indent + "    "))))
                     .withEnd(Space.format("\n" + indent));
         } else {
             Space prefix = existingBody.getStatements().get(0).getPrefix();
@@ -180,9 +180,9 @@ public class UpgradeSpotBugsToolVersion extends Recipe {
             if (expression instanceof J.FieldAccess) {
                 J.FieldAccess fieldAccess = (J.FieldAccess) expression;
                 return "toolVersion".equals(fieldAccess.getSimpleName()) &&
-                       (fieldAccess.getTarget() instanceof J.Identifier &&
-                        "spotbugs".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName()) ||
-                        isInsideBlock(getCursor(), "spotbugs"));
+                        (fieldAccess.getTarget() instanceof J.Identifier &&
+                                "spotbugs".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName()) ||
+                                isInsideBlock(getCursor(), "spotbugs"));
             }
             return false;
         }

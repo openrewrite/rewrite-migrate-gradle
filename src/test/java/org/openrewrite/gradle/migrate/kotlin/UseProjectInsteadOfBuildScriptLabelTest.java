@@ -35,38 +35,38 @@ class UseProjectInsteadOfBuildScriptLabelTest implements RewriteTest {
     @Test
     void methodAndProperty() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.register("show") {
-                  println(this@Build_gradle.file("x"))
-                  this@Build_gradle.logger.lifecycle("hello")
-              }
-              """,
-            """
-              tasks.register("show") {
-                  println(project.file("x"))
-                  project.logger.lifecycle("hello")
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks.register("show") {
+                                    println(this@Build_gradle.file("x"))
+                                    this@Build_gradle.logger.lifecycle("hello")
+                                }
+                                """,
+                        """
+                                tasks.register("show") {
+                                    println(project.file("x"))
+                                    project.logger.lifecycle("hello")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void insideDependencies() {
         rewriteRun(
-          buildGradleKts(
-            """
-              dependencies {
-                  println(this@Build_gradle.uri("x"))
-              }
-              """,
-            """
-              dependencies {
-                  println(project.uri("x"))
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                dependencies {
+                                    println(this@Build_gradle.uri("x"))
+                                }
+                                """,
+                        """
+                                dependencies {
+                                    println(project.uri("x"))
+                                }
+                                """
+                )
         );
     }
 
@@ -76,63 +76,63 @@ class UseProjectInsteadOfBuildScriptLabelTest implements RewriteTest {
         @Test
         void doNotChangeTopLevelSymbolsOfTheScript() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val x = "top"
-                  fun file(name: String) = name
-                  tasks.register("show") {
-                      val x = "nested"
-                      println(this@Build_gradle.x)
-                      println(this@Build_gradle.file("y"))
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val x = "top"
+                                    fun file(name: String) = name
+                                    tasks.register("show") {
+                                        val x = "nested"
+                                        println(this@Build_gradle.x)
+                                        println(this@Build_gradle.file("y"))
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeInOtherProjectBlocks() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  subprojects {
-                      println(this@Build_gradle.file("x"))
-                  }
-                  allprojects {
-                      println(this@Build_gradle.uri("x"))
-                  }
-                  project(":a") {
-                      println(this@Build_gradle.files("x"))
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    subprojects {
+                                        println(this@Build_gradle.file("x"))
+                                    }
+                                    allprojects {
+                                        println(this@Build_gradle.uri("x"))
+                                    }
+                                    project(":a") {
+                                        println(this@Build_gradle.files("x"))
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeBareLabelOrOtherLabels() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val self = this@Build_gradle
-                  class A {
-                      val z = this@A
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val self = this@Build_gradle
+                                    class A {
+                                        val z = this@A
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSettingsScriptLabel() {
             rewriteRun(
-              settingsGradleKts(
-                """
-                  pluginManagement {
-                      println(this@Settings_gradle.file("x"))
-                  }
-                  """
-              )
+                    settingsGradleKts(
+                            """
+                                    pluginManagement {
+                                        println(this@Settings_gradle.file("x"))
+                                    }
+                                    """
+                    )
             );
         }
     }
