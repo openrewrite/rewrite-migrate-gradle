@@ -68,7 +68,7 @@ public class RewriteSpreadAllInConfigurationsBlock extends Recipe {
                 if (!statements.stream().allMatch(RewriteSpreadAllInConfigurationsBlock::isSpreadAll)) {
                     List<Statement> mixed = new ArrayList<>();
                     Cursor bodyCursor = new Cursor(new Cursor(getCursor(), lambda), body);
-                    for (int i = 0; i < statements.size();) {
+                    for (int i = 0; i < statements.size(); ) {
                         if (!isSpreadAll(statements.get(i))) {
                             mixed.add(statements.get(i++));
                             continue;
@@ -105,7 +105,7 @@ public class RewriteSpreadAllInConfigurationsBlock extends Recipe {
                 // The shell arrives placed and formatted; only the statements poured into it are still indented for
                 // where they used to live.
                 return autoIndent(shell
-                        .withArguments(singletonList(shellLambda.withBody(shellBody.withStatements(stripped)))),
+                                .withArguments(singletonList(shellLambda.withBody(shellBody.withStatements(stripped)))),
                         ctx, getCursor().getParentOrThrow());
             }
         });
@@ -139,7 +139,7 @@ public class RewriteSpreadAllInConfigurationsBlock extends Recipe {
             J.Return ret = (J.Return) statement;
             // Moving an explicit return into a new closure changes which closure it exits.
             if (!ret.getMarkers().findFirst(ImplicitReturn.class).isPresent() &&
-                !ret.getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent()) {
+                    !ret.getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent()) {
                 return null;
             }
             Expression expression = ret.getExpression();

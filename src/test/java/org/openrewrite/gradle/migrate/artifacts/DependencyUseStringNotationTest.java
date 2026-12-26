@@ -37,19 +37,19 @@ class DependencyUseStringNotationTest implements RewriteTest {
 
     private static GradleProject gradleProject() {
         return GradleProject.builder()
-          .group("com.example")
-          .name("my-project")
-          .version("1.0.0")
-          .path(":my-project")
-          .nameToConfiguration(Stream.of("api", "implementation").collect(toMap(identity(), name ->
-            GradleDependencyConfiguration.builder()
-              .name(name)
-              .isCanBeDeclared(true)
-              .extendsFrom(List.of())
-              .requested(List.of())
-              .directResolved(List.of())
-              .build())))
-          .build();
+                .group("com.example")
+                .name("my-project")
+                .version("1.0.0")
+                .path(":my-project")
+                .nameToConfiguration(Stream.of("api", "implementation").collect(toMap(identity(), name ->
+                        GradleDependencyConfiguration.builder()
+                                .name(name)
+                                .isCanBeDeclared(true)
+                                .extendsFrom(List.of())
+                                .requested(List.of())
+                                .directResolved(List.of())
+                                .build())))
+                .build();
     }
 
     @Override
@@ -62,444 +62,444 @@ class DependencyUseStringNotationTest implements RewriteTest {
     @Test
     void basicMap() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release')
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release')
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core:latest.release")
-                  implementation "org.openrewrite:rewrite-core:latest.release"
-              }
-              """
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:latest.release")
+                                    implementation "org.openrewrite:rewrite-core:latest.release"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinSupport() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              val version = "latest.release"
+                                val version = "latest.release"
 
-              dependencies {
-                  api(group = "org.openrewrite", name = "rewrite-core", version = "latest.release")
-                  implementation(group = "org.openrewrite", name = "rewrite-core", version = version, classifier = "sources")
-              }
-              """,
-            """
-              plugins {
-                  `java-library`
-              }
+                                dependencies {
+                                    api(group = "org.openrewrite", name = "rewrite-core", version = "latest.release")
+                                    implementation(group = "org.openrewrite", name = "rewrite-core", version = version, classifier = "sources")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              val version = "latest.release"
+                                val version = "latest.release"
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core:latest.release")
-                  implementation("org.openrewrite:rewrite-core:$version:sources")
-              }
-              """,
-            spec -> spec.markers(gradleProject())
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:latest.release")
+                                    implementation("org.openrewrite:rewrite-core:$version:sources")
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 
     @Test
     void withClassifier() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources')
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources')
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core:latest.release:sources")
-                  implementation "org.openrewrite:rewrite-core:latest.release:sources"
-              }
-              """
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:latest.release:sources")
+                                    implementation "org.openrewrite:rewrite-core:latest.release:sources"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withExtension() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources', ext: 'jar')
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources', ext: 'jar'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources', ext: 'jar')
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', classifier: 'sources', ext: 'jar'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core:latest.release:sources@jar")
-                  implementation "org.openrewrite:rewrite-core:latest.release:sources@jar"
-              }
-              """
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:latest.release:sources@jar")
+                                    implementation "org.openrewrite:rewrite-core:latest.release:sources@jar"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void basicMapLiteral() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api([group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release'])
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api([group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release'])
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core:latest.release")
-              }
-              """
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:latest.release")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withGString() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              def version = "latest.release"
-              dependencies {
-                  api(group: 'org.openrewrite', name: 'rewrite-core', version: version)
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: version
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                def version = "latest.release"
+                                dependencies {
+                                    api(group: 'org.openrewrite', name: 'rewrite-core', version: version)
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: version
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              def version = "latest.release"
-              dependencies {
-                  api("org.openrewrite:rewrite-core:$version")
-                  implementation "org.openrewrite:rewrite-core:$version"
-              }
-              """
-          )
+                                def version = "latest.release"
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:$version")
+                                    implementation "org.openrewrite:rewrite-core:$version"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withGStringLiteral() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              def version = "latest.release"
-              dependencies {
-                  api(group: 'org.openrewrite', name: 'rewrite-core', version: "$version")
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: "$version"
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                def version = "latest.release"
+                                dependencies {
+                                    api(group: 'org.openrewrite', name: 'rewrite-core', version: "$version")
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: "$version"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              def version = "latest.release"
-              dependencies {
-                  api("org.openrewrite:rewrite-core:$version")
-                  implementation "org.openrewrite:rewrite-core:$version"
-              }
-              """
-          )
+                                def version = "latest.release"
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:$version")
+                                    implementation "org.openrewrite:rewrite-core:$version"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withoutVersion() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation(platform("org.openrewrite.recipe:rewrite-recipe-bom:latest.release"))
-                  api(group: "org.openrewrite", name: "rewrite-core")
-                  implementation group: "org.openrewrite", name: "rewrite-core"
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    implementation(platform("org.openrewrite.recipe:rewrite-recipe-bom:latest.release"))
+                                    api(group: "org.openrewrite", name: "rewrite-core")
+                                    implementation group: "org.openrewrite", name: "rewrite-core"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation(platform("org.openrewrite.recipe:rewrite-recipe-bom:latest.release"))
-                  api("org.openrewrite:rewrite-core")
-                  implementation "org.openrewrite:rewrite-core"
-              }
-              """
-          )
+                                dependencies {
+                                    implementation(platform("org.openrewrite.recipe:rewrite-recipe-bom:latest.release"))
+                                    api("org.openrewrite:rewrite-core")
+                                    implementation "org.openrewrite:rewrite-core"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withExclusion() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api(group: "org.openrewrite", name: "rewrite-core", version: "latest.release") {
-                      exclude group: "org.openrewrite", module: "rewrite-gradle"
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api(group: "org.openrewrite", name: "rewrite-core", version: "latest.release") {
+                                        exclude group: "org.openrewrite", module: "rewrite-gradle"
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core:latest.release") {
-                      exclude group: "org.openrewrite", module: "rewrite-gradle"
-                  }
-              }
-              """
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:latest.release") {
+                                        exclude group: "org.openrewrite", module: "rewrite-gradle"
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withGStringExclusion() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              def version = "latest.release"
-              dependencies {
-                  api(group: "org.openrewrite", name: "rewrite-core", version: version) {
-                      exclude group: "org.openrewrite", module: "rewrite-gradle"
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                def version = "latest.release"
+                                dependencies {
+                                    api(group: "org.openrewrite", name: "rewrite-core", version: version) {
+                                        exclude group: "org.openrewrite", module: "rewrite-gradle"
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              def version = "latest.release"
-              dependencies {
-                  api("org.openrewrite:rewrite-core:$version") {
-                      exclude group: "org.openrewrite", module: "rewrite-gradle"
-                  }
-              }
-              """
-          )
+                                def version = "latest.release"
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core:$version") {
+                                        exclude group: "org.openrewrite", module: "rewrite-gradle"
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void worksWithDependencyDefinedInBuildScript() {
         rewriteRun(
-          buildGradle(
-            """
-              buildscript {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-                  dependencies {
-                      classpath(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release')
-                  }
-              }
-              """,
-            """
-              buildscript {
-                  repositories {
-                      gradlePluginPortal()
-                  }
-                  dependencies {
-                      classpath("org.openrewrite:rewrite-core:latest.release")
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                buildscript {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                    dependencies {
+                                        classpath(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release')
+                                    }
+                                }
+                                """,
+                        """
+                                buildscript {
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                    dependencies {
+                                        classpath("org.openrewrite:rewrite-core:latest.release")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dependenciesBlockInFreestandingScript() {
         rewriteRun(
-          buildGradle(
-            """
-              repositories {
-                  mavenLocal()
-                  mavenCentral()
-                  maven {
-                     url = uri("https://central.sonatype.com/repository/maven-snapshots")
-                  }
-              }
-              dependencies {
-                  implementation(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release')
-              }
-              """,
-            """
-              repositories {
-                  mavenLocal()
-                  mavenCentral()
-                  maven {
-                     url = uri("https://central.sonatype.com/repository/maven-snapshots")
-                  }
-              }
-              dependencies {
-                  implementation("org.openrewrite:rewrite-core:latest.release")
-              }
-              """,
-            spec -> spec.path("dependencies.gradle")
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id("java")
-              }
-              apply from: 'dependencies.gradle'
-              """
-          )
+                buildGradle(
+                        """
+                                repositories {
+                                    mavenLocal()
+                                    mavenCentral()
+                                    maven {
+                                       url = uri("https://central.sonatype.com/repository/maven-snapshots")
+                                    }
+                                }
+                                dependencies {
+                                    implementation(group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release')
+                                }
+                                """,
+                        """
+                                repositories {
+                                    mavenLocal()
+                                    mavenCentral()
+                                    maven {
+                                       url = uri("https://central.sonatype.com/repository/maven-snapshots")
+                                    }
+                                }
+                                dependencies {
+                                    implementation("org.openrewrite:rewrite-core:latest.release")
+                                }
+                                """,
+                        spec -> spec.path("dependencies.gradle")
+                ),
+                buildGradle(
+                        """
+                                plugins {
+                                    id("java")
+                                }
+                                apply from: 'dependencies.gradle'
+                                """
+                )
         );
     }
 
@@ -507,35 +507,35 @@ class DependencyUseStringNotationTest implements RewriteTest {
     @Test
     void multiComponentLiterals() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("com.google.guava", "guava", "29.0-jre")
-              }
-              """,
-            """
-              plugins {
-                  `java-library`
-              }
+                                dependencies {
+                                    implementation("com.google.guava", "guava", "29.0-jre")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("com.google.guava:guava:29.0-jre")
-              }
-              """,
-            spec -> spec.markers(gradleProject())
-          )
+                                dependencies {
+                                    implementation("com.google.guava:guava:29.0-jre")
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 
@@ -543,35 +543,35 @@ class DependencyUseStringNotationTest implements RewriteTest {
     @Test
     void multiComponentLiteralsTwoArgs() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("com.google.guava", "guava")
-              }
-              """,
-            """
-              plugins {
-                  `java-library`
-              }
+                                dependencies {
+                                    implementation("com.google.guava", "guava")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("com.google.guava:guava")
-              }
-              """,
-            spec -> spec.markers(gradleProject())
-          )
+                                dependencies {
+                                    implementation("com.google.guava:guava")
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 
@@ -579,57 +579,57 @@ class DependencyUseStringNotationTest implements RewriteTest {
     @Test
     void handleClassifierWithNoVersion() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api(group: 'org.openrewrite', name: 'rewrite-core', classifier: 'classifier')
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', classifier: 'classifier'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                dependencies {
+                                    api(group: 'org.openrewrite', name: 'rewrite-core', classifier: 'classifier')
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', classifier: 'classifier'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("org.openrewrite:rewrite-core::classifier")
-                  implementation "org.openrewrite:rewrite-core::classifier"
-              }
-              """
-          )
+                                dependencies {
+                                    api("org.openrewrite:rewrite-core::classifier")
+                                    implementation "org.openrewrite:rewrite-core::classifier"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void declinesAComponentThatDoubleQuotesCannotSpell() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: '$notAnInterpolation'
-              }
-              """
-          )
+                                dependencies {
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: '$notAnInterpolation'
+                                }
+                                """
+                )
         );
     }
 
@@ -637,21 +637,21 @@ class DependencyUseStringNotationTest implements RewriteTest {
     @ValueSource(strings = {"configuration: 'default'", "transitive: false", "changing: true"})
     void declinesAKeyTheStringCannotHold(String key) {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', %s
-              }
-              """.formatted(key)
-          )
+                                dependencies {
+                                    implementation group: 'org.openrewrite', name: 'rewrite-core', version: 'latest.release', %s
+                                }
+                                """.formatted(key)
+                )
         );
     }
 
@@ -659,22 +659,22 @@ class DependencyUseStringNotationTest implements RewriteTest {
     @ValueSource(strings = {"configuration = \"default\"", "isTransitive = false"})
     void declinesAKeyTheStringCannotHoldInKotlin(String key) {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation(group = "org.openrewrite", name = "rewrite-core", version = "latest.release", %s)
-              }
-              """.formatted(key),
-            spec -> spec.markers(gradleProject())
-          )
+                                dependencies {
+                                    implementation(group = "org.openrewrite", name = "rewrite-core", version = "latest.release", %s)
+                                }
+                                """.formatted(key),
+                        spec -> spec.markers(gradleProject())
+                )
         );
     }
 }

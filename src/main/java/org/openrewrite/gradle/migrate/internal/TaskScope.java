@@ -170,7 +170,7 @@ public final class TaskScope {
 
     private static boolean isTestingSuites(Expression expression) {
         return expression instanceof J.FieldAccess && "suites".equals(((J.FieldAccess) expression).getSimpleName()) &&
-               isNamed(((J.FieldAccess) expression).getTarget(), "testing");
+                isNamed(((J.FieldAccess) expression).getTarget(), "testing");
     }
 
     private static boolean isNamed(Expression expression, String name) {
@@ -251,8 +251,8 @@ public final class TaskScope {
         }
         Cursor ownerCursor = lambdaCursor.getParentTreeCursor();
         return ownerCursor.getValue() instanceof J.MethodInvocation &&
-               isAtProjectLevel(ownerCursor) &&
-               configuresProvenTask(ownerCursor.getValue(), ownerCursor);
+                isAtProjectLevel(ownerCursor) &&
+                configuresProvenTask(ownerCursor.getValue(), ownerCursor);
     }
 
     /**
@@ -280,7 +280,7 @@ public final class TaskScope {
 
     private boolean isKnown(String name) {
         return !lexicalNames.contains(name) && !otherNames.contains(name) &&
-               (provenNames.contains(name) || knownNames.test(name));
+                (provenNames.contains(name) || knownNames.test(name));
     }
 
     /**
@@ -295,7 +295,7 @@ public final class TaskScope {
             if (value instanceof J.Lambda) {
                 Object owner = c.getParentTreeCursor().getValue();
                 if (hasParameters((J.Lambda) value) || !(owner instanceof J.MethodInvocation) ||
-                    !isProjectBlock((J.MethodInvocation) owner)) {
+                        !isProjectBlock((J.MethodInvocation) owner)) {
                     return false;
                 }
             }
@@ -305,12 +305,12 @@ public final class TaskScope {
 
     private static boolean isProjectBlock(J.MethodInvocation m) {
         return PROJECT_BLOCKS.contains(m.getSimpleName()) ||
-               "withType".equals(m.getSimpleName()) && isPlugins(m.getSelect());
+                "withType".equals(m.getSimpleName()) && isPlugins(m.getSelect());
     }
 
     private static boolean isPlugins(@Nullable Expression select) {
         return select instanceof J.Identifier && "plugins".equals(((J.Identifier) select).getSimpleName()) ||
-               select instanceof J.FieldAccess && "plugins".equals(((J.FieldAccess) select).getSimpleName());
+                select instanceof J.FieldAccess && "plugins".equals(((J.FieldAccess) select).getSimpleName());
     }
 
     private static boolean hasParameters(J.Lambda lambda) {
@@ -346,14 +346,14 @@ public final class TaskScope {
         }
         Object parent = cursor.getParentTreeCursor().getValue();
         if (parent instanceof J.MethodInvocation && "task".equals(((J.MethodInvocation) parent).getSimpleName()) &&
-            ((J.MethodInvocation) parent).getSelect() == null) {
+                ((J.MethodInvocation) parent).getSelect() == null) {
             // task x(type: Jar) { }
             Expression type = declaredType(m);
             return type != null && isProvenType(type, cursor);
         }
         // jar { }, tasks.jar { }, tasks { jar { } }. In Kotlin a bare `test { }` outside of `tasks { }` is no task.
         return m.getArguments().size() == 1 &&
-               (select == null ? groovy || onTasks : onTasks || isProject(select)) && isKnown(name);
+                (select == null ? groovy || onTasks : onTasks || isProject(select)) && isKnown(name);
     }
 
     private static boolean isDirectlyInTasksBlock(Cursor cursor) {

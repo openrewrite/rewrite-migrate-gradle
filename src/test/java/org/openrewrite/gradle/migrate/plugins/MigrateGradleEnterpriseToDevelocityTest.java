@@ -28,7 +28,7 @@ class MigrateGradleEnterpriseToDevelocityTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new MigrateGradleEnterpriseToDevelocity("3.17.x"))
-          .beforeRecipe(withToolingApi());
+                .beforeRecipe(withToolingApi());
     }
 
     @DocumentExample
@@ -36,166 +36,166 @@ class MigrateGradleEnterpriseToDevelocityTest implements RewriteTest {
     @Test
     void migrate() {
         rewriteRun(
-          settingsGradle(
-            """
-              plugins {
-                  id 'com.gradle.enterprise' version '3.16'
-              }
-              gradleEnterprise {
-                  server = 'https://ge.sam.com/'
-                  allowUntrustedServer = true
-                  buildScan {
-                      publishAlways()
-                      uploadInBackground = true
-                      capture {
-                          taskInputFiles = true
-                      }
-                  }
-                  buildCache {
-                      remote(gradleEnterprise.buildCache) {
-                          enabled = true
-                          push = System.getenv("CI") != null
-                      }
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'com.gradle.develocity' version '3.17.6'
-              }
-              develocity {
-                  server = 'https://ge.sam.com/'
-                  allowUntrustedServer = true
-                  buildScan {
-                      uploadInBackground = true
-                      capture {
-                          fileFingerprints = true
-                      }
-                  }
-                  buildCache {
-                      remote(develocity.buildCache) {
-                          enabled = true
-                          push = System.getenv("CI") != null
-                      }
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                plugins {
+                                    id 'com.gradle.enterprise' version '3.16'
+                                }
+                                gradleEnterprise {
+                                    server = 'https://ge.sam.com/'
+                                    allowUntrustedServer = true
+                                    buildScan {
+                                        publishAlways()
+                                        uploadInBackground = true
+                                        capture {
+                                            taskInputFiles = true
+                                        }
+                                    }
+                                    buildCache {
+                                        remote(gradleEnterprise.buildCache) {
+                                            enabled = true
+                                            push = System.getenv("CI") != null
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'com.gradle.develocity' version '3.17.6'
+                                }
+                                develocity {
+                                    server = 'https://ge.sam.com/'
+                                    allowUntrustedServer = true
+                                    buildScan {
+                                        uploadInBackground = true
+                                        capture {
+                                            fileFingerprints = true
+                                        }
+                                    }
+                                    buildCache {
+                                        remote(develocity.buildCache) {
+                                            enabled = true
+                                            push = System.getenv("CI") != null
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void publishAlwaysIf() {
         rewriteRun(
-          settingsGradle(
-            """
-              plugins {
-                  id 'com.gradle.enterprise' version '3.16'
-              }
-              gradleEnterprise {
-                  server = 'https://ge.sam.com/'
-                  buildScan {
-                      publishAlwaysIf(System.getenv("CI") != null)
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'com.gradle.develocity' version '3.17.6'
-              }
-              develocity {
-                  server = 'https://ge.sam.com/'
-                  buildScan {
-                      publishing.onlyIf { System.getenv("CI") != null }
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                plugins {
+                                    id 'com.gradle.enterprise' version '3.16'
+                                }
+                                gradleEnterprise {
+                                    server = 'https://ge.sam.com/'
+                                    buildScan {
+                                        publishAlwaysIf(System.getenv("CI") != null)
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'com.gradle.develocity' version '3.17.6'
+                                }
+                                develocity {
+                                    server = 'https://ge.sam.com/'
+                                    buildScan {
+                                        publishing.onlyIf { System.getenv("CI") != null }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void publishOnFailure() {
         rewriteRun(
-          settingsGradle(
-            """
-              plugins {
-                  id 'com.gradle.enterprise' version '3.16'
-              }
-              gradleEnterprise {
-                  server = 'https://ge.sam.com/'
-                  buildScan {
-                      publishOnFailure()
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'com.gradle.develocity' version '3.17.6'
-              }
-              develocity {
-                  server = 'https://ge.sam.com/'
-                  buildScan {
-                      publishing.onlyIf { !it.buildResult.failures.empty }
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                plugins {
+                                    id 'com.gradle.enterprise' version '3.16'
+                                }
+                                gradleEnterprise {
+                                    server = 'https://ge.sam.com/'
+                                    buildScan {
+                                        publishOnFailure()
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'com.gradle.develocity' version '3.17.6'
+                                }
+                                develocity {
+                                    server = 'https://ge.sam.com/'
+                                    buildScan {
+                                        publishing.onlyIf { !it.buildResult.failures.empty }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void publishOnFailureIf() {
         rewriteRun(
-          settingsGradle(
-            """
-              plugins {
-                  id 'com.gradle.enterprise' version '3.16'
-              }
-              gradleEnterprise {
-                  server = 'https://ge.sam.com/'
-                  buildScan {
-                      publishOnFailureIf(System.getenv("CI") != null)
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'com.gradle.develocity' version '3.17.6'
-              }
-              develocity {
-                  server = 'https://ge.sam.com/'
-                  buildScan {
-                      publishing.onlyIf { !it.buildResult.failures.empty && System.getenv("CI") != null }
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                plugins {
+                                    id 'com.gradle.enterprise' version '3.16'
+                                }
+                                gradleEnterprise {
+                                    server = 'https://ge.sam.com/'
+                                    buildScan {
+                                        publishOnFailureIf(System.getenv("CI") != null)
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'com.gradle.develocity' version '3.17.6'
+                                }
+                                develocity {
+                                    server = 'https://ge.sam.com/'
+                                    buildScan {
+                                        publishing.onlyIf { !it.buildResult.failures.empty && System.getenv("CI") != null }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNothingForTooOldVersions() {
         rewriteRun(
-          spec -> spec.recipe(new MigrateGradleEnterpriseToDevelocity("3.16.x")),
-          settingsGradle(
-            """
-              plugins {
-                  id 'com.gradle.enterprise' version '3.16'
-              }
-              gradleEnterprise {
-                  server = 'https://ge.sam.com/'
-                  allowUntrustedServer = true
-                  buildScan {
-                      publishAlways()
-                      uploadInBackground = true
-                      capture {
-                          taskInputFiles = true
-                      }
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new MigrateGradleEnterpriseToDevelocity("3.16.x")),
+                settingsGradle(
+                        """
+                                plugins {
+                                    id 'com.gradle.enterprise' version '3.16'
+                                }
+                                gradleEnterprise {
+                                    server = 'https://ge.sam.com/'
+                                    allowUntrustedServer = true
+                                    buildScan {
+                                        publishAlways()
+                                        uploadInBackground = true
+                                        capture {
+                                            taskInputFiles = true
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

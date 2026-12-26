@@ -35,74 +35,74 @@ class UseWithPluginInsteadOfHasPluginTest implements RewriteTest {
     @Test
     void groovyDsl() {
         rewriteRun(
-          buildGradle(
-            """
-              if (plugins.hasPlugin('java')) {
-                  java {
-                      withSourcesJar()
-                  }
-              }
-              """,
-            """
-              pluginManager.withPlugin('java') {
-                  java {
-                      withSourcesJar()
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                if (plugins.hasPlugin('java')) {
+                                    java {
+                                        withSourcesJar()
+                                    }
+                                }
+                                """,
+                        """
+                                pluginManager.withPlugin('java') {
+                                    java {
+                                        withSourcesJar()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDsl() {
         rewriteRun(
-          buildGradleKts(
-            """
-              if (plugins.hasPlugin("java")) {
-                  tasks.named("jar") {
-                      enabled = false
-                  }
-              }
-              """,
-            """
-              pluginManager.withPlugin("java") {
-                  tasks.named("jar") {
-                      enabled = false
-                  }
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                if (plugins.hasPlugin("java")) {
+                                    tasks.named("jar") {
+                                        enabled = false
+                                    }
+                                }
+                                """,
+                        """
+                                pluginManager.withPlugin("java") {
+                                    tasks.named("jar") {
+                                        enabled = false
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void qualifiedPluginManager() {
         rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  if (project.pluginManager.hasPlugin("maven-publish")) {
-                      publishing {
-                          repositories {
-                              mavenLocal()
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              subprojects {
-                  project.pluginManager.withPlugin("maven-publish") {
-                      publishing {
-                          repositories {
-                              mavenLocal()
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                subprojects {
+                                    if (project.pluginManager.hasPlugin("maven-publish")) {
+                                        publishing {
+                                            repositories {
+                                                mavenLocal()
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    project.pluginManager.withPlugin("maven-publish") {
+                                        publishing {
+                                            repositories {
+                                                mavenLocal()
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -112,101 +112,101 @@ class UseWithPluginInsteadOfHasPluginTest implements RewriteTest {
         @Test
         void keepElseBranch() {
             rewriteRun(
-              buildGradle(
-                """
-                  if (plugins.hasPlugin('java')) {
-                      println 'java'
-                  } else {
-                      println 'not java'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    if (plugins.hasPlugin('java')) {
+                                        println 'java'
+                                    } else {
+                                        println 'not java'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepNegatedCondition() {
             rewriteRun(
-              buildGradle(
-                """
-                  if (!plugins.hasPlugin('java')) {
-                      println 'not java'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    if (!plugins.hasPlugin('java')) {
+                                        println 'not java'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepPluginClassCheck() {
             rewriteRun(
-              buildGradle(
-                """
-                  if (plugins.hasPlugin(JavaPlugin)) {
-                      println 'java'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    if (plugins.hasPlugin(JavaPlugin)) {
+                                        println 'java'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepBodyReferringToShadowedName() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      if (plugins.hasPlugin('java')) {
-                          println "configuring ${name}"
-                          it.version = '1.0'
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        if (plugins.hasPlugin('java')) {
+                                            println "configuring ${name}"
+                                            it.version = '1.0'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepBodyAssigningScriptVariable() {
             rewriteRun(
-              buildGradle(
-                """
-                  def isJava = false
-                  if (plugins.hasPlugin('java')) {
-                      isJava = true
-                  }
-                  println isJava
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def isJava = false
+                                    if (plugins.hasPlugin('java')) {
+                                        isJava = true
+                                    }
+                                    println isJava
+                                    """
+                    )
             );
         }
 
         @Test
         void keepBodyThatReturns() {
             rewriteRun(
-              buildGradle(
-                """
-                  if (plugins.hasPlugin('java')) {
-                      return
-                  }
-                  println 'not java'
-                  """
-              )
+                    buildGradle(
+                            """
+                                    if (plugins.hasPlugin('java')) {
+                                        return
+                                    }
+                                    println 'not java'
+                                    """
+                    )
             );
         }
 
         @Test
         void keepConditionUsedAsExpression() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val kind = if (plugins.hasPlugin("java")) {
-                      "jvm"
-                  } else {
-                      "other"
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    val kind = if (plugins.hasPlugin("java")) {
+                                        "jvm"
+                                    } else {
+                                        "other"
+                                    }
+                                    """
+                    )
             );
         }
     }

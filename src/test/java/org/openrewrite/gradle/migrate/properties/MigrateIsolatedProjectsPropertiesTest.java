@@ -27,52 +27,52 @@ class MigrateIsolatedProjectsPropertiesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResource("/META-INF/rewrite/isolated-projects.yml",
-          "org.openrewrite.gradle.migrate.properties.MigrateIsolatedProjectsProperties");
+                "org.openrewrite.gradle.migrate.properties.MigrateIsolatedProjectsProperties");
     }
 
     @DocumentExample
     @Test
     void renameIsolatedProjectsProperties() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.caching=true
-              org.gradle.unsafe.isolated-projects=true
-              org.gradle.unsafe.isolated-projects.diagnostics=true
-              org.gradle.unsafe.isolated-projects.dangerously-ignore-problems=true
-              """,
-            """
-              org.gradle.caching=true
-              org.gradle.isolated-projects=true
-              org.gradle.isolated-projects.diagnostics=true
-              org.gradle.isolated-projects.dangerously-ignore-problems=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                properties(
+                        """
+                                org.gradle.caching=true
+                                org.gradle.unsafe.isolated-projects=true
+                                org.gradle.unsafe.isolated-projects.diagnostics=true
+                                org.gradle.unsafe.isolated-projects.dangerously-ignore-problems=true
+                                """,
+                        """
+                                org.gradle.caching=true
+                                org.gradle.isolated-projects=true
+                                org.gradle.isolated-projects.diagnostics=true
+                                org.gradle.isolated-projects.dangerously-ignore-problems=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
     @Test
     void leavesPromotedPropertiesAlone() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.isolated-projects=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                properties(
+                        """
+                                org.gradle.isolated-projects=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
     @Test
     void onlyAppliesToGradleProperties() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.unsafe.isolated-projects=true
-              """,
-            spec -> spec.path("src/main/resources/application.properties")
-          )
+                properties(
+                        """
+                                org.gradle.unsafe.isolated-projects=true
+                                """,
+                        spec -> spec.path("src/main/resources/application.properties")
+                )
         );
     }
 }

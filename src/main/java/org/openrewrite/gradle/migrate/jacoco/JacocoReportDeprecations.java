@@ -119,9 +119,9 @@ public class JacocoReportDeprecations extends Recipe {
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 if (RENAMES.containsKey(m.getSimpleName()) && m.getArguments().size() == 1 &&
-                    !(m.getArguments().get(0) instanceof J.Lambda) && !(m.getArguments().get(0) instanceof J.Empty) &&
-                    isStatement() &&
-                    (m.getSelect() == null ? !scope().isLexical(m.getSimpleName()) && isInsideReportClosure() : isReport(m.getSelect()))) {
+                        !(m.getArguments().get(0) instanceof J.Lambda) && !(m.getArguments().get(0) instanceof J.Empty) &&
+                        isStatement() &&
+                        (m.getSelect() == null ? !scope().isLexical(m.getSimpleName()) && isInsideReportClosure() : isReport(m.getSelect()))) {
                     return toAssignment(m);
                 }
                 return m;
@@ -148,12 +148,12 @@ public class JacocoReportDeprecations extends Recipe {
                 return (REPORT_NAMES.contains(m.getSimpleName()) ||
                         EVERY_REPORT.contains(m.getSimpleName()) ||
                         NAMED_REPORT.contains(m.getSimpleName()) && isReportNameLiteral(m)) &&
-                       isOnReports(m.getSelect(), lambda.getParentTreeCursor());
+                        isOnReports(m.getSelect(), lambda.getParentTreeCursor());
             }
 
             private boolean isReportNameLiteral(J.MethodInvocation m) {
                 return !m.getArguments().isEmpty() && m.getArguments().get(0) instanceof J.Literal &&
-                       REPORT_NAMES.contains(String.valueOf(((J.Literal) m.getArguments().get(0)).getValue()));
+                        REPORT_NAMES.contains(String.valueOf(((J.Literal) m.getArguments().get(0)).getValue()));
             }
 
             /**
@@ -187,7 +187,7 @@ public class JacocoReportDeprecations extends Recipe {
                 }
                 Object owner = lambda.getParentTreeCursor().getValue();
                 return owner instanceof J.MethodInvocation && "reports".equals(((J.MethodInvocation) owner).getSimpleName()) &&
-                       isOnReportingTask(((J.MethodInvocation) owner).getSelect(), lambda.getParentTreeCursor());
+                        isOnReportingTask(((J.MethodInvocation) owner).getSelect(), lambda.getParentTreeCursor());
             }
 
             /**
@@ -196,7 +196,7 @@ public class JacocoReportDeprecations extends Recipe {
             private boolean isReportContainer(Expression expression, Cursor cursor) {
                 if (expression instanceof J.Identifier) {
                     return "reports".equals(((J.Identifier) expression).getSimpleName()) && !scope().isLexical("reports") &&
-                           scope().isInsideTaskClosure(cursor);
+                            scope().isInsideTaskClosure(cursor);
                 }
                 if (expression instanceof J.FieldAccess) {
                     J.FieldAccess field = (J.FieldAccess) expression;
@@ -227,9 +227,9 @@ public class JacocoReportDeprecations extends Recipe {
                 }
                 Object owner = lambda.getParentTreeCursor().getValue();
                 return isParameter && owner instanceof J.MethodInvocation &&
-                       EVERY_REPORT_WITH_PARAMETER.contains(((J.MethodInvocation) owner).getSimpleName()) &&
-                       ((J.MethodInvocation) owner).getSelect() != null &&
-                       isReportContainer(((J.MethodInvocation) owner).getSelect(), lambda.getParentTreeCursor());
+                        EVERY_REPORT_WITH_PARAMETER.contains(((J.MethodInvocation) owner).getSimpleName()) &&
+                        ((J.MethodInvocation) owner).getSelect() != null &&
+                        isReportContainer(((J.MethodInvocation) owner).getSelect(), lambda.getParentTreeCursor());
             }
         });
     }
@@ -247,7 +247,7 @@ public class JacocoReportDeprecations extends Recipe {
      */
     private static Expression value(String property, Expression value) {
         if ("outputLocation".equals(RENAMES.get(property)) &&
-            (value instanceof G.GString || value instanceof J.Literal && ((J.Literal) value).getValue() instanceof String)) {
+                (value instanceof G.GString || value instanceof J.Literal && ((J.Literal) value).getValue() instanceof String)) {
             J.Identifier file = new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(), "file", null, null);
             return new J.MethodInvocation(Tree.randomId(), value.getPrefix(), Markers.EMPTY, null, null, file,
                     JContainer.build(Space.EMPTY, singletonList(JRightPadded.build(asArgument(value))), Markers.EMPTY),

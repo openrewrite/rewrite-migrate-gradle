@@ -59,24 +59,24 @@ class AddGradleWrapperChecksumTest implements RewriteTest {
     @Test
     void addsChecksumWhenMissing() {
         rewriteRun(
-          properties(
-            """
-              distributionBase=GRADLE_USER_HOME
-              distributionPath=wrapper/dists
-              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-              zipStoreBase=GRADLE_USER_HOME
-              zipStorePath=wrapper/dists
-              """,
-            """
-              distributionBase=GRADLE_USER_HOME
-              distributionPath=wrapper/dists
-              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-              distributionSha256Sum=1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a
-              zipStoreBase=GRADLE_USER_HOME
-              zipStorePath=wrapper/dists
-              """,
-            spec -> spec.path(WRAPPER_PROPERTIES)
-          )
+                properties(
+                        """
+                                distributionBase=GRADLE_USER_HOME
+                                distributionPath=wrapper/dists
+                                distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                                zipStoreBase=GRADLE_USER_HOME
+                                zipStorePath=wrapper/dists
+                                """,
+                        """
+                                distributionBase=GRADLE_USER_HOME
+                                distributionPath=wrapper/dists
+                                distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                                distributionSha256Sum=1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a
+                                zipStoreBase=GRADLE_USER_HOME
+                                zipStorePath=wrapper/dists
+                                """,
+                        spec -> spec.path(WRAPPER_PROPERTIES)
+                )
         );
     }
 
@@ -88,31 +88,31 @@ class AddGradleWrapperChecksumTest implements RewriteTest {
     void followsTheRedirectToTheDownloadsHost() {
         var sender = new HttpUrlConnectionSender(Duration.ofSeconds(30), Duration.ofMinutes(1));
         rewriteRun(
-          spec -> spec.executionContext(HttpSenderExecutionContextView.view(new InMemoryExecutionContext())
-            .setHttpSender(sender)
-            .setLargeFileHttpSender(sender)),
-          properties(
-            """
-              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-              """,
-            """
-              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-              distributionSha256Sum=61ad310d3c7d3e5da131b76bbf22b5a4c0786e9d892dae8c1658d4b484de3caa
-              """,
-            spec -> spec.path(WRAPPER_PROPERTIES)
-          )
+                spec -> spec.executionContext(HttpSenderExecutionContextView.view(new InMemoryExecutionContext())
+                        .setHttpSender(sender)
+                        .setLargeFileHttpSender(sender)),
+                properties(
+                        """
+                                distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                                """,
+                        """
+                                distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                                distributionSha256Sum=61ad310d3c7d3e5da131b76bbf22b5a4c0786e9d892dae8c1658d4b484de3caa
+                                """,
+                        spec -> spec.path(WRAPPER_PROPERTIES)
+                )
         );
     }
 
     @Test
     void insertsWhenFileHasNoTrailingNewline() {
         rewriteRun(
-          properties(
-            "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip",
-            "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip\n" +
-            "distributionSha256Sum=" + SHA_8_14,
-            spec -> spec.path(WRAPPER_PROPERTIES)
-          )
+                properties(
+                        "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip",
+                        "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip\n" +
+                                "distributionSha256Sum=" + SHA_8_14,
+                        spec -> spec.path(WRAPPER_PROPERTIES)
+                )
         );
     }
 
@@ -122,50 +122,50 @@ class AddGradleWrapperChecksumTest implements RewriteTest {
         @Test
         void noChangeWhenChecksumAlreadyPresent() {
             rewriteRun(
-              properties(
-                """
-                  distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-                  distributionSha256Sum=0000000000000000000000000000000000000000000000000000000000000000
-                  """,
-                spec -> spec.path(WRAPPER_PROPERTIES)
-              )
+                    properties(
+                            """
+                                    distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                                    distributionSha256Sum=0000000000000000000000000000000000000000000000000000000000000000
+                                    """,
+                            spec -> spec.path(WRAPPER_PROPERTIES)
+                    )
             );
         }
 
         @Test
         void noChangeWhenChecksumCannotBeFetched() {
             rewriteRun(
-              properties(
-                """
-                  distributionUrl=https\\://internal.example.com/dists/gradle-8.14-bin.zip
-                  """,
-                spec -> spec.path(WRAPPER_PROPERTIES)
-              )
+                    properties(
+                            """
+                                    distributionUrl=https\\://internal.example.com/dists/gradle-8.14-bin.zip
+                                    """,
+                            spec -> spec.path(WRAPPER_PROPERTIES)
+                    )
             );
         }
 
         @Test
         void noChangeWhenDistributionUrlIsMissing() {
             rewriteRun(
-              properties(
-                """
-                  distributionBase=GRADLE_USER_HOME
-                  distributionPath=wrapper/dists
-                  """,
-                spec -> spec.path(WRAPPER_PROPERTIES)
-              )
+                    properties(
+                            """
+                                    distributionBase=GRADLE_USER_HOME
+                                    distributionPath=wrapper/dists
+                                    """,
+                            spec -> spec.path(WRAPPER_PROPERTIES)
+                    )
             );
         }
 
         @Test
         void noChangeToOtherPropertiesFiles() {
             rewriteRun(
-              properties(
-                """
-                  distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
     }

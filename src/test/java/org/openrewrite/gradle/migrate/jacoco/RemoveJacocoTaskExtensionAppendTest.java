@@ -35,90 +35,90 @@ class RemoveJacocoTaskExtensionAppendTest implements RewriteTest {
     @Test
     void removeFromTaskExtension() {
         rewriteRun(
-          buildGradle(
-            """
-              test {
-                  jacoco {
-                      append = false
-                      destinationFile = file('a.exec')
-                  }
-              }
-              """,
-            """
-              test {
-                  jacoco {
-                      destinationFile = file('a.exec')
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                test {
+                                    jacoco {
+                                        append = false
+                                        destinationFile = file('a.exec')
+                                    }
+                                }
+                                """,
+                        """
+                                test {
+                                    jacoco {
+                                        destinationFile = file('a.exec')
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeLastStatement() {
         rewriteRun(
-          buildGradle(
-            """
-              test {
-                  jacoco {
-                      destinationFile = file('a.exec')
-                      append = true
-                  }
-              }
-              """,
-            """
-              test {
-                  jacoco {
-                      destinationFile = file('a.exec')
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                test {
+                                    jacoco {
+                                        destinationFile = file('a.exec')
+                                        append = true
+                                    }
+                                }
+                                """,
+                        """
+                                test {
+                                    jacoco {
+                                        destinationFile = file('a.exec')
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptiedExtensionBlockKeepingTask() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(Test) {
-                  maxParallelForks = 2
-                  jacoco {
-                      append = false
-                  }
-              }
-              """,
-            """
-              tasks.withType(Test) {
-                  maxParallelForks = 2
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(Test) {
+                                    maxParallelForks = 2
+                                    jacoco {
+                                        append = false
+                                    }
+                                }
+                                """,
+                        """
+                                tasks.withType(Test) {
+                                    maxParallelForks = 2
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeQualifiedForms() {
         rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'jacoco'
-              test.jacoco.append = false
-              test {
-                  jacoco.append = false
-                  jacoco.setAppend(false)
-                  maxParallelForks = 2
-              }
-              """,
-            """
-              apply plugin: 'jacoco'
-              test {
-                  maxParallelForks = 2
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                apply plugin: 'jacoco'
+                                test.jacoco.append = false
+                                test {
+                                    jacoco.append = false
+                                    jacoco.setAppend(false)
+                                    maxParallelForks = 2
+                                }
+                                """,
+                        """
+                                apply plugin: 'jacoco'
+                                test {
+                                    maxParallelForks = 2
+                                }
+                                """
+                )
         );
     }
 
@@ -128,67 +128,67 @@ class RemoveJacocoTaskExtensionAppendTest implements RewriteTest {
         @Test
         void unchangedOutsideJacoco() {
             rewriteRun(
-              buildGradle(
-                """
-                  append = false
-                  ext.append = false
-                  test {
-                      append = false
-                  }
-                  myTask {
-                      append = true
-                      foo.append = true
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    append = false
+                                    ext.append = false
+                                    test {
+                                        append = false
+                                    }
+                                    myTask {
+                                        append = true
+                                        foo.append = true
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedExtraProperty() {
             rewriteRun(
-              buildGradle(
-                """
-                  test {
-                      jacoco {
-                          ext.append = false
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    test {
+                                        jacoco {
+                                            ext.append = false
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedOtherJacocoProperties() {
             rewriteRun(
-              buildGradle(
-                """
-                  jacoco {
-                      toolVersion = '0.8.12'
-                  }
-                  test {
-                      jacoco {
-                          enabled = false
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    jacoco {
+                                        toolVersion = '0.8.12'
+                                    }
+                                    test {
+                                        jacoco {
+                                            enabled = false
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedKotlin() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  tasks.test {
-                      configure<JacocoTaskExtension> {
-                          isAppend = false
-                      }
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    tasks.test {
+                                        configure<JacocoTaskExtension> {
+                                            isAppend = false
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -122,7 +122,7 @@ public class UseContainerMethodsInsteadOfDelegates extends Recipe {
         }
 
         private static @Nullable Delegate from(@Nullable JRightPadded<Expression> container, J.Identifier name,
-                                               @Nullable Expression type, @Nullable JRightPadded<Expression> configuration) {
+                @Nullable Expression type, @Nullable JRightPadded<Expression> configuration) {
             String method = DELEGATE_TO_METHOD.get(name.getSimpleName());
             return method == null ? null : new Delegate(container, method, type, configuration);
         }

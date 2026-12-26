@@ -34,80 +34,80 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
     @Test
     void movesRepositoriesFromBuildScript() {
         rewriteRun(
-          settingsGradle(
-            """
-              rootProject.name = 'my-service'
-              """,
-            """
-              rootProject.name = 'my-service'
+                settingsGradle(
+                        """
+                                rootProject.name = 'my-service'
+                                """,
+                        """
+                                rootProject.name = 'my-service'
 
-              dependencyResolutionManagement {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
+                                """
+                ),
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                dependencies {
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
+                                dependencies {
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void movesRepositoriesInKotlinDsl() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              rootProject.name = "my-service"
-              """,
-            """
-              rootProject.name = "my-service"
+                settingsGradleKts(
+                        """
+                                rootProject.name = "my-service"
+                                """,
+                        """
+                                rootProject.name = "my-service"
 
-              dependencyResolutionManagement {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  id("java")
-              }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
+                                """
+                ),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("java")
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
-              """,
-            """
-              plugins {
-                  id("java")
-              }
-              """
-          )
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id("java")
+                                }
+                                """
+                )
         );
     }
 
@@ -119,41 +119,41 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
         @Test
         void noChangeInAMultiProjectBuild() {
             rewriteRun(
-              settingsGradle(
-                """
-                  rootProject.name = 'my-service'
-                  include(':library')
-                  """
-              ),
-              buildGradle(
-                """
-                  repositories {
-                      mavenCentral()
-                  }
-                  """
-              )
+                    settingsGradle(
+                            """
+                                    rootProject.name = 'my-service'
+                                    include(':library')
+                                    """
+                    ),
+                    buildGradle(
+                            """
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeWhenSettingsAlreadyManagesResolution() {
             rewriteRun(
-              settingsGradle(
-                """
-                  dependencyResolutionManagement {
-                      repositories {
-                          mavenCentral()
-                      }
-                  }
-                  """
-              ),
-              buildGradle(
-                """
-                  repositories {
-                      gradlePluginPortal()
-                  }
-                  """
-              )
+                    settingsGradle(
+                            """
+                                    dependencyResolutionManagement {
+                                        repositories {
+                                            mavenCentral()
+                                        }
+                                    }
+                                    """
+                    ),
+                    buildGradle(
+                            """
+                                    repositories {
+                                        gradlePluginPortal()
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -162,20 +162,20 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
         @Test
         void noChangeToBuildscriptRepositories() {
             rewriteRun(
-              settingsGradle(
-                """
-                  rootProject.name = 'my-service'
-                  """
-              ),
-              buildGradle(
-                """
-                  buildscript {
-                      repositories {
-                          mavenCentral()
-                      }
-                  }
-                  """
-              )
+                    settingsGradle(
+                            """
+                                    rootProject.name = 'my-service'
+                                    """
+                    ),
+                    buildGradle(
+                            """
+                                    buildscript {
+                                        repositories {
+                                            mavenCentral()
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -183,26 +183,26 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
         @Test
         void noChangeToPublishingRepositories() {
             rewriteRun(
-              settingsGradle(
-                """
-                  rootProject.name = 'my-service'
-                  """
-              ),
-              buildGradle(
-                """
-                  plugins {
-                      id 'maven-publish'
-                  }
+                    settingsGradle(
+                            """
+                                    rootProject.name = 'my-service'
+                                    """
+                    ),
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'maven-publish'
+                                    }
 
-                  publishing {
-                      repositories {
-                          maven {
-                              url = 'https://example.com/repo'
-                          }
-                      }
-                  }
-                  """
-              )
+                                    publishing {
+                                        repositories {
+                                            maven {
+                                                url = 'https://example.com/repo'
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -211,20 +211,20 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
         @Test
         void noChangeToAllprojectsRepositories() {
             rewriteRun(
-              settingsGradle(
-                """
-                  rootProject.name = 'my-service'
-                  """
-              ),
-              buildGradle(
-                """
-                  allprojects {
-                      repositories {
-                          mavenCentral()
-                      }
-                  }
-                  """
-              )
+                    settingsGradle(
+                            """
+                                    rootProject.name = 'my-service'
+                                    """
+                    ),
+                    buildGradle(
+                            """
+                                    allprojects {
+                                        repositories {
+                                            mavenCentral()
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

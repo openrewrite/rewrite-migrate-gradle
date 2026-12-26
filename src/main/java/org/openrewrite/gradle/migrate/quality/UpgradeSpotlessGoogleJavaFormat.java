@@ -78,7 +78,7 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
                             .map(GradleProject::getMavenRepositories).orElse(null);
                     String pluginVersion = declaredPluginVersion(cu, "com.diffplug.spotless", false);
                     pinDefault = pluginVersion != null &&
-                                 new LatestRelease(null).compare(null, pluginVersion, FIRST_PLUGIN_WITH_CURRENT_DEFAULT) < 0;
+                            new LatestRelease(null).compare(null, pluginVersion, FIRST_PLUGIN_WITH_CURRENT_DEFAULT) < 0;
                 }
                 return super.visit(tree, ctx);
             }
@@ -87,7 +87,7 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 if (!"googleJavaFormat".equals(m.getSimpleName()) || m.getSelect() != null ||
-                    !isInsideBlock(getCursor(), "spotless")) {
+                        !isInsideBlock(getCursor(), "spotless")) {
                     return m;
                 }
                 try {
@@ -104,7 +104,7 @@ public class UpgradeSpotlessGoogleJavaFormat extends Recipe {
                                 version, quote + version + quote, null, JavaType.Primitive.String)));
                     }
                     if (m.getArguments().size() == 1 && m.getArguments().get(0) instanceof J.Literal &&
-                        ((J.Literal) m.getArguments().get(0)).getValue() instanceof String) {
+                            ((J.Literal) m.getArguments().get(0)).getValue() instanceof String) {
                         J.Literal current = (J.Literal) m.getArguments().get(0);
                         String version = select((String) current.getValue(), ctx);
                         if (version != null) {

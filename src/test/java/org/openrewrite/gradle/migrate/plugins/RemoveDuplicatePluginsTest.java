@@ -34,142 +34,142 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
     @Test
     void groovyDsl() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-                  id 'org.springframework.boot' version '3.2.0'
-                  id 'java-library'
-                  id 'org.springframework.boot' version '3.2.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-                  id 'org.springframework.boot' version '3.2.0'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                    id 'org.springframework.boot' version '3.2.0'
+                                    id 'java-library'
+                                    id 'org.springframework.boot' version '3.2.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                    id 'org.springframework.boot' version '3.2.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDsl() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  id("java-library")
-                  id("org.springframework.boot") version "3.2.0"
-                  id("java-library")
-                  id("org.springframework.boot") version "3.2.0"
-              }
-              """,
-            """
-              plugins {
-                  id("java-library")
-                  id("org.springframework.boot") version "3.2.0"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("java-library")
+                                    id("org.springframework.boot") version "3.2.0"
+                                    id("java-library")
+                                    id("org.springframework.boot") version "3.2.0"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id("java-library")
+                                    id("org.springframework.boot") version "3.2.0"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinAccessorDeclaredTwice() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-                  java
-              }
-              """,
-            """
-              plugins {
-                  java
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                    java
+                                }
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinIdAndAccessorFormsAreTheSameDeclaration() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-                  id("java")
-              }
-              """,
-            """
-              plugins {
-                  java
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                    id("java")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void differentQuotingAndParenthesesAreTheSameDeclaration() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-                  id("java-library")
-                  id "java-library"
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                    id("java-library")
+                                    id "java-library"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinShorthandAndFullIdAreTheSameDeclaration() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  kotlin("jvm") version "2.1.0"
-                  id("org.jetbrains.kotlin.jvm") version "2.1.0"
-              }
-              """,
-            """
-              plugins {
-                  kotlin("jvm") version "2.1.0"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                plugins {
+                                    kotlin("jvm") version "2.1.0"
+                                    id("org.jetbrains.kotlin.jvm") version "2.1.0"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    kotlin("jvm") version "2.1.0"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void applyFalseWithoutVersionDeclaredTwice() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-                  id 'org.springframework.boot' apply false
-                  id 'org.springframework.boot' apply false
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-                  id 'org.springframework.boot' apply false
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                    id 'org.springframework.boot' apply false
+                                    id 'org.springframework.boot' apply false
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                    id 'org.springframework.boot' apply false
+                                }
+                                """
+                )
         );
     }
 
@@ -178,82 +178,82 @@ class RemoveDuplicatePluginsTest implements RewriteTest {
         @Test
         void applyPluginStatements() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: 'java'
-                  apply plugin: 'java'
-                  """
-              )
+                    buildGradle(
+                            """
+                                    apply plugin: 'java'
+                                    apply plugin: 'java'
+                                    """
+                    )
             );
         }
 
         @Test
         void versionsDiffer() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.springframework.boot' version '3.2.0'
-                      id 'org.springframework.boot' version '3.1.0'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.springframework.boot' version '3.2.0'
+                                        id 'org.springframework.boot' version '3.1.0'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void interpolatedVersions() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.springframework.boot' version "${bootVersion}"
-                      id 'org.springframework.boot' version "${otherBootVersion}"
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.springframework.boot' version "${bootVersion}"
+                                        id 'org.springframework.boot' version "${otherBootVersion}"
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void applyFlagDiffers() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-library'
-                      id 'java-library' apply false
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-library'
+                                        id 'java-library' apply false
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noDuplicates() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      id("java-library")
-                      id("maven-publish")
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        id("java-library")
+                                        id("maven-publish")
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void outsideThePluginsBlock() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      implementation 'com.google.guava:guava:33.0.0-jre'
-                      implementation 'com.google.guava:guava:33.0.0-jre'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        implementation 'com.google.guava:guava:33.0.0-jre'
+                                        implementation 'com.google.guava:guava:33.0.0-jre'
+                                    }
+                                    """
+                    )
             );
         }
     }

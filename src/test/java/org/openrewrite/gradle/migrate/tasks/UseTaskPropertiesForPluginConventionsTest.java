@@ -35,337 +35,337 @@ class UseTaskPropertiesForPluginConventionsTest implements RewriteTest {
     @Test
     void webAppDirName() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'war'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'war'
+                                }
 
-              webAppDirName = 'src/web'
-              """,
-            """
-              plugins {
-                  id 'war'
-              }
+                                webAppDirName = 'src/web'
+                                """,
+                        """
+                                plugins {
+                                    id 'war'
+                                }
 
-              war {
-                  webAppDirectory = file('src/web')
-              }
-              """
-          )
+                                war {
+                                    webAppDirectory = file('src/web')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void appDirName() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'ear'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'ear'
+                                }
 
-              appDirName = 'src/app'
-              """,
-            """
-              plugins {
-                  id 'ear'
-              }
+                                appDirName = 'src/app'
+                                """,
+                        """
+                                plugins {
+                                    id 'ear'
+                                }
 
-              ear {
-                  appDirectory = file('src/app')
-              }
-              """
-          )
+                                ear {
+                                    appDirectory = file('src/app')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void projectReportDirName() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'project-report'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'project-report'
+                                }
 
-              projectReportDirName = "custom"
-              """,
-            """
-              plugins {
-                  id 'project-report'
-              }
+                                projectReportDirName = "custom"
+                                """,
+                        """
+                                plugins {
+                                    id 'project-report'
+                                }
 
-              tasks.withType(HtmlDependencyReportTask) {
-                  projectReportDirectory = project.layout.buildDirectory.dir("reports/custom")
-              }
-              """
-          )
+                                tasks.withType(HtmlDependencyReportTask) {
+                                    projectReportDirectory = project.layout.buildDirectory.dir("reports/custom")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinAccessors() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  war
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    war
+                                }
 
-              webAppDirName = "src/web"
-              """,
-            """
-              plugins {
-                  war
-              }
+                                webAppDirName = "src/web"
+                                """,
+                        """
+                                plugins {
+                                    war
+                                }
 
-              tasks.war {
-                  webAppDirectory.set(file("src/web"))
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  id("ear")
-              }
+                                tasks.war {
+                                    webAppDirectory.set(file("src/web"))
+                                }
+                                """
+                ),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("ear")
+                                }
 
-              appDirName = "src/app"
-              """,
-            """
-              plugins {
-                  id("ear")
-              }
+                                appDirName = "src/app"
+                                """,
+                        """
+                                plugins {
+                                    id("ear")
+                                }
 
-              tasks.ear {
-                  appDirectory.set(file("src/app"))
-              }
-              """,
-            spec -> spec.path("ear/build.gradle.kts")
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  `project-report`
-              }
+                                tasks.ear {
+                                    appDirectory.set(file("src/app"))
+                                }
+                                """,
+                        spec -> spec.path("ear/build.gradle.kts")
+                ),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `project-report`
+                                }
 
-              projectReportDirName = "custom"
-              """,
-            """
-              plugins {
-                  `project-report`
-              }
+                                projectReportDirName = "custom"
+                                """,
+                        """
+                                plugins {
+                                    `project-report`
+                                }
 
-              tasks.withType<HtmlDependencyReportTask> {
-                  projectReportDirectory.set(project.layout.buildDirectory.dir("reports/custom"))
-              }
-              """,
-            spec -> spec.path("report/build.gradle.kts")
-          )
+                                tasks.withType<HtmlDependencyReportTask> {
+                                    projectReportDirectory.set(project.layout.buildDirectory.dir("reports/custom"))
+                                }
+                                """,
+                        spec -> spec.path("report/build.gradle.kts")
+                )
         );
     }
 
     @Test
     void kotlinWithoutAccessors() {
         rewriteRun(
-          buildGradleKts(
-            """
-              apply(plugin = "war")
+                buildGradleKts(
+                        """
+                                apply(plugin = "war")
 
-              webAppDirName = "src/web"
-              """,
-            """
-              apply(plugin = "war")
+                                webAppDirName = "src/web"
+                                """,
+                        """
+                                apply(plugin = "war")
 
-              tasks.named<War>("war") {
-                  webAppDirectory.set(file("src/web"))
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  ear
-              }
+                                tasks.named<War>("war") {
+                                    webAppDirectory.set(file("src/web"))
+                                }
+                                """
+                ),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    ear
+                                }
 
-              subprojects {
-                  apply(plugin = "ear")
-                  appDirName = "src/app"
-              }
-              """,
-            """
-              plugins {
-                  ear
-              }
+                                subprojects {
+                                    apply(plugin = "ear")
+                                    appDirName = "src/app"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    ear
+                                }
 
-              subprojects {
-                  apply(plugin = "ear")
-                  tasks.named<Ear>("ear") {
-                      appDirectory.set(file("src/app"))
-                  }
-              }
-              """,
-            spec -> spec.path("ear/build.gradle.kts")
-          )
+                                subprojects {
+                                    apply(plugin = "ear")
+                                    tasks.named<Ear>("ear") {
+                                        appDirectory.set(file("src/app"))
+                                    }
+                                }
+                                """,
+                        spec -> spec.path("ear/build.gradle.kts")
+                )
         );
     }
 
     @Test
     void customWarTaskKeepsFollowingTheDirectory() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'war'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'war'
+                                }
 
-              webAppDirName = 'src/web'
+                                webAppDirName = 'src/web'
 
-              tasks.register('otherWar', War) {
-                  archiveClassifier = 'other'
-              }
-              """,
-            """
-              plugins {
-                  id 'war'
-              }
+                                tasks.register('otherWar', War) {
+                                    archiveClassifier = 'other'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'war'
+                                }
 
-              tasks.withType(War).configureEach {
-                  webAppDirectory = file('src/web')
-              }
+                                tasks.withType(War).configureEach {
+                                    webAppDirectory = file('src/web')
+                                }
 
-              tasks.register('otherWar', War) {
-                  archiveClassifier = 'other'
-              }
-              """
-          )
+                                tasks.register('otherWar', War) {
+                                    archiveClassifier = 'other'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void customEarTaskKotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  ear
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    ear
+                                }
 
-              appDirName = "src/app"
+                                appDirName = "src/app"
 
-              tasks.register<Ear>("otherEar") {
-              }
-              """,
-            """
-              plugins {
-                  ear
-              }
+                                tasks.register<Ear>("otherEar") {
+                                }
+                                """,
+                        """
+                                plugins {
+                                    ear
+                                }
 
-              tasks.withType<Ear>().configureEach {
-                  appDirectory.set(file("src/app"))
-              }
+                                tasks.withType<Ear>().configureEach {
+                                    appDirectory.set(file("src/app"))
+                                }
 
-              tasks.register<Ear>("otherEar") {
-              }
-              """
-          )
+                                tasks.register<Ear>("otherEar") {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void projectReceiverInSubprojectsAsLastStatement() {
         rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'war'
-                  project.webAppDirName = "src/${project.name}"
-              }
-              """,
-            """
-              subprojects {
-                  apply plugin: 'war'
-                  war {
-                      webAppDirectory = file("src/${project.name}")
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                subprojects {
+                                    apply plugin: 'war'
+                                    project.webAppDirName = "src/${project.name}"
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    apply plugin: 'war'
+                                    war {
+                                        webAppDirectory = file("src/${project.name}")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void libDirNameMovesIntoTheEarTask() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'ear'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'ear'
+                                }
 
-              libDirName = 'myLib'
-              """,
-            """
-              plugins {
-                  id 'ear'
-              }
+                                libDirName = 'myLib'
+                                """,
+                        """
+                                plugins {
+                                    id 'ear'
+                                }
 
-              ear {
-                  libDirName = 'myLib'
-              }
-              """
-          )
+                                ear {
+                                    libDirName = 'myLib'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void libDirNameInKotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  id("ear")
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("ear")
+                                }
 
-              libDirName = "myLib"
-              """,
-            """
-              plugins {
-                  id("ear")
-              }
+                                libDirName = "myLib"
+                                """,
+                        """
+                                plugins {
+                                    id("ear")
+                                }
 
-              tasks.ear {
-                  libDirName = "myLib"
-              }
-              """
-          )
+                                tasks.ear {
+                                    libDirName = "myLib"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineValueKeepsItsOwnIndentation() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'war'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'war'
+                                }
 
-              webAppDirName = 'src/' +
-                  'main/webapp'
-              """,
-            """
-              plugins {
-                  id 'war'
-              }
+                                webAppDirName = 'src/' +
+                                    'main/webapp'
+                                """,
+                        """
+                                plugins {
+                                    id 'war'
+                                }
 
-              war {
-                  webAppDirectory = file('src/' +
-                      'main/webapp')
-              }
-              """
-          )
+                                war {
+                                    webAppDirectory = file('src/' +
+                                        'main/webapp')
+                                }
+                                """
+                )
         );
     }
 
@@ -375,80 +375,80 @@ class UseTaskPropertiesForPluginConventionsTest implements RewriteTest {
         @Test
         void doNotChangeNonLiteralProjectReportDirName() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: 'project-report'
+                    buildGradle(
+                            """
+                                    apply plugin: 'project-report'
 
-                  projectReportDirName = "custom-${version}"
-                  """
-              )
+                                    projectReportDirName = "custom-${version}"
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOwnVariableOrExtraProperty() {
             rewriteRun(
-              buildGradle(
-                """
-                  def appDirName = 'x'
-                  appDirName = 'y'
-                  ext.webAppDirName = 'z'
-                  webAppDirName = 'w'
-                  ext {
-                      projectReportDirName = 'v'
-                  }
-                  projectReportDirName = 'u'
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def appDirName = 'x'
+                                    appDirName = 'y'
+                                    ext.webAppDirName = 'z'
+                                    webAppDirName = 'w'
+                                    ext {
+                                        projectReportDirName = 'v'
+                                    }
+                                    projectReportDirName = 'u'
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeInsideOtherBlocks() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: 'war'
+                    buildGradle(
+                            """
+                                    apply plugin: 'war'
 
-                  tasks.register('custom') {
-                      webAppDirName = 'x'
-                  }
-                  someExtension.appDirName = 'y'
-                  println webAppDirName
-                  """
-              )
+                                    tasks.register('custom') {
+                                        webAppDirName = 'x'
+                                    }
+                                    someExtension.appDirName = 'y'
+                                    println webAppDirName
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAlreadyMigrated() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'war'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'war'
+                                    }
 
-                  war {
-                      webAppDirectory = file('src/web')
-                  }
-                  """
-              )
+                                    war {
+                                        webAppDirectory = file('src/web')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAScriptsOwnLibDirName() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'ear'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'ear'
+                                    }
 
-                  def libDirName = 'mine'
-                  """
-              )
+                                    def libDirName = 'mine'
+                                    """
+                    )
             );
         }
     }

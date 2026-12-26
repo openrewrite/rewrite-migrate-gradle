@@ -35,94 +35,94 @@ class UseProjectPathForDependencyNotationTest implements RewriteTest {
     @Test
     void localVariable() {
         rewriteRun(
-          buildGradle(
-            """
-              def someProject = project(":some-project")
-              dependencies {
-                  implementation(someProject)
-                  testImplementation someProject
-              }
-              """,
-            """
-              def someProject = project(":some-project")
-              dependencies {
-                  implementation(project(":some-project"))
-                  testImplementation project(":some-project")
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                def someProject = project(":some-project")
+                                dependencies {
+                                    implementation(someProject)
+                                    testImplementation someProject
+                                }
+                                """,
+                        """
+                                def someProject = project(":some-project")
+                                dependencies {
+                                    implementation(project(":some-project"))
+                                    testImplementation project(":some-project")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsConfigurationClosureAndAdd() {
         rewriteRun(
-          buildGradle(
-            """
-              def sub = project(':sub')
-              dependencies {
-                  implementation(sub) {
-                      transitive = false
-                  }
-                  add('api', sub)
-              }
-              """,
-            """
-              def sub = project(':sub')
-              dependencies {
-                  implementation(project(':sub')) {
-                      transitive = false
-                  }
-                  add('api', project(':sub'))
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                def sub = project(':sub')
+                                dependencies {
+                                    implementation(sub) {
+                                        transitive = false
+                                    }
+                                    add('api', sub)
+                                }
+                                """,
+                        """
+                                def sub = project(':sub')
+                                dependencies {
+                                    implementation(project(':sub')) {
+                                        transitive = false
+                                    }
+                                    add('api', project(':sub'))
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrappedNotations() {
         rewriteRun(
-          buildGradle(
-            """
-              def sub = project(':sub')
-              dependencies {
-                  implementation(platform(sub))
-                  testImplementation(testFixtures(sub))
-              }
-              """,
-            """
-              def sub = project(':sub')
-              dependencies {
-                  implementation(platform(project(':sub')))
-                  testImplementation(testFixtures(project(':sub')))
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                def sub = project(':sub')
+                                dependencies {
+                                    implementation(platform(sub))
+                                    testImplementation(testFixtures(sub))
+                                }
+                                """,
+                        """
+                                def sub = project(':sub')
+                                dependencies {
+                                    implementation(platform(project(':sub')))
+                                    testImplementation(testFixtures(project(':sub')))
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              val sub = project(":sub")
-              dependencies {
-                  implementation(sub)
-                  "api"(sub)
-                  add("runtimeOnly", sub)
-              }
-              """,
-            """
-              val sub = project(":sub")
-              dependencies {
-                  implementation(project(":sub"))
-                  "api"(project(":sub"))
-                  add("runtimeOnly", project(":sub"))
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                val sub = project(":sub")
+                                dependencies {
+                                    implementation(sub)
+                                    "api"(sub)
+                                    add("runtimeOnly", sub)
+                                }
+                                """,
+                        """
+                                val sub = project(":sub")
+                                dependencies {
+                                    implementation(project(":sub"))
+                                    "api"(project(":sub"))
+                                    add("runtimeOnly", project(":sub"))
+                                }
+                                """
+                )
         );
     }
 
@@ -132,96 +132,96 @@ class UseProjectPathForDependencyNotationTest implements RewriteTest {
         @Test
         void unchangedProjectsOfUnknownPath() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects.each {
-                      dependencies {
-                          implementation it
-                      }
-                  }
-                  subprojects.each { sub ->
-                      dependencies {
-                          implementation sub
-                      }
-                  }
-                  dependencies {
-                      implementation rootProject
-                      implementation project.parent
-                      implementation project
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects.each {
+                                        dependencies {
+                                            implementation it
+                                        }
+                                    }
+                                    subprojects.each { sub ->
+                                        dependencies {
+                                            implementation sub
+                                        }
+                                    }
+                                    dependencies {
+                                        implementation rootProject
+                                        implementation project.parent
+                                        implementation project
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedOtherInitializers() {
             rewriteRun(
-              buildGradle(
-                """
-                  def a = findProject(':a')
-                  def path = ':b'
-                  def b = project(path)
-                  def c = project(path: ':c')
-                  def d = project('relative')
-                  def e = rootProject.project(':e')
-                  dependencies {
-                      implementation a
-                      implementation b
-                      implementation c
-                      implementation d
-                      implementation e
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def a = findProject(':a')
+                                    def path = ':b'
+                                    def b = project(path)
+                                    def c = project(path: ':c')
+                                    def d = project('relative')
+                                    def e = rootProject.project(':e')
+                                    dependencies {
+                                        implementation a
+                                        implementation b
+                                        implementation c
+                                        implementation d
+                                        implementation e
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedReassigned() {
             rewriteRun(
-              buildGradle(
-                """
-                  def sub = project(':a')
-                  sub = project(':b')
-                  dependencies {
-                      implementation sub
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def sub = project(':a')
+                                    sub = project(':b')
+                                    dependencies {
+                                        implementation sub
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedShadowed() {
             rewriteRun(
-              buildGradle(
-                """
-                  def sub = project(':a')
-                  allprojects.each { sub ->
-                      dependencies {
-                          implementation sub
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def sub = project(':a')
+                                    allprojects.each { sub ->
+                                        dependencies {
+                                            implementation sub
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedOutsideDependencies() {
             rewriteRun(
-              buildGradle(
-                """
-                  def sub = project(':a')
-                  println(sub)
-                  evaluationDependsOn(sub.path)
-                  dependencies {
-                      implementation sub.files('x.jar')
-                      components.all(sub)
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def sub = project(':a')
+                                    println(sub)
+                                    evaluationDependsOn(sub.path)
+                                    dependencies {
+                                        implementation sub.files('x.jar')
+                                        components.all(sub)
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -35,209 +35,209 @@ class RemoveConfigurationVisibleTest implements RewriteTest {
     @Test
     void groovyConfigurationsBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              configurations {
-                  foo {
-                      visible = false
-                      canBeConsumed = false
-                  }
-                  bar {
-                      canBeConsumed = false
-                      visible true
-                  }
-              }
-              """,
-            """
-              configurations {
-                  foo {
-                      canBeConsumed = false
-                  }
-                  bar {
-                      canBeConsumed = false
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                configurations {
+                                    foo {
+                                        visible = false
+                                        canBeConsumed = false
+                                    }
+                                    bar {
+                                        canBeConsumed = false
+                                        visible true
+                                    }
+                                }
+                                """,
+                        """
+                                configurations {
+                                    foo {
+                                        canBeConsumed = false
+                                    }
+                                    bar {
+                                        canBeConsumed = false
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyKeepsAConfigurationBlockThatDeclaresTheConfiguration() {
         rewriteRun(
-          buildGradle(
-            """
-              configurations {
-                  foo {
-                      visible = false
-                  }
-              }
-              """,
-            """
-              configurations {
-                  foo {
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                configurations {
+                                    foo {
+                                        visible = false
+                                    }
+                                }
+                                """,
+                        """
+                                configurations {
+                                    foo {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyKeepsCreate() {
         rewriteRun(
-          buildGradle(
-            """
-              configurations.create('foo') {
-                  visible = false
-              }
-              """,
-            """
-              configurations.create('foo') {
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                configurations.create('foo') {
+                                    visible = false
+                                }
+                                """,
+                        """
+                                configurations.create('foo') {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyExistingConfiguration() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
-              configurations.compileClasspath.visible = false
-              configurations.runtimeClasspath.setVisible(false)
-              configurations.all {
-                  it.visible = true
-                  transitive = false
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
-              configurations.all {
-                  transitive = false
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
+                                configurations.compileClasspath.visible = false
+                                configurations.runtimeClasspath.setVisible(false)
+                                configurations.all {
+                                    it.visible = true
+                                    transitive = false
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
+                                configurations.all {
+                                    transitive = false
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyDropsABlockLeftEmptyOnAnExistingConfiguration() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              configurations.named('runtimeClasspath') {
-                  visible = false
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
-              """
-          )
+                                configurations.named('runtimeClasspath') {
+                                    visible = false
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinConfigurationsBlock() {
         rewriteRun(
-          buildGradleKts(
-            """
-              configurations {
-                  create("foo") {
-                      isVisible = false
-                      isCanBeConsumed = false
-                  }
-              }
-              """,
-            """
-              configurations {
-                  create("foo") {
-                      isCanBeConsumed = false
-                  }
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                configurations {
+                                    create("foo") {
+                                        isVisible = false
+                                        isCanBeConsumed = false
+                                    }
+                                }
+                                """,
+                        """
+                                configurations {
+                                    create("foo") {
+                                        isCanBeConsumed = false
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinRegisterAndCreating() {
         rewriteRun(
-          buildGradleKts(
-            """
-              configurations.register("foo") {
-                  isCanBeConsumed = false
-                  isVisible = false
-              }
-              val bar by configurations.creating {
-                  isVisible = false
-                  isCanBeConsumed = false
-              }
-              """,
-            """
-              configurations.register("foo") {
-                  isCanBeConsumed = false
-              }
-              val bar by configurations.creating {
-                  isCanBeConsumed = false
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                configurations.register("foo") {
+                                    isCanBeConsumed = false
+                                    isVisible = false
+                                }
+                                val bar by configurations.creating {
+                                    isVisible = false
+                                    isCanBeConsumed = false
+                                }
+                                """,
+                        """
+                                configurations.register("foo") {
+                                    isCanBeConsumed = false
+                                }
+                                val bar by configurations.creating {
+                                    isCanBeConsumed = false
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinExistingConfiguration() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
-              configurations.getByName("compileClasspath").isVisible = false
-              configurations.all {
-                  isVisible = true
-                  isTransitive = false
-              }
-              """,
-            """
-              plugins {
-                  java
-              }
-              configurations.all {
-                  isTransitive = false
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                }
+                                configurations.getByName("compileClasspath").isVisible = false
+                                configurations.all {
+                                    isVisible = true
+                                    isTransitive = false
+                                }
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
+                                configurations.all {
+                                    isTransitive = false
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDoNotDeleteTheCreationOfAConfiguration() {
         rewriteRun(
-          buildGradleKts(
-            """
-              configurations.maybeCreate("foo").apply {
-                  isVisible = false
-              }
-              """,
-            """
-              configurations.maybeCreate("foo").apply {
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                configurations.maybeCreate("foo").apply {
+                                    isVisible = false
+                                }
+                                """,
+                        """
+                                configurations.maybeCreate("foo").apply {
+                                }
+                                """
+                )
         );
     }
 
@@ -247,87 +247,87 @@ class RemoveConfigurationVisibleTest implements RewriteTest {
         @Test
         void doNotDeleteTheCreationOfAConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  configurations.create('foo').visible = false
-                  configurations.maybeCreate('bar').setVisible(false)
-                  """
-              )
+                    buildGradle(
+                            """
+                                    configurations.create('foo').visible = false
+                                    configurations.maybeCreate('bar').setVisible(false)
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAScriptsOwnVisible() {
             rewriteRun(
-              buildGradle(
-                """
-                  def visible = true
-                  visible = false
-                  ext.visible = false
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def visible = true
+                                    visible = false
+                                    ext.visible = false
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeVisibleOutsideAConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  tasks.register('dialog') {
-                      visible = false
-                  }
-                  splash {
-                      visible = false
-                      visible true
-                  }
-                  window.visible = false
-                  window.setVisible(false)
-                  """
-              )
+                    buildGradle(
+                            """
+                                    tasks.register('dialog') {
+                                        visible = false
+                                    }
+                                    splash {
+                                        visible = false
+                                        visible true
+                                    }
+                                    window.visible = false
+                                    window.setVisible(false)
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAKotlinIsVisibleOutsideAConfiguration() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  var isVisible = true
-                  isVisible = false
-                  window.isVisible = false
-                  splash {
-                      isVisible = false
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    var isVisible = true
+                                    isVisible = false
+                                    window.isVisible = false
+                                    splash {
+                                        isVisible = false
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAReadOfVisible() {
             rewriteRun(
-              buildGradle(
-                """
-                  def shown = configurations.compileClasspath.visible
-                  println(configurations.runtimeClasspath.visible)
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def shown = configurations.compileClasspath.visible
+                                    println(configurations.runtimeClasspath.visible)
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSomeOtherPropertyOfAConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  configurations {
-                      foo {
-                          transitive = false
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    configurations {
+                                        foo {
+                                            transitive = false
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

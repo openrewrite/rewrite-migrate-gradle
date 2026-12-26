@@ -34,33 +34,33 @@ class EnableGradleConfigurationCacheTest implements RewriteTest {
     @Test
     void enablesConfigurationCache() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }"),
-          properties(
-            //language=properties
-            """
-              org.gradle.caching=true
-              """,
-            //language=properties
-            """
-              org.gradle.caching=true
-              org.gradle.configuration-cache=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                buildGradle("plugins { id 'java' }"),
+                properties(
+                        //language=properties
+                        """
+                                org.gradle.caching=true
+                                """,
+                        //language=properties
+                        """
+                                org.gradle.caching=true
+                                org.gradle.configuration-cache=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
     @Test
     void noChangeWhenAlreadyEnabled() {
         rewriteRun(
-          buildGradle("plugins { id 'java' }"),
-          properties(
-            //language=properties
-            """
-              org.gradle.configuration-cache=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                buildGradle("plugins { id 'java' }"),
+                properties(
+                        //language=properties
+                        """
+                                org.gradle.configuration-cache=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 }

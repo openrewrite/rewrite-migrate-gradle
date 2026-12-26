@@ -26,7 +26,7 @@ import java.util.List;
 /// as a real build would, so that version selectors such as `1.0.x` resolve without running the Tooling API.
 public final class GradleProjectMarkers {
     private static final MavenRepository PLUGIN_PORTAL = new MavenRepository(
-      "Gradle Central Plugin Repository", "https://plugins.gradle.org/m2", "true", "false", true, null, null, null, null);
+            "Gradle Central Plugin Repository", "https://plugins.gradle.org/m2", "true", "false", true, null, null, null, null);
 
     private GradleProjectMarkers() {
     }
@@ -37,9 +37,9 @@ public final class GradleProjectMarkers {
 
     public static GradleProject project() {
         return GradleProject.builder()
-          .id(Tree.randomId())
-          .buildscript(buildscript())
-          .mavenRepositories(List.of(MavenRepository.MAVEN_CENTRAL))
-          .build();
+                .id(Tree.randomId())
+                .buildscript(buildscript())
+                .mavenRepositories(List.of(MavenRepository.MAVEN_CENTRAL))
+                .build();
     }
 }

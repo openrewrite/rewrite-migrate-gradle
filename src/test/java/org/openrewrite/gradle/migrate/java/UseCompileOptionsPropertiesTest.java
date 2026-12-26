@@ -35,125 +35,125 @@ class UseCompileOptionsPropertiesTest implements RewriteTest {
     @Test
     void guideExample() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(JavaCompile) {
-                  options.define(encoding: 'UTF-8')
-                  options.fork(memoryMaximumSize: '1G')
-                  options.debug(debugLevel: 'lines')
-              }
-              """,
-            """
-              tasks.withType(JavaCompile) {
-                  options.encoding = 'UTF-8'
-                  options.fork = true
-                  options.forkOptions.memoryMaximumSize = '1G'
-                  options.debug = true
-                  options.debugOptions.debugLevel = 'lines'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(JavaCompile) {
+                                    options.define(encoding: 'UTF-8')
+                                    options.fork(memoryMaximumSize: '1G')
+                                    options.debug(debugLevel: 'lines')
+                                }
+                                """,
+                        """
+                                tasks.withType(JavaCompile) {
+                                    options.encoding = 'UTF-8'
+                                    options.fork = true
+                                    options.forkOptions.memoryMaximumSize = '1G'
+                                    options.debug = true
+                                    options.debugOptions.debugLevel = 'lines'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void severalEntries() {
         rewriteRun(
-          buildGradle(
-            """
-              compileJava {
-                  options.fork(memoryInitialSize: '256m', memoryMaximumSize: '1G')
-                  println 'after'
-              }
-              """,
-            """
-              compileJava {
-                  options.fork = true
-                  options.forkOptions.memoryInitialSize = '256m'
-                  options.forkOptions.memoryMaximumSize = '1G'
-                  println 'after'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                compileJava {
+                                    options.fork(memoryInitialSize: '256m', memoryMaximumSize: '1G')
+                                    println 'after'
+                                }
+                                """,
+                        """
+                                compileJava {
+                                    options.fork = true
+                                    options.forkOptions.memoryInitialSize = '256m'
+                                    options.forkOptions.memoryMaximumSize = '1G'
+                                    println 'after'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void topLevelQualifiedReceiver() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              compileJava.options.fork(memoryMaximumSize: '1G')
-              tasks.compileTestJava.options.define(encoding: 'UTF-8')
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                compileJava.options.fork(memoryMaximumSize: '1G')
+                                tasks.compileTestJava.options.define(encoding: 'UTF-8')
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              compileJava.options.fork = true
-              compileJava.options.forkOptions.memoryMaximumSize = '1G'
-              tasks.compileTestJava.options.encoding = 'UTF-8'
-              """
-          )
+                                compileJava.options.fork = true
+                                compileJava.options.forkOptions.memoryMaximumSize = '1G'
+                                tasks.compileTestJava.options.encoding = 'UTF-8'
+                                """
+                )
         );
     }
 
     @Test
     void groovyCompileOptions() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(GroovyCompile).configureEach {
-                  groovyOptions.fork(memoryMaximumSize: '1G')
-              }
-              """,
-            """
-              tasks.withType(GroovyCompile).configureEach {
-                  groovyOptions.fork = true
-                  groovyOptions.forkOptions.memoryMaximumSize = '1G'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(GroovyCompile).configureEach {
+                                    groovyOptions.fork(memoryMaximumSize: '1G')
+                                }
+                                """,
+                        """
+                                tasks.withType(GroovyCompile).configureEach {
+                                    groovyOptions.fork = true
+                                    groovyOptions.forkOptions.memoryMaximumSize = '1G'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void singleLineBlockStaysOnOneLine() {
         rewriteRun(
-          buildGradle(
-            """
-              compileJava { options.fork(memoryMaximumSize: '256m') }
-              """,
-            """
-              compileJava { options.fork = true; options.forkOptions.memoryMaximumSize = '256m' }
-              """
-          )
+                buildGradle(
+                        """
+                                compileJava { options.fork(memoryMaximumSize: '256m') }
+                                """,
+                        """
+                                compileJava { options.fork = true; options.forkOptions.memoryMaximumSize = '256m' }
+                                """
+                )
         );
     }
 
     @Test
     void namedTaskAndMapLiteral() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.named('compileJava') {
-                  options.debug([debugLevel: 'lines'])
-                  println 'after'
-              }
-              """,
-            """
-              tasks.named('compileJava') {
-                  options.debug = true
-                  options.debugOptions.debugLevel = 'lines'
-                  println 'after'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.named('compileJava') {
+                                    options.debug([debugLevel: 'lines'])
+                                    println 'after'
+                                }
+                                """,
+                        """
+                                tasks.named('compileJava') {
+                                    options.debug = true
+                                    options.debugOptions.debugLevel = 'lines'
+                                    println 'after'
+                                }
+                                """
+                )
         );
     }
 
@@ -163,61 +163,61 @@ class UseCompileOptionsPropertiesTest implements RewriteTest {
         @Test
         void doNotChangeMapInVariable() {
             rewriteRun(
-              buildGradle(
-                """
-                  def forkArgs = [memoryMaximumSize: '1G']
-                  tasks.withType(JavaCompile) {
-                      options.fork(forkArgs)
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def forkArgs = [memoryMaximumSize: '1G']
+                                    tasks.withType(JavaCompile) {
+                                        options.fork(forkArgs)
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOtherOwners() {
             rewriteRun(
-              buildGradle(
-                """
-                  options.fork(memoryMaximumSize: '1G')
-                  custom {
-                      options.define(encoding: 'UTF-8')
-                  }
-                  tasks.withType(Javadoc) {
-                      options.define(encoding: 'UTF-8')
-                  }
-                  someOtherTask.options.fork(a: 1)
-                  """
-              )
+                    buildGradle(
+                            """
+                                    options.fork(memoryMaximumSize: '1G')
+                                    custom {
+                                        options.define(encoding: 'UTF-8')
+                                    }
+                                    tasks.withType(Javadoc) {
+                                        options.define(encoding: 'UTF-8')
+                                    }
+                                    someOtherTask.options.fork(a: 1)
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAlreadyMigratedOrOtherMethods() {
             rewriteRun(
-              buildGradle(
-                """
-                  tasks.withType(JavaCompile) {
-                      options.fork = true
-                      options.forkOptions.memoryMaximumSize = '1G'
-                      options.compilerArgs.add('-parameters')
-                      fork(memoryMaximumSize: '1G')
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    tasks.withType(JavaCompile) {
+                                        options.fork = true
+                                        options.forkOptions.memoryMaximumSize = '1G'
+                                        options.compilerArgs.add('-parameters')
+                                        fork(memoryMaximumSize: '1G')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeKotlin() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  tasks.withType<JavaCompile> {
-                      options.fork(mapOf("memoryMaximumSize" to "1G"))
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    tasks.withType<JavaCompile> {
+                                        options.fork(mapOf("memoryMaximumSize" to "1G"))
+                                    }
+                                    """
+                    )
             );
         }
     }

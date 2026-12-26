@@ -35,177 +35,177 @@ class ReplaceBuiltInWrapperTaskTest implements RewriteTest {
     @Test
     void taskDeclaration() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              task wrapper(type: Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                task wrapper(type: Wrapper) {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              wrapper {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          )
+                                wrapper {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void containerRegister() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('wrapper', Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              """,
-            """
-              wrapper {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('wrapper', Wrapper) {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """,
+                        """
+                                wrapper {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void containerCreate() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.create("wrapper", Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              """,
-            """
-              wrapper {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.create("wrapper", Wrapper) {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """,
+                        """
+                                wrapper {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void qualifiedType() {
         rewriteRun(
-          buildGradle(
-            """
-              task wrapper(type: org.gradle.api.tasks.wrapper.Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              """,
-            """
-              wrapper {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                task wrapper(type: org.gradle.api.tasks.wrapper.Wrapper) {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """,
+                        """
+                                wrapper {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void declarationWithoutConfigurationIsRemoved() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              task wrapper(type: Wrapper)
+                                task wrapper(type: Wrapper)
 
-              group = 'org.example'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                group = 'org.example'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              group = 'org.example'
-              """
-          )
+                                group = 'org.example'
+                                """
+                )
         );
     }
 
     @Test
     void kotlinTask() {
         rewriteRun(
-          buildGradleKts(
-            """
-              task<Wrapper>("wrapper") {
-                  gradleVersion = "8.14.4"
-              }
-              """,
-            """
-              tasks.wrapper {
-                  gradleVersion = "8.14.4"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                task<Wrapper>("wrapper") {
+                                    gradleVersion = "8.14.4"
+                                }
+                                """,
+                        """
+                                tasks.wrapper {
+                                    gradleVersion = "8.14.4"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinRegister() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.register<Wrapper>("wrapper") {
-                  gradleVersion = "8.14.4"
-              }
-              """,
-            """
-              tasks.wrapper {
-                  gradleVersion = "8.14.4"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks.register<Wrapper>("wrapper") {
+                                    gradleVersion = "8.14.4"
+                                }
+                                """,
+                        """
+                                tasks.wrapper {
+                                    gradleVersion = "8.14.4"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinCreate() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.create<Wrapper>("wrapper") {
-                  gradleVersion = "8.14.4"
-              }
-              """,
-            """
-              tasks.wrapper {
-                  gradleVersion = "8.14.4"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks.create<Wrapper>("wrapper") {
+                                    gradleVersion = "8.14.4"
+                                }
+                                """,
+                        """
+                                tasks.wrapper {
+                                    gradleVersion = "8.14.4"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void composedInGradle5Migration() {
         rewriteRun(
-          spec -> spec.recipeFromResources("org.openrewrite.gradle.migrate.MigrateToGradle5"),
-          buildGradle(
-            """
-              task wrapper(type: Wrapper) {
-                  gradleVersion = '8.14.4'
-              }
-              """,
-            """
-              wrapper {
-                  gradleVersion = '8.14.4'
-              }
-              """
-          )
+                spec -> spec.recipeFromResources("org.openrewrite.gradle.migrate.MigrateToGradle5"),
+                buildGradle(
+                        """
+                                task wrapper(type: Wrapper) {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """,
+                        """
+                                wrapper {
+                                    gradleVersion = '8.14.4'
+                                }
+                                """
+                )
         );
     }
 
@@ -215,100 +215,100 @@ class ReplaceBuiltInWrapperTaskTest implements RewriteTest {
         @Test
         void doNotChangeSubproject() {
             rewriteRun(
-              buildGradle(
-                """
-                  task wrapper(type: Wrapper) {
-                      gradleVersion = '8.14.4'
-                  }
-                  """,
-                spec -> spec.path("sub/build.gradle")
-              ),
-              buildGradleKts(
-                """
-                  task<Wrapper>("wrapper") {
-                      gradleVersion = "8.14.4"
-                  }
-                  """,
-                spec -> spec.path("sub/build.gradle.kts")
-              )
+                    buildGradle(
+                            """
+                                    task wrapper(type: Wrapper) {
+                                        gradleVersion = '8.14.4'
+                                    }
+                                    """,
+                            spec -> spec.path("sub/build.gradle")
+                    ),
+                    buildGradleKts(
+                            """
+                                    task<Wrapper>("wrapper") {
+                                        gradleVersion = "8.14.4"
+                                    }
+                                    """,
+                            spec -> spec.path("sub/build.gradle.kts")
+                    )
             );
         }
 
         @Test
         void doNotChangeNestedDeclaration() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      task wrapper(type: Wrapper) {
-                          gradleVersion = '8.14.4'
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        task wrapper(type: Wrapper) {
+                                            gradleVersion = '8.14.4'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeDeclarationWithOtherArguments() {
             rewriteRun(
-              buildGradle(
-                """
-                  task wrapper(type: Wrapper, group: 'build') {
-                      gradleVersion = '8.14.4'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    task wrapper(type: Wrapper, group: 'build') {
+                                        gradleVersion = '8.14.4'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOtherTasksOrTypes() {
             rewriteRun(
-              buildGradle(
-                """
-                  task updateWrapper(type: Wrapper) {
-                      gradleVersion = '8.14.4'
-                  }
-                  task wrapper(type: MyWrapper) {
-                  }
-                  task init(type: Copy) {
-                  }
-                  tasks.register('foo', Wrapper)
-                  tasks.named('wrapper', Wrapper) {
-                      gradleVersion = '8.14.4'
-                  }
-                  wrapper {
-                      gradleVersion = '8.14.4'
-                  }
-                  """
-              ),
-              buildGradleKts(
-                """
-                  tasks.register<Wrapper>("updateWrapper") {
-                      gradleVersion = "8.14.4"
-                  }
-                  tasks.wrapper {
-                      gradleVersion = "8.14.4"
-                  }
-                  tasks.named<Wrapper>("wrapper") {
-                      gradleVersion = "8.14.4"
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    task updateWrapper(type: Wrapper) {
+                                        gradleVersion = '8.14.4'
+                                    }
+                                    task wrapper(type: MyWrapper) {
+                                    }
+                                    task init(type: Copy) {
+                                    }
+                                    tasks.register('foo', Wrapper)
+                                    tasks.named('wrapper', Wrapper) {
+                                        gradleVersion = '8.14.4'
+                                    }
+                                    wrapper {
+                                        gradleVersion = '8.14.4'
+                                    }
+                                    """
+                    ),
+                    buildGradleKts(
+                            """
+                                    tasks.register<Wrapper>("updateWrapper") {
+                                        gradleVersion = "8.14.4"
+                                    }
+                                    tasks.wrapper {
+                                        gradleVersion = "8.14.4"
+                                    }
+                                    tasks.named<Wrapper>("wrapper") {
+                                        gradleVersion = "8.14.4"
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenImportedFromElsewhere() {
             rewriteRun(
-              buildGradle(
-                """
-                  import com.acme.Wrapper
+                    buildGradle(
+                            """
+                                    import com.acme.Wrapper
 
-                  task wrapper(type: Wrapper)
-                  """
-              )
+                                    task wrapper(type: Wrapper)
+                                    """
+                    )
             );
         }
     }

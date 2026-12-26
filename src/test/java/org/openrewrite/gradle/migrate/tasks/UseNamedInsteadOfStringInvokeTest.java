@@ -35,40 +35,40 @@ class UseNamedInsteadOfStringInvokeTest implements RewriteTest {
     @Test
     void statementAndValue() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks {
-                  "wrapper"()
-                  val other = "clean"()
-                  println(other.name)
-              }
-              """,
-            """
-              tasks {
-                  named("wrapper")
-                  val other = named("clean")
-                  println(other.name)
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks {
+                                    "wrapper"()
+                                    val other = "clean"()
+                                    println(other.name)
+                                }
+                                """,
+                        """
+                                tasks {
+                                    named("wrapper")
+                                    val other = named("clean")
+                                    println(other.name)
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void chainedAndOtherContainers() {
         rewriteRun(
-          buildGradleKts(
-            """
-              configurations {
-                  "implementation"().get()
-              }
-              """,
-            """
-              configurations {
-                  named("implementation").get()
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                configurations {
+                                    "implementation"().get()
+                                }
+                                """,
+                        """
+                                configurations {
+                                    named("implementation").get()
+                                }
+                                """
+                )
         );
     }
 
@@ -78,45 +78,45 @@ class UseNamedInsteadOfStringInvokeTest implements RewriteTest {
         @Test
         void doNotChangeSupportedForms() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  tasks {
-                      "wrapper"(Wrapper::class)
-                      "wrapper"(Wrapper::class) {
-                      }
-                      "wrapper" {
-                      }
-                  }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    tasks {
+                                        "wrapper"(Wrapper::class)
+                                        "wrapper"(Wrapper::class) {
+                                        }
+                                        "wrapper" {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeGroovy() {
             rewriteRun(
-              buildGradle(
-                """
-                  def x = 'wrapper'.invoke()
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def x = 'wrapper'.invoke()
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeGroovyBuilderInvocations() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  extensions.findByName("mavenPublishing")?.withGroovyBuilder {
-                      "signAllPublications"()
+                    buildGradleKts(
+                            """
+                                    extensions.findByName("mavenPublishing")?.withGroovyBuilder {
+                                        "signAllPublications"()
 
-                      "pom" {
-                          setProperty("name", "Example")
-                      }
-                  }
-                  """
-              )
+                                        "pom" {
+                                            setProperty("name", "Example")
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

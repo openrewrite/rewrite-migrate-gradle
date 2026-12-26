@@ -31,128 +31,128 @@ class GradleBestPracticesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.gradle.migrate.GradleBestPractices")
-          .allSources(source -> source.markers(GradleProjectMarkers.project()));
+                .allSources(source -> source.markers(GradleProjectMarkers.project()));
     }
 
     @DocumentExample
     @Test
     void groovyBuild() {
         rewriteRun(
-          settingsGradle(
-            """
-              include 'app'
-              """
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-                  id 'java-library'
-              }
+                settingsGradle(
+                        """
+                                include 'app'
+                                """
+                ),
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api 'com.google.guava:guava:33.0.0-jre'
-                  testImplementation 'com.google.guava:guava:33.0.0-jre'
-              }
+                                dependencies {
+                                    api 'com.google.guava:guava:33.0.0-jre'
+                                    testImplementation 'com.google.guava:guava:33.0.0-jre'
+                                }
 
-              task hello {
-                  doLast { println 'hello' }
-              }
-              """,
-            """
-              plugins {
-                  id 'java-library'
-              }
+                                task hello {
+                                    doLast { println 'hello' }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api 'com.google.guava:guava:33.0.0-jre'
-                  testImplementation 'com.google.guava:guava:33.0.0-jre'
-              }
+                                dependencies {
+                                    api 'com.google.guava:guava:33.0.0-jre'
+                                    testImplementation 'com.google.guava:guava:33.0.0-jre'
+                                }
 
-              tasks.register("hello") {
-                  doLast { println 'hello' }
-              }
-              """
-          ),
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g
-              """,
-            """
-              org.gradle.caching=true
-              org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
-              org.gradle.parallel=true
-              org.gradle.tooling.parallel=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                                tasks.register("hello") {
+                                    doLast { println 'hello' }
+                                }
+                                """
+                ),
+                properties(
+                        """
+                                org.gradle.jvmargs=-Xmx2g
+                                """,
+                        """
+                                org.gradle.caching=true
+                                org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+                                org.gradle.parallel=true
+                                org.gradle.tooling.parallel=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
     @Test
     void kotlinBuild() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              rootProject.name = "example"
-              """,
-            """
-              rootProject.name = "example"
+                settingsGradleKts(
+                        """
+                                rootProject.name = "example"
+                                """,
+                        """
+                                rootProject.name = "example"
 
-              dependencyResolutionManagement {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-                  `java-library`
-              }
+                                dependencyResolutionManagement {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
+                                """
+                ),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `java-library`
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  api("com.google.guava:guava:33.0.0-jre")
-                  testImplementation("com.google.guava:guava:33.0.0-jre")
-              }
-              """,
-            """
-              plugins {
-                  `java-library`
-              }
+                                dependencies {
+                                    api("com.google.guava:guava:33.0.0-jre")
+                                    testImplementation("com.google.guava:guava:33.0.0-jre")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              dependencies {
-                  api("com.google.guava:guava:33.0.0-jre")
-                  testImplementation("com.google.guava:guava:33.0.0-jre")
-              }
-              """
-          ),
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g
-              """,
-            """
-              org.gradle.caching=true
-              org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
-              org.gradle.parallel=true
-              org.gradle.tooling.parallel=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                                dependencies {
+                                    api("com.google.guava:guava:33.0.0-jre")
+                                    testImplementation("com.google.guava:guava:33.0.0-jre")
+                                }
+                                """
+                ),
+                properties(
+                        """
+                                org.gradle.jvmargs=-Xmx2g
+                                """,
+                        """
+                                org.gradle.caching=true
+                                org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+                                org.gradle.parallel=true
+                                org.gradle.tooling.parallel=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 }

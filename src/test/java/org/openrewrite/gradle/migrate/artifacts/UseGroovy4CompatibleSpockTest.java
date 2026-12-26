@@ -34,86 +34,86 @@ class UseGroovy4CompatibleSpockTest implements RewriteTest {
     @Test
     void switchToTheGroovy4Variant() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'groovy'
-                  id 'java-gradle-plugin'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'groovy'
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  testImplementation('org.spockframework:spock-core:2.0-groovy-3.0') {
-                      exclude group: 'org.codehaus.groovy'
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'groovy'
-                  id 'java-gradle-plugin'
-              }
+                                dependencies {
+                                    testImplementation('org.spockframework:spock-core:2.0-groovy-3.0') {
+                                        exclude group: 'org.codehaus.groovy'
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'groovy'
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  testImplementation('org.spockframework:spock-core:2.5-groovy-4.0') {
-                      exclude group: 'org.codehaus.groovy'
-                  }
-              }
-              """
-          )
+                                dependencies {
+                                    testImplementation('org.spockframework:spock-core:2.5-groovy-4.0') {
+                                        exclude group: 'org.codehaus.groovy'
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepTheSpockVersionThatHasAGroovy4Variant() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-gradle-plugin'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
-                  testImplementation "org.spockframework:spock-junit4:2.3-groovy-3.0"
-              }
-              """,
-            """
-              plugins {
-                  id 'java-gradle-plugin'
-              }
+                                dependencies {
+                                    testImplementation 'org.spockframework:spock-core:2.3-groovy-3.0'
+                                    testImplementation "org.spockframework:spock-junit4:2.3-groovy-3.0"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  testImplementation 'org.spockframework:spock-core:2.3-groovy-4.0'
-                  testImplementation "org.spockframework:spock-junit4:2.3-groovy-4.0"
-              }
-              """
-          )
+                                dependencies {
+                                    testImplementation 'org.spockframework:spock-core:2.3-groovy-4.0'
+                                    testImplementation "org.spockframework:spock-junit4:2.3-groovy-4.0"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void switchAMilestoneToItsOwnGroovy4Variant() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java-gradle-plugin'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  testImplementation 'org.spockframework:spock-core:2.4-M6-groovy-3.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java-gradle-plugin'
-              }
+                                dependencies {
+                                    testImplementation 'org.spockframework:spock-core:2.4-M6-groovy-3.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java-gradle-plugin'
+                                }
 
-              dependencies {
-                  testImplementation 'org.spockframework:spock-core:2.4-M6-groovy-4.0'
-              }
-              """
-          )
+                                dependencies {
+                                    testImplementation 'org.spockframework:spock-core:2.4-M6-groovy-4.0'
+                                }
+                                """
+                )
         );
     }
 
@@ -128,107 +128,108 @@ class UseGroovy4CompatibleSpockTest implements RewriteTest {
         @Test
         void alreadyOnGroovy4() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  dependencies {
-                      testImplementation 'org.spockframework:spock-core:2.3-groovy-4.0'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        testImplementation 'org.spockframework:spock-core:2.3-groovy-4.0'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void spock1HasNoGroovy4Variant() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  dependencies {
-                      testImplementation 'org.spockframework:spock-core:1.3-groovy-2.5'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        testImplementation 'org.spockframework:spock-core:1.3-groovy-2.5'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void theProjectDeclaresItsOwnGroovy() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'groovy'
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'groovy'
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  dependencies {
-                      implementation 'org.codehaus.groovy:groovy:3.0.9'
-                      testImplementation 'org.spockframework:spock-core:2.0-groovy-3.0'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.codehaus.groovy:groovy:3.0.9'
+                                        testImplementation 'org.spockframework:spock-core:2.0-groovy-3.0'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notAPluginProject() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'groovy'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'groovy'
+                                    }
 
-                  dependencies {
-                      testImplementation 'org.spockframework:spock-core:2.0-groovy-3.0'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        testImplementation 'org.spockframework:spock-core:2.0-groovy-3.0'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void theVersionIsNotWrittenInTheNotation() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  ext {
-                      spockVersion = '2.0-groovy-3.0'
-                  }
+                                    ext {
+                                        spockVersion = '2.0-groovy-3.0'
+                                    }
 
-                  dependencies {
-                      testImplementation "org.spockframework:spock-core:$spockVersion"
-                  }
-                  """
-              )
+                                    dependencies {
+                                        testImplementation "org.spockframework:spock-core:$spockVersion"
+                                    }
+                                    """
+                    )
             );
         }
+
         @Test
         void mapNotationIsLeftToDependencyUseStringNotation() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java-gradle-plugin'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java-gradle-plugin'
+                                    }
 
-                  dependencies {
-                      testImplementation group: 'org.spockframework', name: 'spock-core', version: '2.0-groovy-3.0'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        testImplementation group: 'org.spockframework', name: 'spock-core', version: '2.0-groovy-3.0'
+                                    }
+                                    """
+                    )
             );
         }
     }

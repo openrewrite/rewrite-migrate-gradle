@@ -40,278 +40,278 @@ class UseSourceSetDependencyConfigurationsTest implements RewriteTest {
     @Test
     void renamesConfigurationsOfDeclaredSourceSet() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceSets {
-                  intTest {
-                      java.srcDir 'src/intTest/java'
-                  }
-              }
+                                sourceSets {
+                                    intTest {
+                                        java.srcDir 'src/intTest/java'
+                                    }
+                                }
 
-              dependencies {
-                  intTestCompile 'org.junit.jupiter:junit-jupiter-api:5.10.0'
-                  intTestCompile files('libs/a.jar')
-                  intTestCompile fileTree('libs')
-                  intTestCompile gradleTestKit()
-                  intTestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                dependencies {
+                                    intTestCompile 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+                                    intTestCompile files('libs/a.jar')
+                                    intTestCompile fileTree('libs')
+                                    intTestCompile gradleTestKit()
+                                    intTestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceSets {
-                  intTest {
-                      java.srcDir 'src/intTest/java'
-                  }
-              }
+                                sourceSets {
+                                    intTest {
+                                        java.srcDir 'src/intTest/java'
+                                    }
+                                }
 
-              dependencies {
-                  intTestImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
-                  intTestImplementation files('libs/a.jar')
-                  intTestImplementation fileTree('libs')
-                  intTestImplementation gradleTestKit()
-                  intTestRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
-              }
-              """
-          )
+                                dependencies {
+                                    intTestImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+                                    intTestImplementation files('libs/a.jar')
+                                    intTestImplementation fileTree('libs')
+                                    intTestImplementation gradleTestKit()
+                                    intTestRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void bareSourceSetEntry() {
         rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  intTest
-              }
+                buildGradle(
+                        """
+                                sourceSets {
+                                    intTest
+                                }
 
-              dependencies {
-                  intTestCompile files('a.jar')
-              }
-              """,
-            """
-              sourceSets {
-                  intTest
-              }
+                                dependencies {
+                                    intTestCompile files('a.jar')
+                                }
+                                """,
+                        """
+                                sourceSets {
+                                    intTest
+                                }
 
-              dependencies {
-                  intTestImplementation files('a.jar')
-              }
-              """
-          )
+                                dependencies {
+                                    intTestImplementation files('a.jar')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void sourceSetsCreateAndAddForm() {
         rewriteRun(
-          buildGradle(
-            """
-              sourceSets.create('intTest')
+                buildGradle(
+                        """
+                                sourceSets.create('intTest')
 
-              dependencies {
-                  add('intTestCompile', 'a:b:1')
-              }
-              """,
-            """
-              sourceSets.create('intTest')
+                                dependencies {
+                                    add('intTestCompile', 'a:b:1')
+                                }
+                                """,
+                        """
+                                sourceSets.create('intTest')
 
-              dependencies {
-                  add('intTestImplementation', 'a:b:1')
-              }
-              """
-          )
+                                dependencies {
+                                    add('intTestImplementation', 'a:b:1')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void suite() {
         rewriteRun(
-          buildGradle(
-            """
-              testing {
-                  suites {
-                      intTest(JvmTestSuite)
-                  }
-              }
+                buildGradle(
+                        """
+                                testing {
+                                    suites {
+                                        intTest(JvmTestSuite)
+                                    }
+                                }
 
-              dependencies {
-                  intTestCompile files('a.jar')
-              }
-              """,
-            """
-              testing {
-                  suites {
-                      intTest(JvmTestSuite)
-                  }
-              }
+                                dependencies {
+                                    intTestCompile files('a.jar')
+                                }
+                                """,
+                        """
+                                testing {
+                                    suites {
+                                        intTest(JvmTestSuite)
+                                    }
+                                }
 
-              dependencies {
-                  intTestImplementation files('a.jar')
-              }
-              """
-          )
+                                dependencies {
+                                    intTestImplementation files('a.jar')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void extendsFromInConfigurationsBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  intTest
-              }
+                buildGradle(
+                        """
+                                sourceSets {
+                                    intTest
+                                }
 
-              configurations {
-                  intTestCompile.extendsFrom testCompile
-                  intTestRuntime.extendsFrom testRuntime
-              }
-              """,
-            """
-              sourceSets {
-                  intTest
-              }
+                                configurations {
+                                    intTestCompile.extendsFrom testCompile
+                                    intTestRuntime.extendsFrom testRuntime
+                                }
+                                """,
+                        """
+                                sourceSets {
+                                    intTest
+                                }
 
-              configurations {
-                  intTestImplementation.extendsFrom testImplementation
-                  intTestRuntimeOnly.extendsFrom testRuntimeOnly
-              }
-              """
-          )
+                                configurations {
+                                    intTestImplementation.extendsFrom testImplementation
+                                    intTestRuntimeOnly.extendsFrom testRuntimeOnly
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinStringInvokeAndAdd() {
         rewriteRun(
-          buildGradleKts(
-            """
-              sourceSets {
-                  create("intTest")
-              }
+                buildGradleKts(
+                        """
+                                sourceSets {
+                                    create("intTest")
+                                }
 
-              dependencies {
-                  "intTestCompile"(files("a.jar"))
-                  add("intTestRuntime", files("b.jar"))
-              }
-              """,
-            """
-              sourceSets {
-                  create("intTest")
-              }
+                                dependencies {
+                                    "intTestCompile"(files("a.jar"))
+                                    add("intTestRuntime", files("b.jar"))
+                                }
+                                """,
+                        """
+                                sourceSets {
+                                    create("intTest")
+                                }
 
-              dependencies {
-                  "intTestImplementation"(files("a.jar"))
-                  add("intTestRuntimeOnly", files("b.jar"))
-              }
-              """
-          )
+                                dependencies {
+                                    "intTestImplementation"(files("a.jar"))
+                                    add("intTestRuntimeOnly", files("b.jar"))
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDelegatedSourceSet() {
         rewriteRun(
-          buildGradleKts(
-            """
-              val intTest by sourceSets.creating
+                buildGradleKts(
+                        """
+                                val intTest by sourceSets.creating
 
-              dependencies {
-                  "intTestCompile"(files("a.jar"))
-              }
-              """,
-            """
-              val intTest by sourceSets.creating
+                                dependencies {
+                                    "intTestCompile"(files("a.jar"))
+                                }
+                                """,
+                        """
+                                val intTest by sourceSets.creating
 
-              dependencies {
-                  "intTestImplementation"(files("a.jar"))
-              }
-              """
-          )
+                                dependencies {
+                                    "intTestImplementation"(files("a.jar"))
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinTestSuiteAndQualifiedForms() {
         rewriteRun(
-          buildGradleKts(
-            """
-              testing {
-                  suites {
-                      register<JvmTestSuite>("intTest")
-                  }
-              }
+                buildGradleKts(
+                        """
+                                testing {
+                                    suites {
+                                        register<JvmTestSuite>("intTest")
+                                    }
+                                }
 
-              dependencies.add("intTestCompile", files("a.jar"))
-              """,
-            """
-              testing {
-                  suites {
-                      register<JvmTestSuite>("intTest")
-                  }
-              }
+                                dependencies.add("intTestCompile", files("a.jar"))
+                                """,
+                        """
+                                testing {
+                                    suites {
+                                        register<JvmTestSuite>("intTest")
+                                    }
+                                }
 
-              dependencies.add("intTestImplementation", files("a.jar"))
-              """
-          )
+                                dependencies.add("intTestImplementation", files("a.jar"))
+                                """
+                )
         );
     }
 
     @Test
     void qualifiedExtendsFrom() {
         rewriteRun(
-          buildGradle(
-            """
-              sourceSets {
-                  intTest {
-                  }
-              }
+                buildGradle(
+                        """
+                                sourceSets {
+                                    intTest {
+                                    }
+                                }
 
-              configurations.intTestCompile.extendsFrom(configurations.testCompile)
-              """,
-            """
-              sourceSets {
-                  intTest {
-                  }
-              }
+                                configurations.intTestCompile.extendsFrom(configurations.testCompile)
+                                """,
+                        """
+                                sourceSets {
+                                    intTest {
+                                    }
+                                }
 
-              configurations.intTestImplementation.extendsFrom(configurations.testImplementation)
-              """
-          )
+                                configurations.intTestImplementation.extendsFrom(configurations.testImplementation)
+                                """
+                )
         );
     }
 
     @Test
     void sourceSetFromTheModel() {
         rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'my-conventions'
+                buildGradle(
+                        """
+                                apply plugin: 'my-conventions'
 
-              dependencies {
-                  intTestCompile files('a.jar')
-                  fooCompile files('b.jar')
-              }
-              """,
-            """
-              apply plugin: 'my-conventions'
+                                dependencies {
+                                    intTestCompile files('a.jar')
+                                    fooCompile files('b.jar')
+                                }
+                                """,
+                        """
+                                apply plugin: 'my-conventions'
 
-              dependencies {
-                  intTestImplementation files('a.jar')
-                  fooCompile files('b.jar')
-              }
-              """,
-            spec -> spec.markers(gradleProject("intTestCompile", "intTestImplementation", "intTestCompileClasspath",
-              "fooCompile", "fooImplementation"))
-          )
+                                dependencies {
+                                    intTestImplementation files('a.jar')
+                                    fooCompile files('b.jar')
+                                }
+                                """,
+                        spec -> spec.markers(gradleProject("intTestCompile", "intTestImplementation", "intTestCompileClasspath",
+                                "fooCompile", "fooImplementation"))
+                )
         );
     }
 
@@ -321,123 +321,123 @@ class UseSourceSetDependencyConfigurationsTest implements RewriteTest {
         @Test
         void unchangedWithoutSourceSet() {
             rewriteRun(
-              buildGradle(
-                """
-                  dependencies {
-                      fooCompile files('a.jar')
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    dependencies {
+                                        fooCompile files('a.jar')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedCustomConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  configurations {
-                      fooCompile
-                  }
+                    buildGradle(
+                            """
+                                    configurations {
+                                        fooCompile
+                                    }
 
-                  dependencies {
-                      fooCompile files('a.jar')
-                  }
-                  """
-              )
+                                    dependencies {
+                                        fooCompile files('a.jar')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedWhenConfigurationIsDeclaredBesideSourceSet() {
             rewriteRun(
-              buildGradle(
-                """
-                  sourceSets {
-                      foo
-                  }
+                    buildGradle(
+                            """
+                                    sourceSets {
+                                        foo
+                                    }
 
-                  configurations {
-                      fooCompile
-                  }
+                                    configurations {
+                                        fooCompile
+                                    }
 
-                  dependencies {
-                      fooCompile files('a.jar')
-                  }
-                  """
-              )
+                                    dependencies {
+                                        fooCompile files('a.jar')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedOtherSuffixes() {
             rewriteRun(
-              buildGradle(
-                """
-                  sourceSets {
-                      intTest
-                  }
+                    buildGradle(
+                            """
+                                    sourceSets {
+                                        intTest
+                                    }
 
-                  dependencies {
-                      intTestCompileOnly files('a.jar')
-                      intTestRuntimeOnly files('b.jar')
-                      intTestAnnotationProcessor files('c.jar')
-                  }
-                  """
-              )
+                                    dependencies {
+                                        intTestCompileOnly files('a.jar')
+                                        intTestRuntimeOnly files('b.jar')
+                                        intTestAnnotationProcessor files('c.jar')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedMainAndTest() {
             rewriteRun(
-              buildGradle(
-                """
-                  sourceSets {
-                      main
-                      test
-                  }
+                    buildGradle(
+                            """
+                                    sourceSets {
+                                        main
+                                        test
+                                    }
 
-                  dependencies {
-                      mainCompile files('a.jar')
-                      testCompile files('b.jar')
-                  }
-                  """
-              )
+                                    dependencies {
+                                        mainCompile files('a.jar')
+                                        testCompile files('b.jar')
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedKotlinCustomConfiguration() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  val fooCompile by configurations.creating
-                  sourceSets {
-                      create("foo")
-                  }
+                    buildGradleKts(
+                            """
+                                    val fooCompile by configurations.creating
+                                    sourceSets {
+                                        create("foo")
+                                    }
 
-                  dependencies {
-                      fooCompile(files("a.jar"))
-                  }
-                  """
-              )
+                                    dependencies {
+                                        fooCompile(files("a.jar"))
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedOutsideDependencies() {
             rewriteRun(
-              buildGradle(
-                """
-                  sourceSets {
-                      intTest
-                  }
+                    buildGradle(
+                            """
+                                    sourceSets {
+                                        intTest
+                                    }
 
-                  def intTestCompile(x) { x }
-                  intTestCompile('a')
-                  """
-              )
+                                    def intTestCompile(x) { x }
+                                    intTestCompile('a')
+                                    """
+                    )
             );
         }
     }
@@ -446,11 +446,11 @@ class UseSourceSetDependencyConfigurationsTest implements RewriteTest {
         var nameToConfiguration = new HashMap<String, GradleDependencyConfiguration>();
         for (String configuration : configurations) {
             nameToConfiguration.put(configuration, GradleDependencyConfiguration.builder()
-              .name(configuration)
-              .extendsFrom(List.of())
-              .requested(List.of())
-              .directResolved(List.of())
-              .build());
+                    .name(configuration)
+                    .extendsFrom(List.of())
+                    .requested(List.of())
+                    .directResolved(List.of())
+                    .build());
         }
         return GradleProject.builder().name("p").path(":").nameToConfiguration(nameToConfiguration).build();
     }

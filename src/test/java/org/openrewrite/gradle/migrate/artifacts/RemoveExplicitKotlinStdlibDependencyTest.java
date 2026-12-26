@@ -43,68 +43,68 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
     @Test
     void removesStdlibWhenKotlinPluginApplied() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """,
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+                                dependencies {
+                                    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'com.google.guava:guava:33.0.0-jre'
-              }
-              """
-          )
+                                dependencies {
+                                    implementation 'com.google.guava:guava:33.0.0-jre'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removesStdlibVariant() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.0.21'
-              }
-              """,
-            """
-              plugins {
-                  id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-              }
+                                dependencies {
+                                    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.0.21'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-              }
-              """
-          )
+                                dependencies {
+                                }
+                                """
+                )
         );
     }
 
@@ -113,35 +113,35 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
     @Test
     void removesStdlibWhenPluginAppliedWithKotlinShorthand() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  kotlin("jvm") version "2.0.21"
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    kotlin("jvm") version "2.0.21"
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
-                  implementation("com.google.guava:guava:33.0.0-jre")
-              }
-              """,
-            """
-              plugins {
-                  kotlin("jvm") version "2.0.21"
-              }
+                                dependencies {
+                                    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
+                                    implementation("com.google.guava:guava:33.0.0-jre")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    kotlin("jvm") version "2.0.21"
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("com.google.guava:guava:33.0.0-jre")
-              }
-              """
-          )
+                                dependencies {
+                                    implementation("com.google.guava:guava:33.0.0-jre")
+                                }
+                                """
+                )
         );
     }
 
@@ -151,35 +151,35 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
     @Test
     void removesStdlibDeclaredWithKotlinShorthand() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  kotlin("jvm") version "2.0.21"
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    kotlin("jvm") version "2.0.21"
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation(kotlin("stdlib"))
-                  implementation("com.google.guava:guava:33.0.0-jre")
-              }
-              """,
-            """
-              plugins {
-                  kotlin("jvm") version "2.0.21"
-              }
+                                dependencies {
+                                    implementation(kotlin("stdlib"))
+                                    implementation("com.google.guava:guava:33.0.0-jre")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    kotlin("jvm") version "2.0.21"
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation("com.google.guava:guava:33.0.0-jre")
-              }
-              """
-          )
+                                dependencies {
+                                    implementation("com.google.guava:guava:33.0.0-jre")
+                                }
+                                """
+                )
         );
     }
 
@@ -192,25 +192,25 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
         @Test
         void noChangeToACustomConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  configurations {
-                      tooling
-                  }
+                                    configurations {
+                                        tooling
+                                    }
 
-                  dependencies {
-                      tooling 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        tooling 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -219,22 +219,22 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
         @Test
         void noChangeToAnApiDeclaration() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-                      id 'java-library'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                        id 'java-library'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      api 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        api 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -244,93 +244,93 @@ class RemoveExplicitKotlinStdlibDependencyTest implements RewriteTest {
         @Test
         void noChangeWhenNoKotlinPluginApplied() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepsStdlibWhenDefaultDependencyIsDisabled() {
             rewriteRun(
-              // Without the plugin's default dependency this declaration is the only thing providing the stdlib
-              properties(
-                """
-                  kotlin.stdlib.default.dependency=false
-                  """,
-                spec -> spec.path("gradle.properties")
-              ),
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-                  }
+                    // Without the plugin's default dependency this declaration is the only thing providing the stdlib
+                    properties(
+                            """
+                                    kotlin.stdlib.default.dependency=false
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    ),
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepsStdlibVersionNewerThanThePlugin() {
             rewriteRun(
-              // Removing it would quietly downgrade the standard library to the plugin's version
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.jetbrains.kotlin.jvm' version '2.0.21'
-                  }
+                    // Removing it would quietly downgrade the standard library to the plugin's version
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.jetbrains.kotlin.jvm' version '2.0.21'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepsStdlibWhenPluginPredatesTheDefaultDependency() {
             rewriteRun(
-              // The Kotlin plugin only began adding the standard library itself in 1.4
-              buildGradle(
-                """
-                  plugins {
-                      id 'org.jetbrains.kotlin.jvm' version '1.3.72'
-                  }
+                    // The Kotlin plugin only began adding the standard library itself in 1.4
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'org.jetbrains.kotlin.jvm' version '1.3.72'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
+                                    repositories {
+                                        mavenCentral()
+                                    }
 
-                  dependencies {
-                      implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.3.72'
-                  }
-                  """
-              )
+                                    dependencies {
+                                        implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.3.72'
+                                    }
+                                    """
+                    )
             );
         }
     }

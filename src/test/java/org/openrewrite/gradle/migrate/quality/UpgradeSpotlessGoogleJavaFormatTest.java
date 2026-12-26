@@ -30,127 +30,127 @@ class UpgradeSpotlessGoogleJavaFormatTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UpgradeSpotlessGoogleJavaFormat("1.27.x"))
-          .allSources(source -> source.markers(GradleProjectMarkers.project()));
+                .allSources(source -> source.markers(GradleProjectMarkers.project()));
     }
 
     @DocumentExample
     @Test
     void pinDefaultOfOlderPlugin() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-                  id 'com.diffplug.spotless' version '6.25.0'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'com.diffplug.spotless' version '6.25.0'
+                                }
 
-              spotless {
-                  java {
-                      googleJavaFormat()
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-                  id 'com.diffplug.spotless' version '6.25.0'
-              }
+                                spotless {
+                                    java {
+                                        googleJavaFormat()
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'com.diffplug.spotless' version '6.25.0'
+                                }
 
-              spotless {
-                  java {
-                      googleJavaFormat('1.27.0')
-                  }
-              }
-              """
-          )
+                                spotless {
+                                    java {
+                                        googleJavaFormat('1.27.0')
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void upgradeExplicitVersion() {
         rewriteRun(
-          buildGradle(
-            """
-              spotless {
-                  java {
-                      googleJavaFormat('1.17.0').aosp()
-                  }
-              }
-              """,
-            """
-              spotless {
-                  java {
-                      googleJavaFormat('1.27.0').aosp()
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                spotless {
+                                    java {
+                                        googleJavaFormat('1.17.0').aosp()
+                                    }
+                                }
+                                """,
+                        """
+                                spotless {
+                                    java {
+                                        googleJavaFormat('1.27.0').aosp()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void pinChainedDefaultInKotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  id("com.diffplug.spotless") version "7.2.1"
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("com.diffplug.spotless") version "7.2.1"
+                                }
 
-              spotless {
-                  java {
-                      googleJavaFormat().reflowLongStrings()
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id("com.diffplug.spotless") version "7.2.1"
-              }
+                                spotless {
+                                    java {
+                                        googleJavaFormat().reflowLongStrings()
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id("com.diffplug.spotless") version "7.2.1"
+                                }
 
-              spotless {
-                  java {
-                      googleJavaFormat("1.27.0").reflowLongStrings()
-                  }
-              }
-              """
-          )
+                                spotless {
+                                    java {
+                                        googleJavaFormat("1.27.0").reflowLongStrings()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void pinDefaultInSubprojectsOfUnappliedPlugin() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'com.diffplug.spotless' version '6.25.0' apply false
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'com.diffplug.spotless' version '6.25.0' apply false
+                                }
 
-              subprojects {
-                  apply plugin: 'com.diffplug.spotless'
-                  spotless {
-                      java {
-                          googleJavaFormat()
-                      }
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id 'com.diffplug.spotless' version '6.25.0' apply false
-              }
+                                subprojects {
+                                    apply plugin: 'com.diffplug.spotless'
+                                    spotless {
+                                        java {
+                                            googleJavaFormat()
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'com.diffplug.spotless' version '6.25.0' apply false
+                                }
 
-              subprojects {
-                  apply plugin: 'com.diffplug.spotless'
-                  spotless {
-                      java {
-                          googleJavaFormat('1.27.0')
-                      }
-                  }
-              }
-              """
-          )
+                                subprojects {
+                                    apply plugin: 'com.diffplug.spotless'
+                                    spotless {
+                                        java {
+                                            googleJavaFormat('1.27.0')
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -159,53 +159,53 @@ class UpgradeSpotlessGoogleJavaFormatTest implements RewriteTest {
         @Test
         void unchangedDefaultOfCurrentPlugin() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'com.diffplug.spotless' version '8.0.0'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'com.diffplug.spotless' version '8.0.0'
+                                    }
 
-                  spotless {
-                      java {
-                          googleJavaFormat()
-                      }
-                  }
-                  """
-              )
+                                    spotless {
+                                        java {
+                                            googleJavaFormat()
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedDefaultWithoutDeclaredPluginVersion() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'com.diffplug.spotless'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'com.diffplug.spotless'
+                                    }
 
-                  spotless {
-                      java {
-                          googleJavaFormat()
-                      }
-                  }
-                  """
-              )
+                                    spotless {
+                                        java {
+                                            googleJavaFormat()
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedNewerVersion() {
             rewriteRun(
-              buildGradle(
-                """
-                  spotless {
-                      java {
-                          googleJavaFormat('1.28.0')
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    spotless {
+                                        java {
+                                            googleJavaFormat('1.28.0')
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

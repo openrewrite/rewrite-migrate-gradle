@@ -122,8 +122,8 @@ public class UseExtendsFromForConfigurationDependencies extends Recipe {
                 }
                 J.MethodInvocation m = (J.MethodInvocation) expression;
                 if (!"dependencies".equals(m.getSimpleName()) || m.getSelect() != null || m.getArguments().size() != 1 ||
-                    !(m.getArguments().get(0) instanceof J.Lambda) ||
-                    !(((J.Lambda) m.getArguments().get(0)).getBody() instanceof J.Block)) {
+                        !(m.getArguments().get(0) instanceof J.Lambda) ||
+                        !(((J.Lambda) m.getArguments().get(0)).getBody() instanceof J.Block)) {
                     return null;
                 }
                 J.MethodInvocation enclosing = getCursor().firstEnclosing(J.MethodInvocation.class);
@@ -156,8 +156,8 @@ public class UseExtendsFromForConfigurationDependencies extends Recipe {
                 if (argument instanceof J.FieldAccess) {
                     J.FieldAccess fieldAccess = (J.FieldAccess) argument;
                     return fieldAccess.getTarget() instanceof J.Identifier &&
-                           "configurations".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName()) &&
-                           !variables.names.contains("configurations") && !variables.names.contains(fieldAccess.getSimpleName()) ?
+                            "configurations".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName()) &&
+                            !variables.names.contains("configurations") && !variables.names.contains(fieldAccess.getSimpleName()) ?
                             fieldAccess.getSimpleName() : null;
                 }
                 return null;
@@ -241,7 +241,7 @@ public class UseExtendsFromForConfigurationDependencies extends Recipe {
             if (initializer instanceof J.MethodInvocation) {
                 J.MethodInvocation m = (J.MethodInvocation) initializer;
                 return isConfigurations(m.getSelect()) &&
-                       (by ? "creating".equals(m.getSimpleName()) : "create".equals(m.getSimpleName()));
+                        (by ? "creating".equals(m.getSimpleName()) : "create".equals(m.getSimpleName()));
             }
             return false;
         }

@@ -91,7 +91,7 @@ public class UseProjectPathForDependencyNotation extends Recipe {
                 }
                 // `implementation(p)`, `add("implementation", p)` or Kotlin's `"implementation"(p)`
                 return "dependencies".equals(enclosing.getSimpleName()) &&
-                       (m.getSelect() == null || m.getSelect() instanceof J.Literal);
+                        (m.getSelect() == null || m.getSelect() instanceof J.Literal);
             }
         });
     }
@@ -140,7 +140,7 @@ public class UseProjectPathForDependencyNotation extends Recipe {
         }
         J.MethodInvocation m = (J.MethodInvocation) initializer;
         if (!"project".equals(m.getSimpleName()) || m.getSelect() != null || m.getArguments().size() != 1 ||
-            !(m.getArguments().get(0) instanceof J.Literal)) {
+                !(m.getArguments().get(0) instanceof J.Literal)) {
             return null;
         }
         Object value = ((J.Literal) m.getArguments().get(0)).getValue();

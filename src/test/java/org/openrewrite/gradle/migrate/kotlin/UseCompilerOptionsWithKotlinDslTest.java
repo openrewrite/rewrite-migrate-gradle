@@ -34,60 +34,60 @@ class UseCompilerOptionsWithKotlinDslTest implements RewriteTest {
     @Test
     void guideExample() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `kotlin-dsl`
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `kotlin-dsl`
+                                }
 
-              tasks.withType(KotlinCompile::class).configureEach {
-                  kotlinOptions {
-                      freeCompilerArgs = listOf("-Xcontext-receivers")
-                  }
-              }
-              """,
-            """
-              plugins {
-                  `kotlin-dsl`
-              }
+                                tasks.withType(KotlinCompile::class).configureEach {
+                                    kotlinOptions {
+                                        freeCompilerArgs = listOf("-Xcontext-receivers")
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    `kotlin-dsl`
+                                }
 
-              tasks.withType(KotlinCompile::class).configureEach {
-                  compilerOptions {
-                      freeCompilerArgs.addAll("-Xcontext-receivers")
-                  }
-              }
-              """
-          )
+                                tasks.withType(KotlinCompile::class).configureEach {
+                                    compilerOptions {
+                                        freeCompilerArgs.addAll("-Xcontext-receivers")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void severalArgumentsAndPluginId() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  id("org.gradle.kotlin.kotlin-dsl") version "6.7.6"
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("org.gradle.kotlin.kotlin-dsl") version "6.7.6"
+                                }
 
-              tasks.withType(KotlinCompile::class).configureEach {
-                  kotlinOptions {
-                      freeCompilerArgs = listOf("-a", "-b")
-                  }
-              }
-              """,
-            """
-              plugins {
-                  id("org.gradle.kotlin.kotlin-dsl") version "6.7.6"
-              }
+                                tasks.withType(KotlinCompile::class).configureEach {
+                                    kotlinOptions {
+                                        freeCompilerArgs = listOf("-a", "-b")
+                                    }
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id("org.gradle.kotlin.kotlin-dsl") version "6.7.6"
+                                }
 
-              tasks.withType(KotlinCompile::class).configureEach {
-                  compilerOptions {
-                      freeCompilerArgs.addAll("-a", "-b")
-                  }
-              }
-              """
-          )
+                                tasks.withType(KotlinCompile::class).configureEach {
+                                    compilerOptions {
+                                        freeCompilerArgs.addAll("-a", "-b")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -97,83 +97,83 @@ class UseCompilerOptionsWithKotlinDslTest implements RewriteTest {
         @Test
         void doNotChangeWithoutKotlinDsl() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      java
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        java
+                                    }
 
-                  tasks.withType(KotlinCompile::class).configureEach {
-                      kotlinOptions {
-                          freeCompilerArgs = listOf("-Xcontext-receivers")
-                      }
-                  }
-                  """
-              )
+                                    tasks.withType(KotlinCompile::class).configureEach {
+                                        kotlinOptions {
+                                            freeCompilerArgs = listOf("-Xcontext-receivers")
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOtherOptionsInTheBlock() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      `kotlin-dsl`
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        `kotlin-dsl`
+                                    }
 
-                  tasks.withType(KotlinCompile::class).configureEach {
-                      kotlinOptions {
-                          jvmTarget = "17"
-                          freeCompilerArgs = listOf("-a")
-                      }
-                  }
-                  """
-              )
+                                    tasks.withType(KotlinCompile::class).configureEach {
+                                        kotlinOptions {
+                                            jvmTarget = "17"
+                                            freeCompilerArgs = listOf("-a")
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeComputedArguments() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      `kotlin-dsl`
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        `kotlin-dsl`
+                                    }
 
-                  val arg = "-a"
-                  tasks.withType(KotlinCompile::class).configureEach {
-                      kotlinOptions {
-                          freeCompilerArgs = freeCompilerArgs + "-a"
-                      }
-                  }
-                  tasks.withType(KotlinCompile::class).configureEach {
-                      kotlinOptions {
-                          freeCompilerArgs = listOf(arg)
-                      }
-                  }
-                  """
-              )
+                                    val arg = "-a"
+                                    tasks.withType(KotlinCompile::class).configureEach {
+                                        kotlinOptions {
+                                            freeCompilerArgs = freeCompilerArgs + "-a"
+                                        }
+                                    }
+                                    tasks.withType(KotlinCompile::class).configureEach {
+                                        kotlinOptions {
+                                            freeCompilerArgs = listOf(arg)
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAlreadyMigrated() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      `kotlin-dsl`
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        `kotlin-dsl`
+                                    }
 
-                  tasks.withType(KotlinCompile::class).configureEach {
-                      compilerOptions {
-                          freeCompilerArgs.addAll("-a")
-                      }
-                  }
-                  """
-              )
+                                    tasks.withType(KotlinCompile::class).configureEach {
+                                        compilerOptions {
+                                            freeCompilerArgs.addAll("-a")
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

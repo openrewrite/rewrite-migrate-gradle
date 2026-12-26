@@ -35,275 +35,275 @@ class UseJavaExtensionBlockTest implements RewriteTest {
     @Test
     void wrapsAndNormalizesBothCompatibilityAssignments() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = '17'
-              targetCompatibility = '17'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = '17'
+                                targetCompatibility = '17'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mirrorsTargetWhenOnlySourceIsDeclared() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = '17'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = '17'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mirrorsSourceWhenOnlyTargetIsDeclared() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              targetCompatibility = '17'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                targetCompatibility = '17'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotMirrorWhenCounterpartAlreadyInJavaBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = '17'
+                                sourceCompatibility = '17'
 
-              java {
-                  targetCompatibility = '11'
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                java {
+                                    targetCompatibility = '11'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  targetCompatibility = '11'
-                  sourceCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    targetCompatibility = '11'
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergesIntoExistingJavaBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = '17'
-              targetCompatibility = '17'
+                                sourceCompatibility = '17'
+                                targetCompatibility = '17'
 
-              java {
-                  withSourcesJar()
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                java {
+                                    withSourcesJar()
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  withSourcesJar()
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    withSourcesJar()
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsExistingValueWhenAlsoSetAtTopLevel() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = '11'
-              }
+                                java {
+                                    sourceCompatibility = '11'
+                                }
 
-              sourceCompatibility = '17'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = '17'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = '11'
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = '11'
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void normalizesEnumValuesUnchanged() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = JavaVersion.VERSION_17
+                                targetCompatibility = JavaVersion.VERSION_17
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void normalizesNumericValues() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = 17
-              targetCompatibility = 17
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = 17
+                                targetCompatibility = 17
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = JavaVersion.VERSION_17
+                                    targetCompatibility = JavaVersion.VERSION_17
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void normalizesJava8DoubleValues() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              sourceCompatibility = 1.8
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = 1.8
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              java {
-                  sourceCompatibility = JavaVersion.VERSION_1_8
-                  targetCompatibility = JavaVersion.VERSION_1_8
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = JavaVersion.VERSION_1_8
+                                    targetCompatibility = JavaVersion.VERSION_1_8
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preservesUnresolvableVariableReference() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              ext {
-                  javaVersion = JavaVersion.VERSION_17
-              }
+                                ext {
+                                    javaVersion = JavaVersion.VERSION_17
+                                }
 
-              sourceCompatibility = javaVersion
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                sourceCompatibility = javaVersion
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              ext {
-                  javaVersion = JavaVersion.VERSION_17
-              }
+                                ext {
+                                    javaVersion = JavaVersion.VERSION_17
+                                }
 
-              java {
-                  sourceCompatibility = javaVersion
-                  targetCompatibility = javaVersion
-              }
-              """
-          )
+                                java {
+                                    sourceCompatibility = javaVersion
+                                    targetCompatibility = javaVersion
+                                }
+                                """
+                )
         );
     }
 
@@ -312,125 +312,125 @@ class UseJavaExtensionBlockTest implements RewriteTest {
         @Test
         void movesBothCompatibilityIntoJavaBlock() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      sourceCompatibility = 11
-                      targetCompatibility = 11
-                  }
-                  """,
-                """
-                  subprojects {
-                      java {
-                          sourceCompatibility = JavaVersion.VERSION_11
-                          targetCompatibility = JavaVersion.VERSION_11
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        sourceCompatibility = 11
+                                        targetCompatibility = 11
+                                    }
+                                    """,
+                            """
+                                    subprojects {
+                                        java {
+                                            sourceCompatibility = JavaVersion.VERSION_11
+                                            targetCompatibility = JavaVersion.VERSION_11
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void mirrorsWhenOnlySourceDeclaredInSubprojects() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      sourceCompatibility = 11
-                  }
-                  """,
-                """
-                  subprojects {
-                      java {
-                          sourceCompatibility = JavaVersion.VERSION_11
-                          targetCompatibility = JavaVersion.VERSION_11
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        sourceCompatibility = 11
+                                    }
+                                    """,
+                            """
+                                    subprojects {
+                                        java {
+                                            sourceCompatibility = JavaVersion.VERSION_11
+                                            targetCompatibility = JavaVersion.VERSION_11
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void mergesIntoExistingJavaBlockInSubprojects() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      sourceCompatibility = 11
-                      targetCompatibility = 11
-                      java {
-                          withSourcesJar()
-                      }
-                  }
-                  """,
-                """
-                  subprojects {
-                      java {
-                          withSourcesJar()
-                          sourceCompatibility = JavaVersion.VERSION_11
-                          targetCompatibility = JavaVersion.VERSION_11
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        sourceCompatibility = 11
+                                        targetCompatibility = 11
+                                        java {
+                                            withSourcesJar()
+                                        }
+                                    }
+                                    """,
+                            """
+                                    subprojects {
+                                        java {
+                                            withSourcesJar()
+                                            sourceCompatibility = JavaVersion.VERSION_11
+                                            targetCompatibility = JavaVersion.VERSION_11
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void leavesSurroundingStatementsUntouched() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      apply plugin: 'java'
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        apply plugin: 'java'
 
-                      sourceCompatibility = 11
-                      targetCompatibility = 11
+                                        sourceCompatibility = 11
+                                        targetCompatibility = 11
 
-                      repositories {
-                          mavenCentral()
-                      }
-                  }
-                  """,
-                """
-                  subprojects {
-                      apply plugin: 'java'
+                                        repositories {
+                                            mavenCentral()
+                                        }
+                                    }
+                                    """,
+                            """
+                                    subprojects {
+                                        apply plugin: 'java'
 
-                      repositories {
-                          mavenCentral()
-                      }
+                                        repositories {
+                                            mavenCentral()
+                                        }
 
-                      java {
-                          sourceCompatibility = JavaVersion.VERSION_11
-                          targetCompatibility = JavaVersion.VERSION_11
-                      }
-                  }
-                  """
-              )
+                                        java {
+                                            sourceCompatibility = JavaVersion.VERSION_11
+                                            targetCompatibility = JavaVersion.VERSION_11
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void handlesAllprojectsBlock() {
             rewriteRun(
-              buildGradle(
-                """
-                  allprojects {
-                      sourceCompatibility = 11
-                      targetCompatibility = 11
-                  }
-                  """,
-                """
-                  allprojects {
-                      java {
-                          sourceCompatibility = JavaVersion.VERSION_11
-                          targetCompatibility = JavaVersion.VERSION_11
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    allprojects {
+                                        sourceCompatibility = 11
+                                        targetCompatibility = 11
+                                    }
+                                    """,
+                            """
+                                    allprojects {
+                                        java {
+                                            sourceCompatibility = JavaVersion.VERSION_11
+                                            targetCompatibility = JavaVersion.VERSION_11
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -440,53 +440,53 @@ class UseJavaExtensionBlockTest implements RewriteTest {
         @Test
         void alreadyInJavaBlock() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  java {
-                      sourceCompatibility = '17'
-                      targetCompatibility = '17'
-                  }
-                  """
-              )
+                                    java {
+                                        sourceCompatibility = '17'
+                                        targetCompatibility = '17'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noCompatibilityProperties() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  repositories {
-                      mavenCentral()
-                  }
-                  """
-              )
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinDsl() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      `java`
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        `java`
+                                    }
 
-                  java {
-                      sourceCompatibility = JavaVersion.VERSION_17
-                      targetCompatibility = JavaVersion.VERSION_17
-                  }
-                  """
-              )
+                                    java {
+                                        sourceCompatibility = JavaVersion.VERSION_17
+                                        targetCompatibility = JavaVersion.VERSION_17
+                                    }
+                                    """
+                    )
             );
         }
     }

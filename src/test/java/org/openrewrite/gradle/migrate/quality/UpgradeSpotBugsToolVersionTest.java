@@ -31,167 +31,167 @@ class UpgradeSpotBugsToolVersionTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UpgradeSpotBugsToolVersion("4.9.x"))
-          .allSources(source -> source.markers(GradleProjectMarkers.project()));
+                .allSources(source -> source.markers(GradleProjectMarkers.project()));
     }
 
     @DocumentExample
     @Test
     void upgradeAssignedToolVersion() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-                  id 'com.github.spotbugs' version '5.2.5'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'com.github.spotbugs' version '5.2.5'
+                                }
 
-              spotbugs {
-                  toolVersion = '4.8.3'
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .containsPattern("spotbugs \\{\n    toolVersion = '4\\.9\\.\\d+'\n}")
-              .actual())
-          )
+                                spotbugs {
+                                    toolVersion = '4.8.3'
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .containsPattern("spotbugs \\{\n    toolVersion = '4\\.9\\.\\d+'\n}")
+                                .actual())
+                )
         );
     }
 
     @Test
     void upgradeToolVersionMethodCall() {
         rewriteRun(
-          buildGradle(
-            """
-              spotbugs {
-                  toolVersion '4.8.3'
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .containsPattern("toolVersion '4\\.9\\.\\d+'")
-              .actual())
-          )
+                buildGradle(
+                        """
+                                spotbugs {
+                                    toolVersion '4.8.3'
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .containsPattern("toolVersion '4\\.9\\.\\d+'")
+                                .actual())
+                )
         );
     }
 
     @Test
     void upgradeExtensionPropertyOutsideBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              spotbugs.toolVersion = '4.8.3'
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .containsPattern("spotbugs.toolVersion = '4\\.9\\.\\d+'")
-              .actual())
-          )
+                buildGradle(
+                        """
+                                spotbugs.toolVersion = '4.8.3'
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .containsPattern("spotbugs.toolVersion = '4\\.9\\.\\d+'")
+                                .actual())
+                )
         );
     }
 
     @Test
     void upgradeKotlinPropertySet() {
         rewriteRun(
-          buildGradleKts(
-            """
-              spotbugs {
-                  toolVersion.set("4.8.3")
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .containsPattern("toolVersion\\.set\\(\"4\\.9\\.\\d+\"\\)")
-              .actual())
-          )
+                buildGradleKts(
+                        """
+                                spotbugs {
+                                    toolVersion.set("4.8.3")
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .containsPattern("toolVersion\\.set\\(\"4\\.9\\.\\d+\"\\)")
+                                .actual())
+                )
         );
     }
 
     @Test
     void upgradeToolVersionInSubprojects() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'com.github.spotbugs' version '5.2.5' apply false
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'com.github.spotbugs' version '5.2.5' apply false
+                                }
 
-              subprojects {
-                  apply plugin: 'com.github.spotbugs'
-                  spotbugs {
-                      toolVersion = '4.8.3'
-                  }
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .containsPattern("toolVersion = '4\\.9\\.\\d+'")
-              .actual())
-          )
+                                subprojects {
+                                    apply plugin: 'com.github.spotbugs'
+                                    spotbugs {
+                                        toolVersion = '4.8.3'
+                                    }
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .containsPattern("toolVersion = '4\\.9\\.\\d+'")
+                                .actual())
+                )
         );
     }
 
     @Test
     void addToolVersionForOlderPluginDefault() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-                  id 'com.github.spotbugs' version '5.2.5'
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .matches("""
-                plugins \\{
-                    id 'java'
-                    id 'com.github.spotbugs' version '5.2.5'
-                }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'com.github.spotbugs' version '5.2.5'
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .matches("""
+                                        plugins \\{
+                                            id 'java'
+                                            id 'com.github.spotbugs' version '5.2.5'
+                                        }
 
-                spotbugs \\{
-                    toolVersion = '4\\.9\\.\\d+'
-                }\
-                """)
-              .actual())
-          )
+                                        spotbugs \\{
+                                            toolVersion = '4\\.9\\.\\d+'
+                                        }\
+                                        """)
+                                .actual())
+                )
         );
     }
 
     @Test
     void addToolVersionToExistingBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'com.github.spotbugs' version '5.2.5'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'com.github.spotbugs' version '5.2.5'
+                                }
 
-              spotbugs {
-                  ignoreFailures = true
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .containsPattern("spotbugs \\{\n    ignoreFailures = true\n    toolVersion = '4\\.9\\.\\d+'\n}")
-              .actual())
-          )
+                                spotbugs {
+                                    ignoreFailures = true
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .containsPattern("spotbugs \\{\n    ignoreFailures = true\n    toolVersion = '4\\.9\\.\\d+'\n}")
+                                .actual())
+                )
         );
     }
 
     @Test
     void addToolVersionInKotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  id("com.github.spotbugs") version "5.2.5"
-              }
-              """,
-            spec -> spec.after(actual -> assertThat(actual)
-              .matches("""
-                plugins \\{
-                    id\\("com.github.spotbugs"\\) version "5.2.5"
-                }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("com.github.spotbugs") version "5.2.5"
+                                }
+                                """,
+                        spec -> spec.after(actual -> assertThat(actual)
+                                .matches("""
+                                        plugins \\{
+                                            id\\("com.github.spotbugs"\\) version "5.2.5"
+                                        }
 
-                spotbugs \\{
-                    toolVersion = "4\\.9\\.\\d+"
-                }\
-                """)
-              .actual())
-          )
+                                        spotbugs \\{
+                                            toolVersion = "4\\.9\\.\\d+"
+                                        }\
+                                        """)
+                                .actual())
+                )
         );
     }
 
@@ -200,77 +200,77 @@ class UpgradeSpotBugsToolVersionTest implements RewriteTest {
         @Test
         void unchangedWhenPluginDefaultReadsJava25() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'com.github.spotbugs' version '6.2.4'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'com.github.spotbugs' version '6.2.4'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedWhenPluginNotApplied() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'com.github.spotbugs' version '5.2.5' apply false
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'com.github.spotbugs' version '5.2.5' apply false
+                                    }
 
-                  subprojects {
-                      apply plugin: 'com.github.spotbugs'
-                  }
-                  """
-              )
+                                    subprojects {
+                                        apply plugin: 'com.github.spotbugs'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedNewerToolVersion() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'com.github.spotbugs' version '5.2.5'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'com.github.spotbugs' version '5.2.5'
+                                    }
 
-                  spotbugs {
-                      toolVersion = '5.0.0'
-                  }
-                  """
-              )
+                                    spotbugs {
+                                        toolVersion = '5.0.0'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedComputedToolVersion() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'com.github.spotbugs' version '5.2.5'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'com.github.spotbugs' version '5.2.5'
+                                    }
 
-                  spotbugs {
-                      toolVersion = spotbugsVersion
-                  }
-                  """
-              )
+                                    spotbugs {
+                                        toolVersion = spotbugsVersion
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedToolVersionOfOtherExtension() {
             rewriteRun(
-              buildGradle(
-                """
-                  checkstyle {
-                      toolVersion = '8.45'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    checkstyle {
+                                        toolVersion = '8.45'
+                                    }
+                                    """
+                    )
             );
         }
     }

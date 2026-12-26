@@ -34,147 +34,147 @@ class RemoveExitEnvironmentVarTest implements RewriteTest {
     @Test
     void removeFromStartScriptsTask() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              startScripts {
-                  exitEnvironmentVar = 'MY_APP_EXIT_CONST'
-                  applicationName = 'myApp'
-              }
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                startScripts {
+                                    exitEnvironmentVar = 'MY_APP_EXIT_CONST'
+                                    applicationName = 'myApp'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              startScripts {
-                  applicationName = 'myApp'
-              }
-              """
-          )
+                                startScripts {
+                                    applicationName = 'myApp'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptiedConfigurationBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              startScripts {
-                  exitEnvironmentVar = 'MY_APP_EXIT_CONST'
-              }
-              """,
-            ""
-          )
+                buildGradle(
+                        """
+                                startScripts {
+                                    exitEnvironmentVar = 'MY_APP_EXIT_CONST'
+                                }
+                                """,
+                        ""
+                )
         );
     }
 
     @Test
     void withTypeTaskConfiguration() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(CreateStartScripts) {
-                  defaultJvmOpts = ['-Xmx512m']
-                  exitEnvironmentVar = 'MY_APP_EXIT_CONST'
-              }
-              """,
-            """
-              tasks.withType(CreateStartScripts) {
-                  defaultJvmOpts = ['-Xmx512m']
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(CreateStartScripts) {
+                                    defaultJvmOpts = ['-Xmx512m']
+                                    exitEnvironmentVar = 'MY_APP_EXIT_CONST'
+                                }
+                                """,
+                        """
+                                tasks.withType(CreateStartScripts) {
+                                    defaultJvmOpts = ['-Xmx512m']
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void customlyNamedStartScriptsTask() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('adminStartScripts', CreateStartScripts) {
-                  exitEnvironmentVar = 'MY_APP_EXIT_CONST'
-                  mainClass = 'com.example.Admin'
-              }
-              """,
-            """
-              tasks.register('adminStartScripts', CreateStartScripts) {
-                  mainClass = 'com.example.Admin'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('adminStartScripts', CreateStartScripts) {
+                                    exitEnvironmentVar = 'MY_APP_EXIT_CONST'
+                                    mainClass = 'com.example.Admin'
+                                }
+                                """,
+                        """
+                                tasks.register('adminStartScripts', CreateStartScripts) {
+                                    mainClass = 'com.example.Admin'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsTaskRegistrationLeftEmpty() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('adminStartScripts', CreateStartScripts) {
-                  exitEnvironmentVar = 'MY_APP_EXIT_CONST'
-              }
-              """,
-            """
-              tasks.register('adminStartScripts', CreateStartScripts) {
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('adminStartScripts', CreateStartScripts) {
+                                    exitEnvironmentVar = 'MY_APP_EXIT_CONST'
+                                }
+                                """,
+                        """
+                                tasks.register('adminStartScripts', CreateStartScripts) {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void setterInvocation() {
         rewriteRun(
-          buildGradle(
-            """
-              startScripts {
-                  setExitEnvironmentVar('MY_APP_EXIT_CONST')
-                  applicationName = 'myApp'
-              }
-              """,
-            """
-              startScripts {
-                  applicationName = 'myApp'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                startScripts {
+                                    setExitEnvironmentVar('MY_APP_EXIT_CONST')
+                                    applicationName = 'myApp'
+                                }
+                                """,
+                        """
+                                startScripts {
+                                    applicationName = 'myApp'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDsl() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.startScripts {
-                  exitEnvironmentVar = "MY_APP_EXIT_CONST"
-                  applicationName = "myApp"
-              }
-              """,
-            """
-              tasks.startScripts {
-                  applicationName = "myApp"
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks.startScripts {
+                                    exitEnvironmentVar = "MY_APP_EXIT_CONST"
+                                    applicationName = "myApp"
+                                }
+                                """,
+                        """
+                                tasks.startScripts {
+                                    applicationName = "myApp"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotTouchUnrelatedExitEnvironmentVar() {
         rewriteRun(
-          buildGradle(
-            """
-              myExtension {
-                  exitEnvironmentVar = 'MY_APP_EXIT_CONST'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                myExtension {
+                                    exitEnvironmentVar = 'MY_APP_EXIT_CONST'
+                                }
+                                """
+                )
         );
     }
 }

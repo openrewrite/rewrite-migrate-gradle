@@ -85,12 +85,12 @@ public class UseBaseExtensionBlock extends Recipe {
                 Expression value = null;
                 if (isProjectReceiver(method.getSelect())) {
                     if ("setProperty".equals(method.getSimpleName()) && arguments.size() == 2 &&
-                        arguments.get(0) instanceof J.Literal && PROPERTIES.contains(String.valueOf(((J.Literal) arguments.get(0)).getValue()))) {
+                            arguments.get(0) instanceof J.Literal && PROPERTIES.contains(String.valueOf(((J.Literal) arguments.get(0)).getValue()))) {
                         // `setProperty("archivesBaseName", "x")` is how Kotlin scripts reached the convention
                         property = String.valueOf(((J.Literal) arguments.get(0)).getValue());
                         value = arguments.get(1);
                     } else if (PROPERTIES.contains(method.getSimpleName()) && arguments.size() == 1 &&
-                               !(arguments.get(0) instanceof J.Empty) && !(arguments.get(0) instanceof J.Lambda)) {
+                            !(arguments.get(0) instanceof J.Empty) && !(arguments.get(0) instanceof J.Lambda)) {
                         // `archivesBaseName 'x'`, which UseAssignmentForPropertySyntax otherwise turns into an assignment
                         property = method.getSimpleName();
                         value = arguments.get(0);
@@ -108,7 +108,7 @@ public class UseBaseExtensionBlock extends Recipe {
             @Override
             public J visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
                 if (isArchivesBaseName(fieldAccess.getSimpleName()) && isProjectReceiver(fieldAccess.getTarget()) &&
-                    !isAssignedTo(fieldAccess) && groovy()) {
+                        !isAssignedTo(fieldAccess) && groovy()) {
                     return readOfArchivesName(fieldAccess);
                 }
                 return super.visitFieldAccess(fieldAccess, ctx);
@@ -153,7 +153,7 @@ public class UseBaseExtensionBlock extends Recipe {
             private boolean isAssignedTo(Expression expression) {
                 Cursor parent = getCursor().getParentTreeCursor();
                 return parent.getValue() instanceof J.Assignment &&
-                       ((J.Assignment) parent.getValue()).getVariable().getId().equals(expression.getId());
+                        ((J.Assignment) parent.getValue()).getVariable().getId().equals(expression.getId());
             }
 
             private boolean isBareRead(J.Identifier identifier) {
@@ -215,7 +215,7 @@ public class UseBaseExtensionBlock extends Recipe {
             private Scope scope() {
                 Cursor lambda = getCursor().getParent() == null ? null : getCursor().getParent().dropParentUntil(
                         v -> v instanceof J.Lambda || v instanceof J.ClassDeclaration || v instanceof J.MethodDeclaration ||
-                             v == Cursor.ROOT_VALUE);
+                                v == Cursor.ROOT_VALUE);
                 if (lambda == null || lambda.getValue() == Cursor.ROOT_VALUE) {
                     return Scope.SCRIPT;
                 }
@@ -249,8 +249,8 @@ public class UseBaseExtensionBlock extends Recipe {
 
     private static boolean isProjectReceiver(@Nullable Expression select) {
         return select == null || select instanceof J.Identifier &&
-                                 ("project".equals(((J.Identifier) select).getSimpleName()) ||
-                                  "base".equals(((J.Identifier) select).getSimpleName()));
+                ("project".equals(((J.Identifier) select).getSimpleName()) ||
+                        "base".equals(((J.Identifier) select).getSimpleName()));
     }
 
     private static boolean declaresPluginsBlock(J tree) {
@@ -282,7 +282,7 @@ public class UseBaseExtensionBlock extends Recipe {
             @Override
             public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, Integer p) {
                 if (PROPERTIES.contains(fieldAccess.getSimpleName()) && fieldAccess.getTarget() instanceof J.Identifier &&
-                    "ext".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName())) {
+                        "ext".equals(((J.Identifier) fieldAccess.getTarget()).getSimpleName())) {
                     shadowed.add(fieldAccess.getSimpleName());
                 }
                 return super.visitFieldAccess(fieldAccess, p);
@@ -292,7 +292,7 @@ public class UseBaseExtensionBlock extends Recipe {
             public J.Assignment visitAssignment(J.Assignment assignment, Integer p) {
                 J.MethodInvocation owner = getCursor().firstEnclosing(J.MethodInvocation.class);
                 if (owner != null && "ext".equals(owner.getSimpleName()) && assignment.getVariable() instanceof J.Identifier &&
-                    PROPERTIES.contains(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                        PROPERTIES.contains(((J.Identifier) assignment.getVariable()).getSimpleName())) {
                     shadowed.add(((J.Identifier) assignment.getVariable()).getSimpleName());
                 }
                 return super.visitAssignment(assignment, p);

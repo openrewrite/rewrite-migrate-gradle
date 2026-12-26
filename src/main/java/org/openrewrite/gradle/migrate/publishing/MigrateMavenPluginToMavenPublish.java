@@ -173,7 +173,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                 }
 
                 if (uploads.size() > 1 || usesLegacyPlugin(cu, uploads.get(0)) ||
-                    !findInvocations(cu, "publishing").isEmpty()) {
+                        !findInvocations(cu, "publishing").isEmpty()) {
                     return cu;
                 }
                 // `uploadArchives` deployed the war or ear in place of the jar that `components.java` publishes
@@ -196,13 +196,13 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                 // `mavenDeployer` chose the snapshot repository when publishing, the ternary does so while the
                 // block is configured: in a shared block that is before a subproject sets its own version
                 if (deployment.snapshot != null && deployment.snapshotCondition == null &&
-                    (isInSharedConfiguration(cu, upload) || setsVersionAfter(cu, upload))) {
+                        (isInSharedConfiguration(cu, upload) || setsVersionAfter(cu, upload))) {
                     return cu;
                 }
                 // `uploadArchives` deployed under `archivesBaseName`, `maven-publish` under the project name
                 ArchivesName archivesName = archivesName(cu, upload);
                 if (archivesName == ArchivesName.OTHER ||
-                    acc.namesArchives && isInSharedConfiguration(cu, upload)) {
+                        acc.namesArchives && isInSharedConfiguration(cu, upload)) {
                     return cu;
                 }
                 boolean signsArchives = signsArchives(cu);
@@ -262,7 +262,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
             public J.Literal visitLiteral(J.Literal literal, Integer p) {
                 J.MethodInvocation enclosing = getCursor().firstEnclosing(J.MethodInvocation.class);
                 if (J.Literal.isLiteralValue(literal, MAVEN) && literal.getValueSource() != null && enclosing != null &&
-                    isPluginApplication(enclosing, getCursor().dropParentUntil(enclosing::equals), MAVEN)) {
+                        isPluginApplication(enclosing, getCursor().dropParentUntil(enclosing::equals), MAVEN)) {
                     return literal.withValue(MAVEN_PUBLISH)
                             .withValueSource(literal.getValueSource().replace(MAVEN, MAVEN_PUBLISH));
                 }
@@ -293,7 +293,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                     J.Literal.isLiteralValue(((G.MapEntry) arg).getValue(), pluginId));
         }
         if ("id".equals(m.getSimpleName()) && m.getSelect() == null && m.getArguments().size() == 1 &&
-            J.Literal.isLiteralValue(m.getArguments().get(0), pluginId)) {
+                J.Literal.isLiteralValue(m.getArguments().get(0), pluginId)) {
             // `id '<id>'`, or `id '<id>' version '<version>'`, in which `id(..)` is the select of `version(..)`
             Iterator<Object> path = cursor.getPath();
             while (path.hasNext()) {
@@ -342,7 +342,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                 if (literal.getValue() instanceof String) {
                     String value = (String) literal.getValue();
                     if (value.contains("uploadArchives") && !isHasTaskArgument(getCursor()) ||
-                        ("install".equals(value) || value.endsWith(":install")) && isTaskReference(getCursor())) {
+                            ("install".equals(value) || value.endsWith(":install")) && isTaskReference(getCursor())) {
                         f.set(true);
                     }
                 }
@@ -370,11 +370,11 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                 }
                 String name = method.getSimpleName();
                 if (after && ("task".equals(name) || "create".equals(name) || "register".equals(name)) &&
-                    !method.getArguments().isEmpty()) {
+                        !method.getArguments().isEmpty()) {
                     Expression declared = method.getArguments().get(0);
                     if (declared instanceof J.MethodInvocation && tasks.contains(((J.MethodInvocation) declared).getSimpleName()) ||
-                        declared instanceof J.Identifier && tasks.contains(((J.Identifier) declared).getSimpleName()) ||
-                        declared instanceof J.Literal && tasks.contains(String.valueOf(((J.Literal) declared).getValue()))) {
+                            declared instanceof J.Identifier && tasks.contains(((J.Identifier) declared).getSimpleName()) ||
+                            declared instanceof J.Literal && tasks.contains(String.valueOf(((J.Literal) declared).getValue()))) {
                         f.set(true);
                     }
                 }
@@ -436,7 +436,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                         found.set(ArchivesName.BEFORE);
                     }
                 } else if ("archivesBaseName".equals(name) || "archivesName".equals(name) ||
-                           "baseName".equals(name) || "archiveBaseName".equals(name)) {
+                        "baseName".equals(name) || "archiveBaseName".equals(name)) {
                     found.set(ArchivesName.OTHER);
                 }
             }
@@ -501,7 +501,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                     return method;
                 }
                 if (after && "version".equals(method.getSimpleName()) && method.getArguments().size() == 1 &&
-                    (method.getSelect() == null || isProject(method.getSelect()))) {
+                        (method.getSelect() == null || isProject(method.getSelect()))) {
                     f.set(true);
                 }
                 return super.visitMethodInvocation(method, f);
@@ -511,8 +511,8 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean f) {
                 Expression variable = assignment.getVariable();
                 if (after && (variable instanceof J.Identifier && "version".equals(((J.Identifier) variable).getSimpleName()) ||
-                              variable instanceof J.FieldAccess && "version".equals(((J.FieldAccess) variable).getSimpleName()) &&
-                              isProject(((J.FieldAccess) variable).getTarget()))) {
+                        variable instanceof J.FieldAccess && "version".equals(((J.FieldAccess) variable).getSimpleName()) &&
+                                isProject(((J.FieldAccess) variable).getTarget()))) {
                     f.set(true);
                 }
                 return super.visitAssignment(assignment, f);
@@ -618,12 +618,12 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
 
     private static boolean isSignArchives(J.MethodInvocation m, Cursor cursor) {
         if (!"sign".equals(m.getSimpleName()) || m.getSelect() != null || m.getArguments().size() != 1 ||
-            !(m.getArguments().get(0) instanceof J.FieldAccess)) {
+                !(m.getArguments().get(0) instanceof J.FieldAccess)) {
             return false;
         }
         J.FieldAccess arg = (J.FieldAccess) m.getArguments().get(0);
         if (!"archives".equals(arg.getSimpleName()) || !(arg.getTarget() instanceof J.Identifier) ||
-            !"configurations".equals(((J.Identifier) arg.getTarget()).getSimpleName())) {
+                !"configurations".equals(((J.Identifier) arg.getTarget()).getSimpleName())) {
             return false;
         }
         J.MethodInvocation enclosing = cursor.getParentTreeCursor().firstEnclosing(J.MethodInvocation.class);
@@ -814,7 +814,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
             J.Block uploadBody = closureBody(upload);
             deployment.repositories = onlyInvocation(uploadBody, "repositories");
             if (uploadBody == null || deployment.repositories == null ||
-                deployment.repositories.getArguments().size() != 1) {
+                    deployment.repositories.getArguments().size() != 1) {
                 return null;
             }
             J.MethodInvocation deployer = onlyInvocation(closureBody(deployment.repositories), "mavenDeployer");
@@ -855,14 +855,14 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                 // `if (..) { snapshotRepository(..) } else { repository(..) }`, or the other way around
                 J.If iff = (J.If) s;
                 if (iff.getElsePart() == null || !(iff.getThenPart() instanceof J.Block) ||
-                    !(iff.getElsePart().getBody() instanceof J.Block)) {
+                        !(iff.getElsePart().getBody() instanceof J.Block)) {
                     return false;
                 }
                 J.Block then = (J.Block) iff.getThenPart();
                 J.Block otherwise = (J.Block) iff.getElsePart().getBody();
                 if (then.getStatements().size() != 1 || otherwise.getStatements().size() != 1 ||
-                    !isRepository(then.getStatements().get(0)) || !isRepository(otherwise.getStatements().get(0)) ||
-                    !accept(then.getStatements().get(0)) || !accept(otherwise.getStatements().get(0))) {
+                        !isRepository(then.getStatements().get(0)) || !isRepository(otherwise.getStatements().get(0)) ||
+                        !accept(then.getStatements().get(0)) || !accept(otherwise.getStatements().get(0))) {
                     return false;
                 }
                 snapshotCondition = iff.getIfCondition().getTree();
@@ -892,7 +892,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                     return signPom;
                 case "project":
                     if (pom != null || m.getArguments().size() != 1 || !(m.getSelect() instanceof J.Identifier) ||
-                        !"pom".equals(((J.Identifier) m.getSelect()).getSimpleName())) {
+                            !"pom".equals(((J.Identifier) m.getSelect()).getSimpleName())) {
                         return false;
                     }
                     J.Block body = closureBody(m);
@@ -917,8 +917,8 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
             J.MethodInvocation sign = body == null || body.getStatements().size() != 1 ? null :
                     asInvocation(body.getStatements().get(0));
             return sign != null && "signPom".equals(sign.getSimpleName()) &&
-                   sign.getSelect() instanceof J.Identifier &&
-                   "signing".equals(((J.Identifier) sign.getSelect()).getSimpleName());
+                    sign.getSelect() instanceof J.Identifier &&
+                    "signing".equals(((J.Identifier) sign.getSelect()).getSimpleName());
         }
 
         /**
@@ -947,7 +947,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
             if (s instanceof J.Assignment) {
                 J.Assignment a = (J.Assignment) s;
                 return a.getVariable() instanceof J.Identifier &&
-                       isPomProperty(((J.Identifier) a.getVariable()).getSimpleName(), topLevel) ? a : null;
+                        isPomProperty(((J.Identifier) a.getVariable()).getSimpleName(), topLevel) ? a : null;
             }
             if (!(s instanceof J.MethodInvocation)) {
                 return null;
@@ -967,7 +967,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
                 return nested == null ? null : m.withArguments(singletonList(lambda.withBody(nested)));
             }
             if (arg instanceof J.Empty || arg instanceof G.ListLiteral || arg instanceof G.MapLiteral ||
-                !isPomProperty(name, topLevel)) {
+                    !isPomProperty(name, topLevel)) {
                 return null;
             }
             Expression rhs = arg.withPrefix(Space.SINGLE_SPACE);
@@ -1075,7 +1075,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
         private String choose(Expression forRelease, @Nullable Expression forSnapshot, Cursor cursor) {
             String rel = forRelease.printTrimmed(cursor);
             if (forSnapshot == null || SemanticallyEqual.areEqual(forRelease, forSnapshot) ||
-                rel.equals(forSnapshot.printTrimmed(cursor))) {
+                    rel.equals(forSnapshot.printTrimmed(cursor))) {
                 return rel;
             }
             String snap = forSnapshot.printTrimmed(cursor);
@@ -1084,7 +1084,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
             }
             String condition = snapshotCondition.printTrimmed(cursor);
             if (!(snapshotCondition instanceof J.MethodInvocation || snapshotCondition instanceof J.Identifier ||
-                  snapshotCondition instanceof J.FieldAccess)) {
+                    snapshotCondition instanceof J.FieldAccess)) {
                 condition = "(" + condition + ")";
             }
             return snapshotWhenTrue ? condition + " ? " + snap + " : " + rel : condition + " ? " + rel + " : " + snap;
@@ -1191,7 +1191,7 @@ public class MigrateMavenPluginToMavenPublish extends ScanningRecipe<MigrateMave
         @Override
         public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
             if (literal.getType() == JavaType.Primitive.String && literal.getValue() instanceof String &&
-                literal.getValueSource() != null && isHasTaskArgument(getCursor())) {
+                    literal.getValueSource() != null && isHasTaskArgument(getCursor())) {
                 String value = (String) literal.getValue();
                 if ("uploadArchives".equals(value) || value.endsWith(":uploadArchives")) {
                     String publish = value.substring(0, value.length() - "uploadArchives".length()) + "publish";

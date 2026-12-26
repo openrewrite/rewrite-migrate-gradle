@@ -35,358 +35,358 @@ class UseApplicationBlockForConventionPropertiesTest implements RewriteTest {
     @Test
     void topLevelGroovy() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              applicationDefaultJvmArgs = ['-Dgreeting.language=en']
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                applicationDefaultJvmArgs = ['-Dgreeting.language=en']
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  applicationDefaultJvmArgs = ['-Dgreeting.language=en']
-              }
-              """
-          )
+                                application {
+                                    applicationDefaultJvmArgs = ['-Dgreeting.language=en']
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void topLevelKotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  application
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    application
+                                }
 
-              applicationDefaultJvmArgs = listOf("-Dgreeting.language=en")
-              """,
-            """
-              plugins {
-                  application
-              }
+                                applicationDefaultJvmArgs = listOf("-Dgreeting.language=en")
+                                """,
+                        """
+                                plugins {
+                                    application
+                                }
 
-              application {
-                  applicationDefaultJvmArgs = listOf("-Dgreeting.language=en")
-              }
-              """
-          )
+                                application {
+                                    applicationDefaultJvmArgs = listOf("-Dgreeting.language=en")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinWithoutPluginsBlockHasNoAccessor() {
         rewriteRun(
-          buildGradleKts(
-            """
-              apply(plugin = "application")
+                buildGradleKts(
+                        """
+                                apply(plugin = "application")
 
-              applicationDefaultJvmArgs = listOf("-Dx=1")
-              """,
-            """
-              apply(plugin = "application")
+                                applicationDefaultJvmArgs = listOf("-Dx=1")
+                                """,
+                        """
+                                apply(plugin = "application")
 
-              configure<JavaApplication> {
-                  applicationDefaultJvmArgs = listOf("-Dx=1")
-              }
-              """
-          )
+                                configure<JavaApplication> {
+                                    applicationDefaultJvmArgs = listOf("-Dx=1")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinInsideSubprojectsHasNoAccessor() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  application
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    application
+                                }
 
-              subprojects {
-                  apply(plugin = "application")
-                  applicationDefaultJvmArgs = listOf("-Dx=1")
-              }
-              """,
-            """
-              plugins {
-                  application
-              }
+                                subprojects {
+                                    apply(plugin = "application")
+                                    applicationDefaultJvmArgs = listOf("-Dx=1")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    application
+                                }
 
-              subprojects {
-                  apply(plugin = "application")
-                  configure<JavaApplication> {
-                      applicationDefaultJvmArgs = listOf("-Dx=1")
-                  }
-              }
-              """
-          )
+                                subprojects {
+                                    apply(plugin = "application")
+                                    configure<JavaApplication> {
+                                        applicationDefaultJvmArgs = listOf("-Dx=1")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void projectReceiver() {
         rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'application'
+                buildGradle(
+                        """
+                                apply plugin: 'application'
 
-              project.applicationDefaultJvmArgs = ['-Dx=1', '-Dy=2']
-              """,
-            """
-              apply plugin: 'application'
+                                project.applicationDefaultJvmArgs = ['-Dx=1', '-Dy=2']
+                                """,
+                        """
+                                apply plugin: 'application'
 
-              application {
-                  applicationDefaultJvmArgs = ['-Dx=1', '-Dy=2']
-              }
-              """
-          )
+                                application {
+                                    applicationDefaultJvmArgs = ['-Dx=1', '-Dy=2']
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void lastStatementOfSubprojects() {
         rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'application'
-                  applicationDefaultJvmArgs = ["-Dx=${rootProject.name}"]
-              }
-              """,
-            """
-              subprojects {
-                  apply plugin: 'application'
-                  application {
-                      applicationDefaultJvmArgs = ["-Dx=${rootProject.name}"]
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                subprojects {
+                                    apply plugin: 'application'
+                                    applicationDefaultJvmArgs = ["-Dx=${rootProject.name}"]
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    apply plugin: 'application'
+                                    application {
+                                        applicationDefaultJvmArgs = ["-Dx=${rootProject.name}"]
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void insideConditional() {
         rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'application'
+                buildGradle(
+                        """
+                                apply plugin: 'application'
 
-              if (hasProperty('debugJvm')) {
-                  applicationDefaultJvmArgs = ['-Xdebug']
-              }
-              """,
-            """
-              apply plugin: 'application'
+                                if (hasProperty('debugJvm')) {
+                                    applicationDefaultJvmArgs = ['-Xdebug']
+                                }
+                                """,
+                        """
+                                apply plugin: 'application'
 
-              if (hasProperty('debugJvm')) {
-                  application {
-                      applicationDefaultJvmArgs = ['-Xdebug']
-                  }
-              }
-              """
-          )
+                                if (hasProperty('debugJvm')) {
+                                    application {
+                                        applicationDefaultJvmArgs = ['-Xdebug']
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void applicationNameMovesIntoTheBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              applicationName = rootProject.name
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                applicationName = rootProject.name
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  applicationName = rootProject.name
-              }
-              """
-          )
+                                application {
+                                    applicationName = rootProject.name
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void executableDirMovesIntoTheBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              executableDir = 'bin'
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                executableDir = 'bin'
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  executableDir = 'bin'
-              }
-              """
-          )
+                                application {
+                                    executableDir = 'bin'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shadowingOnePropertyLeavesTheOthersAlone() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              def applicationName = 'mine'
-              executableDir = 'bin'
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                def applicationName = 'mine'
+                                executableDir = 'bin'
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              def applicationName = 'mine'
-              application {
-                  executableDir = 'bin'
-              }
-              """
-          )
+                                def applicationName = 'mine'
+                                application {
+                                    executableDir = 'bin'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineListKeepsItsOwnIndentation() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              applicationDefaultJvmArgs = [
-                  '-Dapp.home=GRAPHOUSE_APP_HOME',
-                  '-XX:+HeapDumpOnOutOfMemoryError', '-XX:HeapDumpPath=GRAPHOUSE_APP_HOME/log/',
-                  '-showversion', '-server'
-              ]
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                applicationDefaultJvmArgs = [
+                                    '-Dapp.home=GRAPHOUSE_APP_HOME',
+                                    '-XX:+HeapDumpOnOutOfMemoryError', '-XX:HeapDumpPath=GRAPHOUSE_APP_HOME/log/',
+                                    '-showversion', '-server'
+                                ]
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  applicationDefaultJvmArgs = [
-                      '-Dapp.home=GRAPHOUSE_APP_HOME',
-                      '-XX:+HeapDumpOnOutOfMemoryError', '-XX:HeapDumpPath=GRAPHOUSE_APP_HOME/log/',
-                      '-showversion', '-server'
-                  ]
-              }
-              """
-          )
+                                application {
+                                    applicationDefaultJvmArgs = [
+                                        '-Dapp.home=GRAPHOUSE_APP_HOME',
+                                        '-XX:+HeapDumpOnOutOfMemoryError', '-XX:HeapDumpPath=GRAPHOUSE_APP_HOME/log/',
+                                        '-showversion', '-server'
+                                    ]
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineListKeepsItsOwnIndentationInKotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  application
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    application
+                                }
 
-              applicationDefaultJvmArgs = listOf(
-                  "-Dapp.home=GRAPHOUSE_APP_HOME",
-                  "-showversion",
-                  "-server"
-              )
-              """,
-            """
-              plugins {
-                  application
-              }
+                                applicationDefaultJvmArgs = listOf(
+                                    "-Dapp.home=GRAPHOUSE_APP_HOME",
+                                    "-showversion",
+                                    "-server"
+                                )
+                                """,
+                        """
+                                plugins {
+                                    application
+                                }
 
-              application {
-                  applicationDefaultJvmArgs = listOf(
-                      "-Dapp.home=GRAPHOUSE_APP_HOME",
-                      "-showversion",
-                      "-server"
-                  )
-              }
-              """
-          )
+                                application {
+                                    applicationDefaultJvmArgs = listOf(
+                                        "-Dapp.home=GRAPHOUSE_APP_HOME",
+                                        "-showversion",
+                                        "-server"
+                                    )
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineListAlreadyIndentedInsideSubprojects() {
         rewriteRun(
-          buildGradle(
-            """
-              subprojects {
-                  apply plugin: 'application'
-                  applicationDefaultJvmArgs = [
-                      '-Xmx1g',
-                      '-server'
-                  ]
-              }
-              """,
-            """
-              subprojects {
-                  apply plugin: 'application'
-                  application {
-                      applicationDefaultJvmArgs = [
-                          '-Xmx1g',
-                          '-server'
-                      ]
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                subprojects {
+                                    apply plugin: 'application'
+                                    applicationDefaultJvmArgs = [
+                                        '-Xmx1g',
+                                        '-server'
+                                    ]
+                                }
+                                """,
+                        """
+                                subprojects {
+                                    apply plugin: 'application'
+                                    application {
+                                        applicationDefaultJvmArgs = [
+                                            '-Xmx1g',
+                                            '-server'
+                                        ]
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiLineListWithAClosingBracketOnTheLastElementsLine() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              applicationDefaultJvmArgs = [
-                  '-Xmx1g',
-                  '-server']
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                applicationDefaultJvmArgs = [
+                                    '-Xmx1g',
+                                    '-server']
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  applicationDefaultJvmArgs = [
-                      '-Xmx1g',
-                      '-server']
-              }
-              """
-          )
+                                application {
+                                    applicationDefaultJvmArgs = [
+                                        '-Xmx1g',
+                                        '-server']
+                                }
+                                """
+                )
         );
     }
 
@@ -396,109 +396,109 @@ class UseApplicationBlockForConventionPropertiesTest implements RewriteTest {
         @Test
         void doNotChangeInsideApplicationBlock() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'application'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'application'
+                                    }
 
-                  application {
-                      applicationDefaultJvmArgs = ['-Dx=1']
-                  }
-                  """
-              )
+                                    application {
+                                        applicationDefaultJvmArgs = ['-Dx=1']
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeApplicationExtensionReceiver() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'application'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'application'
+                                    }
 
-                  application.applicationDefaultJvmArgs = ['-Dx=1']
-                  """
-              )
+                                    application.applicationDefaultJvmArgs = ['-Dx=1']
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOwnVariable() {
             rewriteRun(
-              buildGradle(
-                """
-                  def applicationDefaultJvmArgs = ['-Dx=1']
-                  applicationDefaultJvmArgs = ['-Dy=2']
-                  println applicationDefaultJvmArgs
-                  """
-              )
+                    buildGradle(
+                            """
+                                    def applicationDefaultJvmArgs = ['-Dx=1']
+                                    applicationDefaultJvmArgs = ['-Dy=2']
+                                    println applicationDefaultJvmArgs
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOwnKotlinVariable() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  var applicationDefaultJvmArgs = listOf("-Dx=1")
-                  applicationDefaultJvmArgs = listOf("-Dy=2")
-                  println(applicationDefaultJvmArgs)
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    var applicationDefaultJvmArgs = listOf("-Dx=1")
+                                    applicationDefaultJvmArgs = listOf("-Dy=2")
+                                    println(applicationDefaultJvmArgs)
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeExtraProperty() {
             rewriteRun(
-              buildGradle(
-                """
-                  ext.applicationDefaultJvmArgs = ['-Dx=1']
-                  applicationDefaultJvmArgs = ['-Dy=2']
-                  """
-              )
+                    buildGradle(
+                            """
+                                    ext.applicationDefaultJvmArgs = ['-Dx=1']
+                                    applicationDefaultJvmArgs = ['-Dy=2']
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeInsideTaskConfiguration() {
             rewriteRun(
-              buildGradle(
-                """
-                  tasks.register('custom') {
-                      applicationDefaultJvmArgs = ['-Dx=1']
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    tasks.register('custom') {
+                                        applicationDefaultJvmArgs = ['-Dx=1']
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeReadOrAppend() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: 'application'
+                    buildGradle(
+                            """
+                                    apply plugin: 'application'
 
-                  applicationDefaultJvmArgs += ['-Dx=1']
-                  println applicationDefaultJvmArgs
-                  """
-              )
+                                    applicationDefaultJvmArgs += ['-Dx=1']
+                                    println applicationDefaultJvmArgs
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOtherReceiver() {
             rewriteRun(
-              buildGradle(
-                """
-                  project(':app').applicationDefaultJvmArgs = ['-Dx=1']
-                  settings.applicationDefaultJvmArgs = ['-Dx=1']
-                  """
-              )
+                    buildGradle(
+                            """
+                                    project(':app').applicationDefaultJvmArgs = ['-Dx=1']
+                                    settings.applicationDefaultJvmArgs = ['-Dx=1']
+                                    """
+                    )
             );
         }
     }

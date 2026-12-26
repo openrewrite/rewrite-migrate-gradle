@@ -267,7 +267,7 @@ public class MigratePluginPublishPlugin extends ScanningRecipe<MigratePluginPubl
     private static boolean isPluginDescriptor(Path path) {
         Path parent = path.getParent();
         return path.getFileName().toString().endsWith(".properties") &&
-               parent != null && parent.toString().replace('\\', '/').endsWith("META-INF/gradle-plugins");
+                parent != null && parent.toString().replace('\\', '/').endsWith("META-INF/gradle-plugins");
     }
 
     private static @Nullable String implementationClassOf(Properties.File file) {
@@ -581,10 +581,10 @@ public class MigratePluginPublishPlugin extends ScanningRecipe<MigratePluginPubl
      * declaration. Returns null when a declaration names no plugin id, so there is nothing to look up.
      */
     private static @Nullable List<Statement> declareBundle(List<Statement> statements, Bundle bundle,
-                                                           Map<String, String> implementationClasses, Cursor scope) {
+            Map<String, String> implementationClasses, Cursor scope) {
         if (bundle.perPlugin.isEmpty() ||
-            !bundle.declaredIds.keySet().containsAll(bundle.perPlugin.keySet()) ||
-            !implementationClasses.keySet().containsAll(bundle.perPlugin.keySet())) {
+                !bundle.declaredIds.keySet().containsAll(bundle.perPlugin.keySet()) ||
+                !implementationClasses.keySet().containsAll(bundle.perPlugin.keySet())) {
             return null;
         }
 
@@ -706,7 +706,7 @@ public class MigratePluginPublishPlugin extends ScanningRecipe<MigratePluginPubl
      * loses the newer value, and the published description is the stale one either way.
      */
     private static J.MethodInvocation overwriteAssignments(J.MethodInvocation block,
-                                                           Map<String, Expression> wanted, Cursor scope) {
+            Map<String, Expression> wanted, Cursor scope) {
         J.Block body = blockBody(block);
         List<Statement> statements = ListUtils.map(body.getStatements(), s -> {
             J.Assignment existing = asAssignment(s);
@@ -741,7 +741,7 @@ public class MigratePluginPublishPlugin extends ScanningRecipe<MigratePluginPubl
      * The template is applied with the block itself as the cursor's value, so it is what comes back.
      */
     private static J.MethodInvocation addAssignments(J.MethodInvocation block, Map<String, Expression> assignments,
-                                                     Cursor scope, boolean atTop) {
+            Cursor scope, boolean atTop) {
         J.Block body = blockBody(block);
         List<Statement> before = body.getStatements();
         JavaCoordinates coordinates = atTop && !before.isEmpty() ?
@@ -865,7 +865,7 @@ public class MigratePluginPublishPlugin extends ScanningRecipe<MigratePluginPubl
         }
         J.FieldAccess access = (J.FieldAccess) e;
         return "version".equals(access.getSimpleName()) &&
-               access.getTarget() instanceof J.Identifier &&
-               "project".equals(((J.Identifier) access.getTarget()).getSimpleName());
+                access.getTarget() instanceof J.Identifier &&
+                "project".equals(((J.Identifier) access.getTarget()).getSimpleName());
     }
 }

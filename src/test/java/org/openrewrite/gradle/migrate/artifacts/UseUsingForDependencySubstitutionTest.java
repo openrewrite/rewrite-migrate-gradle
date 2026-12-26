@@ -34,110 +34,110 @@ class UseUsingForDependencySubstitutionTest implements RewriteTest {
     @Test
     void groovy() {
         rewriteRun(
-          buildGradle(
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module('a:b')).with(project(':sub'))
-                  }
-              }
-              """,
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module('a:b')).using(project(':sub'))
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute(module('a:b')).with(project(':sub'))
+                                    }
+                                }
+                                """,
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute(module('a:b')).using(project(':sub'))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyCommandChain() {
         rewriteRun(
-          buildGradle(
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute module('a:b') with project(':sub')
-                  }
-              }
-              """,
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute module('a:b') using project(':sub')
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute module('a:b') with project(':sub')
+                                    }
+                                }
+                                """,
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute module('a:b') using project(':sub')
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void throughBecause() {
         rewriteRun(
-          buildGradle(
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module('a:b')).because('why').with(project(':sub'))
-                  }
-              }
-              """,
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module('a:b')).because('why').using(project(':sub'))
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute(module('a:b')).because('why').with(project(':sub'))
+                                    }
+                                }
+                                """,
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute(module('a:b')).because('why').using(project(':sub'))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void settingsScript() {
         rewriteRun(
-          settingsGradle(
-            """
-              includeBuild('other') {
-                  dependencySubstitution {
-                      substitute(module('a:b')).with(project(':c'))
-                  }
-              }
-              """,
-            """
-              includeBuild('other') {
-                  dependencySubstitution {
-                      substitute(module('a:b')).using(project(':c'))
-                  }
-              }
-              """
-          )
+                settingsGradle(
+                        """
+                                includeBuild('other') {
+                                    dependencySubstitution {
+                                        substitute(module('a:b')).with(project(':c'))
+                                    }
+                                }
+                                """,
+                        """
+                                includeBuild('other') {
+                                    dependencySubstitution {
+                                        substitute(module('a:b')).using(project(':c'))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module("a:b")).with(project(":sub"))
-                  }
-              }
-              """,
-            """
-              configurations.all {
-                  resolutionStrategy.dependencySubstitution {
-                      substitute(module("a:b")).using(project(":sub"))
-                  }
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute(module("a:b")).with(project(":sub"))
+                                    }
+                                }
+                                """,
+                        """
+                                configurations.all {
+                                    resolutionStrategy.dependencySubstitution {
+                                        substitute(module("a:b")).using(project(":sub"))
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -147,50 +147,50 @@ class UseUsingForDependencySubstitutionTest implements RewriteTest {
         @Test
         void unchangedKotlinStandardLibraryWith() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  with(project) {
-                      println(name)
-                  }
-                  val a = "b".let { with(it) { length } }
-                  """
-              )
+                    buildGradleKts(
+                            """
+                                    with(project) {
+                                        println(name)
+                                    }
+                                    val a = "b".let { with(it) { length } }
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedGroovyObjectWith() {
             rewriteRun(
-              buildGradle(
-                """
-                  project.with {
-                      println name
-                  }
-                  configurations.all {
-                      resolutionStrategy.dependencySubstitution {
-                          substitute(module('a:b')).with {
-                              println it
-                          }
-                      }
-                  }
-                  foo.with(bar)
-                  """
-              )
+                    buildGradle(
+                            """
+                                    project.with {
+                                        println name
+                                    }
+                                    configurations.all {
+                                        resolutionStrategy.dependencySubstitution {
+                                            substitute(module('a:b')).with {
+                                                println it
+                                            }
+                                        }
+                                    }
+                                    foo.with(bar)
+                                    """
+                    )
             );
         }
 
         @Test
         void unchangedAlreadyUsing() {
             rewriteRun(
-              buildGradle(
-                """
-                  configurations.all {
-                      resolutionStrategy.dependencySubstitution {
-                          substitute(module('a:b')).using(project(':sub')).because('why')
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    configurations.all {
+                                        resolutionStrategy.dependencySubstitution {
+                                            substitute(module('a:b')).using(project(':sub')).because('why')
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

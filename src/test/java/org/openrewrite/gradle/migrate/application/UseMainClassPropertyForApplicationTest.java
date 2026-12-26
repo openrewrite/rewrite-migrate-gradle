@@ -35,102 +35,102 @@ class UseMainClassPropertyForApplicationTest implements RewriteTest {
     @Test
     void mainClassNameInApplicationBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  mainClassName = "com.example.AppMain"
-              }
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                application {
+                                    mainClassName = "com.example.AppMain"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  mainClass = "com.example.AppMain"
-              }
-              """
-          )
+                                application {
+                                    mainClass = "com.example.AppMain"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mainClassNameInApplicationBlockKotlinDsl() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  application
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    application
+                                }
 
-              application {
-                  mainClassName = "com.example.AppMain"
-              }
-              """,
-            """
-              plugins {
-                  application
-              }
+                                application {
+                                    mainClassName = "com.example.AppMain"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    application
+                                }
 
-              application {
-                  mainClass = "com.example.AppMain"
-              }
-              """
-          )
+                                application {
+                                    mainClass = "com.example.AppMain"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodCallFormInApplicationBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  mainClassName 'com.example.AppMain'
-              }
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                application {
+                                    mainClassName 'com.example.AppMain'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  mainClass = 'com.example.AppMain'
-              }
-              """
-          )
+                                application {
+                                    mainClass = 'com.example.AppMain'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void topLevelMethodCallForm() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'application'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              mainClassName 'com.example.AppMain'
-              """,
-            """
-              plugins {
-                  id 'application'
-              }
+                                mainClassName 'com.example.AppMain'
+                                """,
+                        """
+                                plugins {
+                                    id 'application'
+                                }
 
-              application {
-                  mainClass = 'com.example.AppMain'
-              }
-              """
-          )
+                                application {
+                                    mainClass = 'com.example.AppMain'
+                                }
+                                """
+                )
         );
     }
 
@@ -139,51 +139,51 @@ class UseMainClassPropertyForApplicationTest implements RewriteTest {
         @Test
         void noChangeWhenAlreadyMigrated() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'application'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'application'
+                                    }
 
-                  application {
-                      mainClass = "com.example.AppMain"
-                  }
-                  """
-              )
+                                    application {
+                                        mainClass = "com.example.AppMain"
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeWhenAlreadyMigratedKotlinDsl() {
             rewriteRun(
-              buildGradleKts(
-                """
-                  plugins {
-                      application
-                  }
+                    buildGradleKts(
+                            """
+                                    plugins {
+                                        application
+                                    }
 
-                  application {
-                      mainClass = "com.example.AppMain"
-                  }
-                  """
-              )
+                                    application {
+                                        mainClass = "com.example.AppMain"
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeOutsideApplicationBlock() {
             rewriteRun(
-              buildGradle(
-                """
-                  plugins {
-                      id 'java'
-                  }
+                    buildGradle(
+                            """
+                                    plugins {
+                                        id 'java'
+                                    }
 
-                  ext {
-                      mainClassName = "com.example.AppMain"
-                  }
-                  """
-              )
+                                    ext {
+                                        mainClassName = "com.example.AppMain"
+                                    }
+                                    """
+                    )
             );
         }
     }

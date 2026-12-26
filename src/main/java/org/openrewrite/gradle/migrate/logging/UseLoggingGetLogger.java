@@ -69,7 +69,7 @@ public class UseLoggingGetLogger extends Recipe {
             public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                 J.ClassDeclaration c = (J.ClassDeclaration) super.visitClassDeclaration(classDecl, ctx);
                 if (!implementsPlugin(c) || loggerField(c) != null || !usesProjectLogger(c) ||
-                    declaresFieldNamed(c, FIELD_NAME)) {
+                        declaresFieldNamed(c, FIELD_NAME)) {
                     // A field of that name that is not a logger: adding another would not compile.
                     return c;
                 }
@@ -79,7 +79,7 @@ public class UseLoggingGetLogger extends Recipe {
                 // Declared on this pass; the calls are pointed at it on the next, once the field exists to take its
                 // type from.
                 return JavaTemplate.builder("private static final Logger " + FIELD_NAME +
-                                            " = Logging.getLogger(#{}.class);")
+                        " = Logging.getLogger(#{}.class);")
                         .imports(LOGGER_TYPE, LOGGING_TYPE)
                         // Parsed against the surrounding file so the `TheClass.class` reference resolves to it
                         .contextSensitive()
@@ -134,7 +134,7 @@ public class UseLoggingGetLogger extends Recipe {
             }
             for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) statement).getVariables()) {
                 if (variable.getInitializer() instanceof J.MethodInvocation &&
-                    LOGGING_GET_LOGGER.matches((J.MethodInvocation) variable.getInitializer())) {
+                        LOGGING_GET_LOGGER.matches((J.MethodInvocation) variable.getInitializer())) {
                     return variable;
                 }
             }

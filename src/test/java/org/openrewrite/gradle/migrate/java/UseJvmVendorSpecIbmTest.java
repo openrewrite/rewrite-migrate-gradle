@@ -33,86 +33,86 @@ class UseJvmVendorSpecIbmTest implements RewriteTest {
     @Test
     void groovy() {
         rewriteRun(
-          buildGradle(
-            """
-              java {
-                  toolchain {
-                      vendor = JvmVendorSpec.IBM_SEMERU
-                  }
-              }
-              """,
-            """
-              java {
-                  toolchain {
-                      vendor = JvmVendorSpec.IBM
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                java {
+                                    toolchain {
+                                        vendor = JvmVendorSpec.IBM_SEMERU
+                                    }
+                                }
+                                """,
+                        """
+                                java {
+                                    toolchain {
+                                        vendor = JvmVendorSpec.IBM
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              java {
-                  toolchain {
-                      vendor.set(JvmVendorSpec.IBM_SEMERU)
-                  }
-              }
-              """,
-            """
-              java {
-                  toolchain {
-                      vendor.set(JvmVendorSpec.IBM)
-                  }
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                java {
+                                    toolchain {
+                                        vendor.set(JvmVendorSpec.IBM_SEMERU)
+                                    }
+                                }
+                                """,
+                        """
+                                java {
+                                    toolchain {
+                                        vendor.set(JvmVendorSpec.IBM)
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void qualified() {
         rewriteRun(
-          buildGradle(
-            """
-              def v = org.gradle.jvm.toolchain.JvmVendorSpec.IBM_SEMERU
-              """,
-            """
-              def v = org.gradle.jvm.toolchain.JvmVendorSpec.IBM
-              """
-          )
+                buildGradle(
+                        """
+                                def v = org.gradle.jvm.toolchain.JvmVendorSpec.IBM_SEMERU
+                                """,
+                        """
+                                def v = org.gradle.jvm.toolchain.JvmVendorSpec.IBM
+                                """
+                )
         );
     }
 
     @Test
     void settingsScript() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              val v = JvmVendorSpec.IBM_SEMERU
-              """,
-            """
-              val v = JvmVendorSpec.IBM
-              """
-          )
+                settingsGradleKts(
+                        """
+                                val v = JvmVendorSpec.IBM_SEMERU
+                                """,
+                        """
+                                val v = JvmVendorSpec.IBM
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeOtherVendorsOrReceivers() {
         rewriteRun(
-          buildGradle(
-            """
-              def a = JvmVendorSpec.IBM
-              def b = JvmVendorSpec.ADOPTOPENJDK
-              def c = myVendors.IBM_SEMERU
-              def d = 'JvmVendorSpec.IBM_SEMERU'
-              """
-          )
+                buildGradle(
+                        """
+                                def a = JvmVendorSpec.IBM
+                                def b = JvmVendorSpec.ADOPTOPENJDK
+                                def c = myVendors.IBM_SEMERU
+                                def d = 'JvmVendorSpec.IBM_SEMERU'
+                                """
+                )
         );
     }
 }

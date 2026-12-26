@@ -34,200 +34,200 @@ class RemovePmdTargetJdkTest implements RewriteTest {
     @Test
     void removeFromExtensionBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'pmd'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'pmd'
+                                }
 
-              pmd {
-                  targetJdk = '1.7'
-                  toolVersion = '7.0.0'
-              }
-              """,
-            """
-              plugins {
-                  id 'pmd'
-              }
+                                pmd {
+                                    targetJdk = '1.7'
+                                    toolVersion = '7.0.0'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'pmd'
+                                }
 
-              pmd {
-                  toolVersion = '7.0.0'
-              }
-              """
-          )
+                                pmd {
+                                    toolVersion = '7.0.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptiedExtensionBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'pmd'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'pmd'
+                                }
 
-              pmd {
-                  targetJdk = '1.7'
-              }
-              """,
-            """
-              plugins {
-                  id 'pmd'
-              }
-              """
-          )
+                                pmd {
+                                    targetJdk = '1.7'
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'pmd'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeLastStatementOfBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              pmd {
-                  toolVersion = '7.0.0'
-                  targetJdk = '1.7'
-              }
-              """,
-            """
-              pmd {
-                  toolVersion = '7.0.0'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                pmd {
+                                    toolVersion = '7.0.0'
+                                    targetJdk = '1.7'
+                                }
+                                """,
+                        """
+                                pmd {
+                                    toolVersion = '7.0.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovySetterCallNotation() {
         rewriteRun(
-          buildGradle(
-            """
-              pmd {
-                  targetJdk '1.7'
-                  toolVersion '7.0.0'
-              }
-              """,
-            """
-              pmd {
-                  toolVersion '7.0.0'
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                pmd {
+                                    targetJdk '1.7'
+                                    toolVersion '7.0.0'
+                                }
+                                """,
+                        """
+                                pmd {
+                                    toolVersion '7.0.0'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withTypeTaskConfiguration() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(Pmd) {
-                  targetJdk = TargetJdk.VERSION_1_7
-                  ignoreFailures = true
-              }
-              """,
-            """
-              tasks.withType(Pmd) {
-                  ignoreFailures = true
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(Pmd) {
+                                    targetJdk = TargetJdk.VERSION_1_7
+                                    ignoreFailures = true
+                                }
+                                """,
+                        """
+                                tasks.withType(Pmd) {
+                                    ignoreFailures = true
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void namedTaskConfiguration() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.named('pmdMain') {
-                  targetJdk = TargetJdk.VERSION_1_7
-                  ignoreFailures = true
-              }
-              """,
-            """
-              tasks.named('pmdMain') {
-                  ignoreFailures = true
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.named('pmdMain') {
+                                    targetJdk = TargetJdk.VERSION_1_7
+                                    ignoreFailures = true
+                                }
+                                """,
+                        """
+                                tasks.named('pmdMain') {
+                                    ignoreFailures = true
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void taskNameConfigurationBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              pmdMain {
-                  targetJdk = TargetJdk.VERSION_1_7
-                  ignoreFailures = true
-              }
-              """,
-            """
-              pmdMain {
-                  ignoreFailures = true
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                pmdMain {
+                                    targetJdk = TargetJdk.VERSION_1_7
+                                    ignoreFailures = true
+                                }
+                                """,
+                        """
+                                pmdMain {
+                                    ignoreFailures = true
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void qualifiedAssignment() {
         rewriteRun(
-          buildGradle(
-            """
-              pmd.targetJdk = '1.7'
-              """,
-            ""
-          )
+                buildGradle(
+                        """
+                                pmd.targetJdk = '1.7'
+                                """,
+                        ""
+                )
         );
     }
 
     @Test
     void kotlinDsl() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  pmd
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    pmd
+                                }
 
-              pmd {
-                  targetJdk = TargetJdk.VERSION_1_7
-                  toolVersion = "7.0.0"
-              }
-              """,
-            """
-              plugins {
-                  pmd
-              }
+                                pmd {
+                                    targetJdk = TargetJdk.VERSION_1_7
+                                    toolVersion = "7.0.0"
+                                }
+                                """,
+                        """
+                                plugins {
+                                    pmd
+                                }
 
-              pmd {
-                  toolVersion = "7.0.0"
-              }
-              """
-          )
+                                pmd {
+                                    toolVersion = "7.0.0"
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsTaskRegistrationLeftEmpty() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('pmdCustom', Pmd) {
-                  targetJdk = TargetJdk.VERSION_1_7
-              }
-              """,
-            """
-              tasks.register('pmdCustom', Pmd) {
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('pmdCustom', Pmd) {
+                                    targetJdk = TargetJdk.VERSION_1_7
+                                }
+                                """,
+                        """
+                                tasks.register('pmdCustom', Pmd) {
+                                }
+                                """
+                )
         );
     }
 
@@ -237,53 +237,53 @@ class RemovePmdTargetJdkTest implements RewriteTest {
         @Test
         void doesNotTouchClosureNamedLikeTheProperty() {
             rewriteRun(
-              buildGradle(
-                """
-                  pmd {
-                      targetJdk {
-                          println 'hi'
-                      }
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    pmd {
+                                        targetJdk {
+                                            println 'hi'
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotTouchUnrelatedTargetJdk() {
             rewriteRun(
-              buildGradle(
-                """
-                  myExtension {
-                      targetJdk = '1.7'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    myExtension {
+                                        targetJdk = '1.7'
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void leavesEmptyBlockThatHadNothingToMigrate() {
             rewriteRun(
-              buildGradle(
-                """
-                  pmd {
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    pmd {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotApplyToSettingsFiles() {
             rewriteRun(
-              settingsGradle(
-                """
-                  pmd {
-                      targetJdk = '1.7'
-                  }
-                  """
-              )
+                    settingsGradle(
+                            """
+                                    pmd {
+                                        targetJdk = '1.7'
+                                    }
+                                    """
+                    )
             );
         }
     }

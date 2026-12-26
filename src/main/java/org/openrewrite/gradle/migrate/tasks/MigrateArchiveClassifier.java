@@ -65,20 +65,20 @@ public class MigrateArchiveClassifier extends Recipe {
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation m, ExecutionContext c) {
                         // Only project-level declarations establish names for subsequent dynamic calls.
                         if (getCursor().firstEnclosing(J.Lambda.class) == null &&
-                            getCursor().firstEnclosing(J.ClassDeclaration.class) == null &&
-                            getCursor().firstEnclosing(J.MethodDeclaration.class) == null) {
+                                getCursor().firstEnclosing(J.ClassDeclaration.class) == null &&
+                                getCursor().firstEnclosing(J.MethodDeclaration.class) == null) {
                             if ("task".equals(m.getSimpleName()) && m.getSelect() == null &&
-                                m.getArguments().size() == 1 && m.getArguments().get(0) instanceof J.MethodInvocation) {
+                                    m.getArguments().size() == 1 && m.getArguments().get(0) instanceof J.MethodInvocation) {
                                 J.MethodInvocation declaration = (J.MethodInvocation) m.getArguments().get(0);
                                 if (declaration.getSelect() == null && hasArchiveType(declaration, getCursor())) {
                                     taskNames.add(declaration.getSimpleName());
                                     typedTasks.add(declaration.getId());
                                 }
                             } else if (isTasksSelect(m) &&
-                                       ("register".equals(m.getSimpleName()) || "create".equals(m.getSimpleName())) &&
-                                       m.getArguments().size() >= 2 && m.getArguments().get(0) instanceof J.Literal &&
-                                       ((J.Literal) m.getArguments().get(0)).getValue() instanceof String &&
-                                       isArchiveType(m.getArguments().get(1), getCursor())) {
+                                    ("register".equals(m.getSimpleName()) || "create".equals(m.getSimpleName())) &&
+                                    m.getArguments().size() >= 2 && m.getArguments().get(0) instanceof J.Literal &&
+                                    ((J.Literal) m.getArguments().get(0)).getValue() instanceof String &&
+                                    isArchiveType(m.getArguments().get(1), getCursor())) {
                                 taskNames.add((String) ((J.Literal) m.getArguments().get(0)).getValue());
                                 typedTasks.add(m.getId());
                             }
@@ -97,9 +97,9 @@ public class MigrateArchiveClassifier extends Recipe {
                         // Stop at the nearest closure: nested DSLs may have entirely different delegates.
                         J.Lambda lambda = getCursor().firstEnclosing(J.Lambda.class);
                         if (lexicalNames.contains("classifier") || lambda == null ||
-                            getCursor().firstEnclosing(J.MethodDeclaration.class) != null ||
-                            getCursor().firstEnclosing(J.ClassDeclaration.class) != null ||
-                            lambda.getParameters().getParameters().stream().anyMatch(p -> !(p instanceof J.Empty))) {
+                                getCursor().firstEnclosing(J.MethodDeclaration.class) != null ||
+                                getCursor().firstEnclosing(J.ClassDeclaration.class) != null ||
+                                lambda.getParameters().getParameters().stream().anyMatch(p -> !(p instanceof J.Empty))) {
                             return false;
                         }
                         Cursor lambdaCursor = getCursor().dropParentUntil(v -> v == lambda);
@@ -111,23 +111,23 @@ public class MigrateArchiveClassifier extends Recipe {
                         boolean projectLevel = lambdaCursor.getParentTreeCursor().firstEnclosing(J.Lambda.class) == null;
                         boolean proven = typedTasks.contains(owner.getId()) ||
                                 projectLevel && !lexicalNames.contains("tasks") && isTasksSelect(owner) &&
-                                "withType".equals(owner.getSimpleName()) && !owner.getArguments().isEmpty() &&
-                                isArchiveType(owner.getArguments().get(0), getCursor());
+                                        "withType".equals(owner.getSimpleName()) && !owner.getArguments().isEmpty() &&
+                                        isArchiveType(owner.getArguments().get(0), getCursor());
                         if (!proven && projectLevel && !lexicalNames.contains("tasks") && isTasksSelect(owner) &&
-                            "named".equals(owner.getSimpleName()) && owner.getArguments().size() == 2 &&
-                            owner.getArguments().get(0) instanceof J.Literal) {
+                                "named".equals(owner.getSimpleName()) && owner.getArguments().size() == 2 &&
+                                owner.getArguments().get(0) instanceof J.Literal) {
                             proven = taskNames.contains(((J.Literal) owner.getArguments().get(0)).getValue());
                         }
                         if (!proven && owner.getArguments().size() == 1 &&
-                            owner.getArguments().get(0) instanceof J.Lambda &&
-                            (owner.getSelect() == null || !lexicalNames.contains("tasks") && isTasksSelect(owner)) &&
-                            taskNames.contains(owner.getSimpleName())) {
+                                owner.getArguments().get(0) instanceof J.Lambda &&
+                                (owner.getSelect() == null || !lexicalNames.contains("tasks") && isTasksSelect(owner)) &&
+                                taskNames.contains(owner.getSimpleName())) {
                             // An ordinary artifact(task) { ... } owns its closure itself; it never enters here.
                             // In artifact task { ... }, the AST instead nests task(closure) as artifact's argument.
                             Object enclosing = lambdaCursor.getParentTreeCursor().getParentTreeCursor().getValue();
                             proven = projectLevel ||
                                     enclosing instanceof J.MethodInvocation &&
-                                    "artifact".equals(((J.MethodInvocation) enclosing).getSimpleName());
+                                            "artifact".equals(((J.MethodInvocation) enclosing).getSimpleName());
                         }
                         return proven;
                     }
@@ -136,11 +136,11 @@ public class MigrateArchiveClassifier extends Recipe {
                     public J visitAssignment(J.Assignment assignment, ExecutionContext c) {
                         J.Assignment a = (J.Assignment) super.visitAssignment(assignment, c);
                         if (a.getVariable() instanceof J.Identifier &&
-                            "classifier".equals(((J.Identifier) a.getVariable()).getSimpleName()) &&
-                            (((J.Identifier) a.getVariable()).getFieldType() == null ||
-                             TypeUtils.isAssignableTo("org.gradle.api.tasks.bundling.AbstractArchiveTask",
-                                     ((J.Identifier) a.getVariable()).getFieldType().getOwner())) &&
-                            archiveDelegate()) {
+                                "classifier".equals(((J.Identifier) a.getVariable()).getSimpleName()) &&
+                                (((J.Identifier) a.getVariable()).getFieldType() == null ||
+                                        TypeUtils.isAssignableTo("org.gradle.api.tasks.bundling.AbstractArchiveTask",
+                                                ((J.Identifier) a.getVariable()).getFieldType().getOwner())) &&
+                                archiveDelegate()) {
                             return a.withVariable(((J.Identifier) a.getVariable()).withSimpleName("archiveClassifier"));
                         }
                         return a;
@@ -152,20 +152,20 @@ public class MigrateArchiveClassifier extends Recipe {
                             return true;
                         }
                         return parent instanceof J.Return &&
-                               (((J.Return) parent).getMarkers().findFirst(ImplicitReturn.class).isPresent() ||
-                                ((J.Return) parent).getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent());
+                                (((J.Return) parent).getMarkers().findFirst(ImplicitReturn.class).isPresent() ||
+                                        ((J.Return) parent).getMarkers().findFirst(org.openrewrite.groovy.marker.ImplicitReturn.class).isPresent());
                     }
 
                     @Override
                     public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext c) {
                         J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, c);
                         if (m.getSelect() != null || !("classifier".equals(m.getSimpleName()) || "setClassifier".equals(m.getSimpleName())) ||
-                            m.getArguments().size() != 1 || m.getArguments().get(0) instanceof J.Lambda ||
-                            m.getArguments().get(0) instanceof J.Empty || lexicalNames.contains(m.getSimpleName()) ||
-                            m.getMethodType() != null &&
-                            !TypeUtils.isAssignableTo("org.gradle.api.tasks.bundling.AbstractArchiveTask",
-                                    m.getMethodType().getDeclaringType()) ||
-                            !setterStatement() || !archiveDelegate()) {
+                                m.getArguments().size() != 1 || m.getArguments().get(0) instanceof J.Lambda ||
+                                m.getArguments().get(0) instanceof J.Empty || lexicalNames.contains(m.getSimpleName()) ||
+                                m.getMethodType() != null &&
+                                        !TypeUtils.isAssignableTo("org.gradle.api.tasks.bundling.AbstractArchiveTask",
+                                                m.getMethodType().getDeclaringType()) ||
+                                !setterStatement() || !archiveDelegate()) {
                             return m;
                         }
                         Expression argument = m.getArguments().get(0);
@@ -227,9 +227,9 @@ public class MigrateArchiveClassifier extends Recipe {
         for (J.Import anImport : cu.getImports()) {
             String imported = anImport.getQualid().printTrimmed(cursor);
             if (anImport.getAlias() != null && simple.equals(anImport.getAlias().getSimpleName()) ||
-                (imported.endsWith("." + simple) || imported.endsWith(".*")) &&
-                !qualified.equals(imported) && !"org.gradle.api.tasks.bundling.*".equals(imported) &&
-                !"org.apache.tools.ant.filters.*".equals(imported)) {
+                    (imported.endsWith("." + simple) || imported.endsWith(".*")) &&
+                            !qualified.equals(imported) && !"org.gradle.api.tasks.bundling.*".equals(imported) &&
+                            !"org.apache.tools.ant.filters.*".equals(imported)) {
                 return false;
             }
         }

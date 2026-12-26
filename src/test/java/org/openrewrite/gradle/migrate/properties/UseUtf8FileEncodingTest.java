@@ -34,17 +34,17 @@ class UseUtf8FileEncodingTest implements RewriteTest {
     @Test
     void appendsEncodingToExistingJvmArgs() {
         rewriteRun(
-          properties(
-            """
-              org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m
-              org.gradle.caching=true
-              """,
-            """
-              org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
-              org.gradle.caching=true
-              """,
-            spec -> spec.path("gradle.properties")
-          )
+                properties(
+                        """
+                                org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m
+                                org.gradle.caching=true
+                                """,
+                        """
+                                org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
+                                org.gradle.caching=true
+                                """,
+                        spec -> spec.path("gradle.properties")
+                )
         );
     }
 
@@ -54,12 +54,12 @@ class UseUtf8FileEncodingTest implements RewriteTest {
         @Test
         void noChangeWhenEncodingAlreadyUtf8() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
@@ -67,12 +67,12 @@ class UseUtf8FileEncodingTest implements RewriteTest {
         @Test
         void noChangeWhenADifferentEncodingIsSet() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-16
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-16
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
@@ -81,24 +81,24 @@ class UseUtf8FileEncodingTest implements RewriteTest {
         @Test
         void noChangeWhenJvmArgsAbsent() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.caching=true
-                  """,
-                spec -> spec.path("gradle.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.caching=true
+                                    """,
+                            spec -> spec.path("gradle.properties")
+                    )
             );
         }
 
         @Test
         void noChangeToOtherPropertiesFiles() {
             rewriteRun(
-              properties(
-                """
-                  org.gradle.jvmargs=-Xmx2g
-                  """,
-                spec -> spec.path("src/main/resources/application.properties")
-              )
+                    properties(
+                            """
+                                    org.gradle.jvmargs=-Xmx2g
+                                    """,
+                            spec -> spec.path("src/main/resources/application.properties")
+                    )
             );
         }
     }

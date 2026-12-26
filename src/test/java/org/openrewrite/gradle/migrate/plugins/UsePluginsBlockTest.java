@@ -42,137 +42,137 @@ class UsePluginsBlockTest implements RewriteTest {
     @Test
     void convertsCorePluginApply() {
         rewriteRun(
-          buildGradle(
-            """
-              apply plugin: 'java'
+                buildGradle(
+                        """
+                                apply plugin: 'java'
 
-              repositories {
-                  mavenCentral()
-              }
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addsToAnExistingPluginsBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              apply plugin: 'maven-publish'
-              """,
-            """
-              plugins {
-                  id 'java'
-                  id 'maven-publish'
-              }
-              """
-          )
+                                apply plugin: 'maven-publish'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                    id 'maven-publish'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void convertsKotlinDslApply() {
         rewriteRun(
-          buildGradleKts(
-            """
-              apply(plugin = "java")
+                buildGradleKts(
+                        """
+                                apply(plugin = "java")
 
-              repositories {
-                  mavenCentral()
-              }
-              """,
-            """
-              plugins {
-                  id("java")
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id("java")
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
-              """
-          )
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void afterBuildscriptBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              buildscript {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
+                buildGradle(
+                        """
+                                buildscript {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
 
-              apply plugin: 'java'
-              """,
-            """
-              buildscript {
-                  repositories {
-                      mavenCentral()
-                  }
-              }
+                                apply plugin: 'java'
+                                """,
+                        """
+                                buildscript {
+                                    repositories {
+                                        mavenCentral()
+                                    }
+                                }
 
-              plugins {
-                  id 'java'
-              }
-              """
-          )
+                                plugins {
+                                    id 'java'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropApplyOfPluginAlreadyInPluginsBlock() {
         rewriteRun(
-          buildGradle(
-            """
-              plugins {
-                  id 'java'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java'
+                                }
 
-              apply plugin: 'java'
-              """,
-            """
-              plugins {
-                  id 'java'
-              }
-              """
-          )
+                                apply plugin: 'java'
+                                """,
+                        """
+                                plugins {
+                                    id 'java'
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinDslPluginAlreadyDeclaredWithAccessor() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  java
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    java
+                                }
 
-              apply(plugin = "java")
-              """,
-            """
-              plugins {
-                  java
-              }
-              """
-          )
+                                apply(plugin = "java")
+                                """,
+                        """
+                                plugins {
+                                    java
+                                }
+                                """
+                )
         );
     }
 
@@ -184,11 +184,11 @@ class UsePluginsBlockTest implements RewriteTest {
         @Test
         void noChangeForThirdPartyPlugin() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: 'com.example.notcore'
-                  """
-              )
+                    buildGradle(
+                            """
+                                    apply plugin: 'com.example.notcore'
+                                    """
+                    )
             );
         }
 
@@ -197,13 +197,13 @@ class UsePluginsBlockTest implements RewriteTest {
         @Test
         void noChangeInsideSubprojects() {
             rewriteRun(
-              buildGradle(
-                """
-                  subprojects {
-                      apply plugin: 'java'
-                  }
-                  """
-              )
+                    buildGradle(
+                            """
+                                    subprojects {
+                                        apply plugin: 'java'
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -211,24 +211,24 @@ class UsePluginsBlockTest implements RewriteTest {
         @Test
         void noChangeForClassReference() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: org.gradle.api.plugins.JavaPlugin
-                  """
-              )
+                    buildGradle(
+                            """
+                                    apply plugin: org.gradle.api.plugins.JavaPlugin
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeScriptPlugin() {
             rewriteRun(
-              buildGradle(
-                """
-                  apply plugin: 'java'
-                  """,
-                // Gradle rejects a plugins block in a script plugin applied with `apply from:`
-                spec -> spec.path("gradle/java-conventions.gradle")
-              )
+                    buildGradle(
+                            """
+                                    apply plugin: 'java'
+                                    """,
+                            // Gradle rejects a plugins block in a script plugin applied with `apply from:`
+                            spec -> spec.path("gradle/java-conventions.gradle")
+                    )
             );
         }
     }

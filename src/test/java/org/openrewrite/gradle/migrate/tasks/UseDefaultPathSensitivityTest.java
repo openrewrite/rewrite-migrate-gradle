@@ -38,96 +38,96 @@ class UseDefaultPathSensitivityTest implements RewriteTest {
     @Test
     void addsNoneToAnUnannotatedFileInput() {
         rewriteRun(
-          java(
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.RegularFileProperty;
-              import org.gradle.api.tasks.InputFile;
+                java(
+                        """
+                                import org.gradle.api.DefaultTask;
+                                import org.gradle.api.file.RegularFileProperty;
+                                import org.gradle.api.tasks.InputFile;
 
-              public abstract class Report extends DefaultTask {
-                  @InputFile
-                  public abstract RegularFileProperty getTemplate();
-              }
-              """,
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.RegularFileProperty;
-              import org.gradle.api.tasks.InputFile;
-              import org.gradle.api.tasks.PathSensitive;
-              import org.gradle.api.tasks.PathSensitivity;
+                                public abstract class Report extends DefaultTask {
+                                    @InputFile
+                                    public abstract RegularFileProperty getTemplate();
+                                }
+                                """,
+                        """
+                                import org.gradle.api.DefaultTask;
+                                import org.gradle.api.file.RegularFileProperty;
+                                import org.gradle.api.tasks.InputFile;
+                                import org.gradle.api.tasks.PathSensitive;
+                                import org.gradle.api.tasks.PathSensitivity;
 
-              public abstract class Report extends DefaultTask {
-                  @InputFile
-                  @PathSensitive(PathSensitivity.NONE)
-                  public abstract RegularFileProperty getTemplate();
-              }
-              """
-          )
+                                public abstract class Report extends DefaultTask {
+                                    @InputFile
+                                    @PathSensitive(PathSensitivity.NONE)
+                                    public abstract RegularFileProperty getTemplate();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replacesAbsoluteOnAFileInput() {
         rewriteRun(
-          java(
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.RegularFileProperty;
-              import org.gradle.api.tasks.InputFile;
-              import org.gradle.api.tasks.PathSensitive;
-              import org.gradle.api.tasks.PathSensitivity;
+                java(
+                        """
+                                import org.gradle.api.DefaultTask;
+                                import org.gradle.api.file.RegularFileProperty;
+                                import org.gradle.api.tasks.InputFile;
+                                import org.gradle.api.tasks.PathSensitive;
+                                import org.gradle.api.tasks.PathSensitivity;
 
-              public abstract class Report extends DefaultTask {
-                  @InputFile
-                  @PathSensitive(PathSensitivity.ABSOLUTE)
-                  public abstract RegularFileProperty getTemplate();
-              }
-              """,
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.RegularFileProperty;
-              import org.gradle.api.tasks.InputFile;
-              import org.gradle.api.tasks.PathSensitive;
-              import org.gradle.api.tasks.PathSensitivity;
+                                public abstract class Report extends DefaultTask {
+                                    @InputFile
+                                    @PathSensitive(PathSensitivity.ABSOLUTE)
+                                    public abstract RegularFileProperty getTemplate();
+                                }
+                                """,
+                        """
+                                import org.gradle.api.DefaultTask;
+                                import org.gradle.api.file.RegularFileProperty;
+                                import org.gradle.api.tasks.InputFile;
+                                import org.gradle.api.tasks.PathSensitive;
+                                import org.gradle.api.tasks.PathSensitivity;
 
-              public abstract class Report extends DefaultTask {
-                  @InputFile
-                  @PathSensitive(PathSensitivity.NONE)
-                  public abstract RegularFileProperty getTemplate();
-              }
-              """
-          )
+                                public abstract class Report extends DefaultTask {
+                                    @InputFile
+                                    @PathSensitive(PathSensitivity.NONE)
+                                    public abstract RegularFileProperty getTemplate();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addsRelativeToADirectoryInput() {
         rewriteRun(
-          java(
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.DirectoryProperty;
-              import org.gradle.api.tasks.InputDirectory;
+                java(
+                        """
+                                import org.gradle.api.DefaultTask;
+                                import org.gradle.api.file.DirectoryProperty;
+                                import org.gradle.api.tasks.InputDirectory;
 
-              public abstract class Report extends DefaultTask {
-                  @InputDirectory
-                  public abstract DirectoryProperty getSources();
-              }
-              """,
-            """
-              import org.gradle.api.DefaultTask;
-              import org.gradle.api.file.DirectoryProperty;
-              import org.gradle.api.tasks.InputDirectory;
-              import org.gradle.api.tasks.PathSensitive;
-              import org.gradle.api.tasks.PathSensitivity;
+                                public abstract class Report extends DefaultTask {
+                                    @InputDirectory
+                                    public abstract DirectoryProperty getSources();
+                                }
+                                """,
+                        """
+                                import org.gradle.api.DefaultTask;
+                                import org.gradle.api.file.DirectoryProperty;
+                                import org.gradle.api.tasks.InputDirectory;
+                                import org.gradle.api.tasks.PathSensitive;
+                                import org.gradle.api.tasks.PathSensitivity;
 
-              public abstract class Report extends DefaultTask {
-                  @InputDirectory
-                  @PathSensitive(PathSensitivity.RELATIVE)
-                  public abstract DirectoryProperty getSources();
-              }
-              """
-          )
+                                public abstract class Report extends DefaultTask {
+                                    @InputDirectory
+                                    @PathSensitive(PathSensitivity.RELATIVE)
+                                    public abstract DirectoryProperty getSources();
+                                }
+                                """
+                )
         );
     }
 
@@ -137,21 +137,21 @@ class UseDefaultPathSensitivityTest implements RewriteTest {
         @Test
         void noChangeWhenAlreadyRelative() {
             rewriteRun(
-              java(
-                """
-                  import org.gradle.api.DefaultTask;
-                  import org.gradle.api.file.DirectoryProperty;
-                  import org.gradle.api.tasks.InputDirectory;
-                  import org.gradle.api.tasks.PathSensitive;
-                  import org.gradle.api.tasks.PathSensitivity;
+                    java(
+                            """
+                                    import org.gradle.api.DefaultTask;
+                                    import org.gradle.api.file.DirectoryProperty;
+                                    import org.gradle.api.tasks.InputDirectory;
+                                    import org.gradle.api.tasks.PathSensitive;
+                                    import org.gradle.api.tasks.PathSensitivity;
 
-                  public abstract class Report extends DefaultTask {
-                      @InputDirectory
-                      @PathSensitive(PathSensitivity.RELATIVE)
-                      public abstract DirectoryProperty getSources();
-                  }
-                  """
-              )
+                                    public abstract class Report extends DefaultTask {
+                                        @InputDirectory
+                                        @PathSensitive(PathSensitivity.RELATIVE)
+                                        public abstract DirectoryProperty getSources();
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -160,36 +160,36 @@ class UseDefaultPathSensitivityTest implements RewriteTest {
         @Test
         void noChangeToAFileCollectionInput() {
             rewriteRun(
-              java(
-                """
-                  import org.gradle.api.DefaultTask;
-                  import org.gradle.api.file.ConfigurableFileCollection;
-                  import org.gradle.api.tasks.InputFiles;
+                    java(
+                            """
+                                    import org.gradle.api.DefaultTask;
+                                    import org.gradle.api.file.ConfigurableFileCollection;
+                                    import org.gradle.api.tasks.InputFiles;
 
-                  public abstract class Report extends DefaultTask {
-                      @InputFiles
-                      public abstract ConfigurableFileCollection getExtras();
-                  }
-                  """
-              )
+                                    public abstract class Report extends DefaultTask {
+                                        @InputFiles
+                                        public abstract ConfigurableFileCollection getExtras();
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeToAnOutput() {
             rewriteRun(
-              java(
-                """
-                  import org.gradle.api.DefaultTask;
-                  import org.gradle.api.file.RegularFileProperty;
-                  import org.gradle.api.tasks.OutputFile;
+                    java(
+                            """
+                                    import org.gradle.api.DefaultTask;
+                                    import org.gradle.api.file.RegularFileProperty;
+                                    import org.gradle.api.tasks.OutputFile;
 
-                  public abstract class Report extends DefaultTask {
-                      @OutputFile
-                      public abstract RegularFileProperty getReport();
-                  }
-                  """
-              )
+                                    public abstract class Report extends DefaultTask {
+                                        @OutputFile
+                                        public abstract RegularFileProperty getReport();
+                                    }
+                                    """
+                    )
             );
         }
     }

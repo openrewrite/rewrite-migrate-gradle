@@ -72,7 +72,7 @@ public class RemoveDuplicatePlugins extends Recipe {
                 J.MethodInvocation call = getCursor().getParentTreeCursor().getParentTreeCursor()
                         .firstEnclosing(J.MethodInvocation.class);
                 return call != null && "plugins".equals(call.getSimpleName()) &&
-                       call.getArguments().contains(parent);
+                        call.getArguments().contains(parent);
             }
 
             /// The trait reports a non-literal version as `null`, the same as no version at all, so a declaration
@@ -84,8 +84,8 @@ public class RemoveDuplicatePlugins extends Recipe {
                 }
                 GradlePlugin plugin = PLUGIN.get(new Cursor(getCursor(), declaration)).orElse(null);
                 if (plugin == null || plugin.getPluginId() == null ||
-                    plugin.getVersion() == null && declaration instanceof J.MethodInvocation &&
-                    VERSION.matches((J.MethodInvocation) declaration, true)) {
+                        plugin.getVersion() == null && declaration instanceof J.MethodInvocation &&
+                                VERSION.matches((J.MethodInvocation) declaration, true)) {
                     return null;
                 }
                 return plugin.getPluginId() + ":" + plugin.getVersion() + ":" + plugin.isApplied();

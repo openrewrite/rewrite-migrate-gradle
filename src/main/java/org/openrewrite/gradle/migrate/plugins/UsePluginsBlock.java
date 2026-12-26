@@ -160,7 +160,7 @@ public class UsePluginsBlock extends Recipe {
         } else if (argument instanceof J.Assignment) {
             J.Assignment assignment = (J.Assignment) argument;
             if (assignment.getVariable() instanceof J.Identifier &&
-                "plugin".equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                    "plugin".equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
                 value = assignment.getAssignment();
             }
         }
@@ -177,8 +177,8 @@ public class UsePluginsBlock extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
                 if ("id".equals(method.getSimpleName()) && !method.getArguments().isEmpty() &&
-                    method.getArguments().get(0) instanceof J.Literal &&
-                    pluginId.equals(((J.Literal) method.getArguments().get(0)).getValue())) {
+                        method.getArguments().get(0) instanceof J.Literal &&
+                        pluginId.equals(((J.Literal) method.getArguments().get(0)).getValue())) {
                     found.set(true);
                 }
                 return super.visitMethodInvocation(method, found);
@@ -189,7 +189,7 @@ public class UsePluginsBlock extends Recipe {
                 // The Kotlin DSL declares a core plugin as a bare accessor rather than a call: plugins { java }
                 J.MethodInvocation enclosing = getCursor().firstEnclosing(J.MethodInvocation.class);
                 if (enclosing != null && "plugins".equals(enclosing.getSimpleName()) &&
-                    pluginId.equals(identifier.getSimpleName())) {
+                        pluginId.equals(identifier.getSimpleName())) {
                     found.set(true);
                 }
                 return super.visitIdentifier(identifier, found);

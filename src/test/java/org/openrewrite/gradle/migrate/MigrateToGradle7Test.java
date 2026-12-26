@@ -28,46 +28,46 @@ class MigrateToGradle7Test implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.gradle.migrate.MigrateToGradle7")
-          .allSources(source -> source.markers(GradleProject.builder().name("example").path(":").build()));
+                .allSources(source -> source.markers(GradleProject.builder().name("example").path(":").build()));
     }
 
     @DocumentExample
     @Test
     void allowInsecureProtocolForMigratedDeployerRepository() {
         rewriteRun(
-          spec -> spec.expectedCyclesThatMakeChanges(1),
-          buildGradle(
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven'
+                spec -> spec.expectedCyclesThatMakeChanges(1),
+                buildGradle(
+                        """
+                                apply plugin: 'java'
+                                apply plugin: 'maven'
 
-              uploadArchives {
-                  repositories {
-                      mavenDeployer {
-                          repository(url: "http://nexus.example.com/repository/releases")
-                      }
-                  }
-              }
-              """,
-            """
-              apply plugin: 'java'
-              apply plugin: 'maven-publish'
+                                uploadArchives {
+                                    repositories {
+                                        mavenDeployer {
+                                            repository(url: "http://nexus.example.com/repository/releases")
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                apply plugin: 'java'
+                                apply plugin: 'maven-publish'
 
-              publishing {
-                  publications {
-                      mavenJava(MavenPublication) {
-                          from components.java
-                      }
-                  }
-                  repositories {
-                      maven {
-                          url = "http://nexus.example.com/repository/releases"
-                          allowInsecureProtocol = true
-                      }
-                  }
-              }
-              """
-          )
+                                publishing {
+                                    publications {
+                                        mavenJava(MavenPublication) {
+                                            from components.java
+                                        }
+                                    }
+                                    repositories {
+                                        maven {
+                                            url = "http://nexus.example.com/repository/releases"
+                                            allowInsecureProtocol = true
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

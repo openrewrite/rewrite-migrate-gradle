@@ -116,7 +116,7 @@ public class MigrateTaskOutputProperties extends Recipe {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 String property = setterProperty(m);
                 if (property == null || m.getArguments().size() != 1 || m.getArguments().get(0) instanceof J.Lambda ||
-                    m.getArguments().get(0) instanceof J.Empty || !isStatement()) {
+                        m.getArguments().get(0) instanceof J.Empty || !isStatement()) {
                     return m;
                 }
                 boolean owner = m.getSelect() == null ? isInOwnerClosure(m.getSimpleName()) && isInOwnerClosure(property) :
@@ -132,7 +132,7 @@ public class MigrateTaskOutputProperties extends Recipe {
                 }
                 // Only Groovy turns a property into a method of its name
                 return getCursor().firstEnclosing(JavaSourceFile.class) instanceof G.CompilationUnit &&
-                       REPLACEMENTS.containsKey(name) ? name : null;
+                        REPLACEMENTS.containsKey(name) ? name : null;
             }
 
             private boolean isStatement() {
@@ -190,8 +190,8 @@ public class MigrateTaskOutputProperties extends Recipe {
                     return m.getSelect() == null && !testTasks().isLexical("jacoco");
                 }
                 return "configure".equals(m.getSimpleName()) && m.getTypeParameters() != null && m.getTypeParameters().size() == 1 &&
-                       m.getTypeParameters().get(0) instanceof J.Identifier &&
-                       "JacocoPluginExtension".equals(((J.Identifier) m.getTypeParameters().get(0)).getSimpleName());
+                        m.getTypeParameters().get(0) instanceof J.Identifier &&
+                        "JacocoPluginExtension".equals(((J.Identifier) m.getTypeParameters().get(0)).getSimpleName());
             }
 
             private boolean isJacoco(Expression target) {
@@ -202,8 +202,8 @@ public class MigrateTaskOutputProperties extends Recipe {
                     return "jacoco".equals(((J.Identifier) target).getSimpleName());
                 }
                 return target instanceof J.FieldAccess && "jacoco".equals(((J.FieldAccess) target).getSimpleName()) &&
-                       ((J.FieldAccess) target).getTarget() instanceof J.Identifier &&
-                       "project".equals(((J.Identifier) ((J.FieldAccess) target).getTarget()).getSimpleName());
+                        ((J.FieldAccess) target).getTarget() instanceof J.Identifier &&
+                        "project".equals(((J.Identifier) ((J.FieldAccess) target).getTarget()).getSimpleName());
             }
         });
     }

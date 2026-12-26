@@ -47,7 +47,7 @@ public class UseUsingForDependencySubstitution extends Recipe {
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 if ("with".equals(m.getSimpleName()) && m.getArguments().size() == 1 &&
-                    !(m.getArguments().get(0) instanceof J.Lambda) && isSubstitution(m.getSelect())) {
+                        !(m.getArguments().get(0) instanceof J.Lambda) && isSubstitution(m.getSelect())) {
                     return m.withName(m.getName().withSimpleName("using"));
                 }
                 return m;

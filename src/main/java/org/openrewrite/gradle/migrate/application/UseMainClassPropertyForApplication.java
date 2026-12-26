@@ -112,9 +112,9 @@ public class UseMainClassPropertyForApplication extends Recipe {
 
             private boolean isMainClassNameCall(J.MethodInvocation method) {
                 return "mainClassName".equals(method.getSimpleName()) && method.getSelect() == null &&
-                       method.getArguments().size() == 1 && !(method.getArguments().get(0) instanceof J.Empty) &&
-                       !(method.getArguments().get(0) instanceof J.Lambda) &&
-                       getCursor().firstEnclosing(JavaSourceFile.class) instanceof G.CompilationUnit;
+                        method.getArguments().size() == 1 && !(method.getArguments().get(0) instanceof J.Empty) &&
+                        !(method.getArguments().get(0) instanceof J.Lambda) &&
+                        getCursor().firstEnclosing(JavaSourceFile.class) instanceof G.CompilationUnit;
             }
 
             // The main class travels as a parameter rather than as text, so a `#{` inside the literal cannot be

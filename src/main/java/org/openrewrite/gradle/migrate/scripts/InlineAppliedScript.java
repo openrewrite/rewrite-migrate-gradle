@@ -42,8 +42,8 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
 
     @Option(displayName = "Plugin ID",
             description = "The ID of a plugin that applies the other `.gradle` or `.gradle.kts` scripts in a project's " +
-                          "directory itself, so that no `apply from` appears in the build file. When a project applies " +
-                          "this plugin, those scripts are appended to the end of its build file and deleted.",
+                    "directory itself, so that no `apply from` appears in the build file. When a project applies " +
+                    "this plugin, those scripts are appended to the end of its build file and deleted.",
             example = "com.example.dependencies",
             required = false)
     @Nullable
@@ -52,14 +52,14 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
     String displayName = "Inline applied Gradle scripts";
 
     String description = "Replaces `apply from: 'dependencies.gradle'` (or `apply(from = \"dependencies.gradle.kts\")`) " +
-                         "in a build file with the statements of the applied script, moving the script's imports to " +
-                         "the top of the build file, and deletes the script once every place applying it was inlined. " +
-                         "This leaves dependency declarations in the build file, where the other Gradle recipes can " +
-                         "edit them. A script is left alone when inlining could change behavior: when its path cannot " +
-                         "be resolved statically, it is applied inside a closure or with `to:`, it has a top-level " +
-                         "`return` or its own `buildscript` or `plugins` block, it declares names that collide with " +
-                         "the build file's, it is applied from more than one place, or it is written in a different " +
-                         "DSL than the build file.";
+            "in a build file with the statements of the applied script, moving the script's imports to " +
+            "the top of the build file, and deletes the script once every place applying it was inlined. " +
+            "This leaves dependency declarations in the build file, where the other Gradle recipes can " +
+            "edit them. A script is left alone when inlining could change behavior: when its path cannot " +
+            "be resolved statically, it is applied inside a closure or with `to:`, it has a top-level " +
+            "`return` or its own `buildscript` or `plugins` block, it declares names that collide with " +
+            "the build file's, it is applied from more than one place, or it is written in a different " +
+            "DSL than the build file.";
 
     public static class Accumulator {
         final Map<Path, GradleFile> files = new HashMap<>();
@@ -214,7 +214,7 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
         for (Expression argument : ((J.MethodInvocation) statement).getArguments()) {
             Expression value = null;
             if (argument instanceof G.MapEntry && ((G.MapEntry) argument).getKey() instanceof J.Literal &&
-                "plugin".equals(((J.Literal) ((G.MapEntry) argument).getKey()).getValue())) {
+                    "plugin".equals(((J.Literal) ((G.MapEntry) argument).getKey()).getValue())) {
                 value = ((G.MapEntry) argument).getValue();
             } else if (argument instanceof J.Assignment && isIdentifier(((J.Assignment) argument).getVariable(), "plugin")) {
                 value = ((J.Assignment) argument).getAssignment();
@@ -231,7 +231,7 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
             return Kind.SETTINGS;
         }
         if ("build.gradle".equals(fileName) || "build.gradle.kts".equals(fileName) ||
-            cu.getMarkers().findFirst(GradleProject.class).isPresent()) {
+                cu.getMarkers().findFirst(GradleProject.class).isPresent()) {
             return Kind.BUILD;
         }
         return Kind.SCRIPT;
@@ -419,7 +419,7 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
 
     private static String importKey(J.Import anImport) {
         return (anImport.isStatic() ? "static " : "") + anImport.getTypeName() + "." + anImport.getQualid().getSimpleName() +
-               (anImport.getAlias() == null ? "" : " as " + anImport.getAlias().getSimpleName());
+                (anImport.getAlias() == null ? "" : " as " + anImport.getAlias().getSimpleName());
     }
 
     /**
@@ -446,7 +446,7 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
                 List<ApplySite> appended = new ArrayList<>();
                 for (GradleFile script : acc.files.values()) {
                     if (script.getKind() == Kind.SCRIPT && script.projectDir().equals(buildFile.projectDir()) &&
-                        !reached.contains(script.getPath())) {
+                            !reached.contains(script.getPath())) {
                         appended.add(new ApplySite(location(Base.PROJECT_DIR, script.getPath().getFileName().toString()), true));
                     }
                 }
@@ -489,8 +489,8 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
     }
 
     private static void countReferences(Accumulator acc, GradleFile file, Path projectDir, Path rootDir,
-                                        Map<Path, Integer> references, Map<Path, Integer> perBuildFile,
-                                        Set<Path> reached, Set<Path> visiting) {
+            Map<Path, Integer> references, Map<Path, Integer> perBuildFile,
+            Set<Path> reached, Set<Path> visiting) {
         for (ApplySite site : file.getApplySites()) {
             if (site.getLocation() == null) {
                 continue;
@@ -512,8 +512,8 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
     }
 
     private static void decide(Accumulator acc, GradleFile buildFile, List<ApplySite> sites, boolean fileInlined, Path rootDir,
-                               Map<Path, Integer> references, Map<Path, Integer> perBuildFile, Set<String> names,
-                               Set<Path> inlined, Map<Path, Integer> inlinedReferences, Set<Path> visiting) {
+            Map<Path, Integer> references, Map<Path, Integer> perBuildFile, Set<String> names,
+            Set<Path> inlined, Map<Path, Integer> inlinedReferences, Set<Path> visiting) {
         for (ApplySite site : sites) {
             if (site.getLocation() == null) {
                 continue;
@@ -536,7 +536,7 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
     }
 
     private static boolean canInline(Accumulator acc, GradleFile buildFile, GradleFile script, Map<Path, Integer> references,
-                                     Map<Path, Integer> perBuildFile, Set<String> names) {
+            Map<Path, Integer> perBuildFile, Set<String> names) {
         if (script.getSource() == null || script.getDsl() != buildFile.getDsl() || !script.isSelfContained()) {
             return false;
         }
@@ -579,8 +579,8 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
             if (site != null) {
                 applySites.add(topLevel ? site : new ApplySite(site.getLocation(), false));
             } else if (topLevel && ("buildscript".equals(method.getSimpleName()) ||
-                                    "plugins".equals(method.getSimpleName()) ||
-                                    "pluginManagement".equals(method.getSimpleName()))) {
+                    "plugins".equals(method.getSimpleName()) ||
+                    "pluginManagement".equals(method.getSimpleName()))) {
                 selfContained = false;
             }
             return super.visitMethodInvocation(method, ctx);
@@ -635,7 +635,7 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
             for (Cursor c = cursor.getParentTreeCursor(); ; c = c.getParentTreeCursor()) {
                 Object value = c.getValue();
                 if (value instanceof J.Lambda || value instanceof J.MethodDeclaration || value instanceof J.ClassDeclaration ||
-                    value instanceof J.NewClass) {
+                        value instanceof J.NewClass) {
                     return false;
                 }
                 if (value instanceof JavaSourceFile) {
@@ -652,14 +652,14 @@ public class InlineAppliedScript extends ScanningRecipe<InlineAppliedScript.Accu
      */
     private static @Nullable ApplySite applySite(J.MethodInvocation method) {
         if (!"apply".equals(method.getSimpleName()) ||
-            !(method.getSelect() == null || isIdentifier(method.getSelect(), "project"))) {
+                !(method.getSelect() == null || isIdentifier(method.getSelect(), "project"))) {
             return null;
         }
         Expression from = null;
         boolean onlyFrom = true;
         for (Expression argument : method.getArguments()) {
             if (argument instanceof G.MapEntry && ((G.MapEntry) argument).getKey() instanceof J.Literal &&
-                "from".equals(((J.Literal) ((G.MapEntry) argument).getKey()).getValue())) {
+                    "from".equals(((J.Literal) ((G.MapEntry) argument).getKey()).getValue())) {
                 from = ((G.MapEntry) argument).getValue();
             } else if (argument instanceof J.Assignment && isIdentifier(((J.Assignment) argument).getVariable(), "from")) {
                 from = ((J.Assignment) argument).getAssignment();

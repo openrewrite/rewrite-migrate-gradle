@@ -34,130 +34,130 @@ class UseWritePropertiesDestinationFileTest implements RewriteTest {
     @Test
     void registerGroovy() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('writeProps', WriteProperties) {
-                  outputFile = file('a.properties')
-                  property('a', 'b')
-              }
-              """,
-            """
-              tasks.register('writeProps', WriteProperties) {
-                  destinationFile = file('a.properties')
-                  property('a', 'b')
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('writeProps', WriteProperties) {
+                                    outputFile = file('a.properties')
+                                    property('a', 'b')
+                                }
+                                """,
+                        """
+                                tasks.register('writeProps', WriteProperties) {
+                                    destinationFile = file('a.properties')
+                                    property('a', 'b')
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void stringValueIsWrappedInFile() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('a', WriteProperties) {
-                  outputFile = 'a.properties'
-              }
-              task b(type: WriteProperties) {
-                  outputFile = "$buildDir/b.properties"
-              }
-              """,
-            """
-              tasks.register('a', WriteProperties) {
-                  destinationFile = file('a.properties')
-              }
-              task b(type: WriteProperties) {
-                  destinationFile = file("$buildDir/b.properties")
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('a', WriteProperties) {
+                                    outputFile = 'a.properties'
+                                }
+                                task b(type: WriteProperties) {
+                                    outputFile = "$buildDir/b.properties"
+                                }
+                                """,
+                        """
+                                tasks.register('a', WriteProperties) {
+                                    destinationFile = file('a.properties')
+                                }
+                                task b(type: WriteProperties) {
+                                    destinationFile = file("$buildDir/b.properties")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withTypeGroovy() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.withType(WriteProperties).configureEach {
-                  outputFile = layout.buildDirectory.file('a.properties').get().asFile
-              }
-              """,
-            """
-              tasks.withType(WriteProperties).configureEach {
-                  destinationFile = layout.buildDirectory.file('a.properties').get().asFile
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.withType(WriteProperties).configureEach {
+                                    outputFile = layout.buildDirectory.file('a.properties').get().asFile
+                                }
+                                """,
+                        """
+                                tasks.withType(WriteProperties).configureEach {
+                                    destinationFile = layout.buildDirectory.file('a.properties').get().asFile
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              tasks.register<WriteProperties>("writeProps") {
-                  outputFile = layout.buildDirectory.file("a.properties").get().asFile
-              }
-              tasks.named("other", WriteProperties::class) {
-                  outputFile = file("b.properties")
-              }
-              """,
-            """
-              tasks.register<WriteProperties>("writeProps") {
-                  destinationFile = layout.buildDirectory.file("a.properties").get().asFile
-              }
-              tasks.named("other", WriteProperties::class) {
-                  destinationFile = file("b.properties")
-              }
-              """
-          )
+                buildGradleKts(
+                        """
+                                tasks.register<WriteProperties>("writeProps") {
+                                    outputFile = layout.buildDirectory.file("a.properties").get().asFile
+                                }
+                                tasks.named("other", WriteProperties::class) {
+                                    outputFile = file("b.properties")
+                                }
+                                """,
+                        """
+                                tasks.register<WriteProperties>("writeProps") {
+                                    destinationFile = layout.buildDirectory.file("a.properties").get().asFile
+                                }
+                                tasks.named("other", WriteProperties::class) {
+                                    destinationFile = file("b.properties")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeOtherTaskTypes() {
         rewriteRun(
-          buildGradle(
-            """
-              def outputFile = file('x')
-              outputFile = file('y')
-              tasks.register('a', DependencyReportTask) {
-                  outputFile = file('a')
-              }
-              tasks.named('b') {
-                  outputFile = file('b')
-              }
-              custom {
-                  outputFile = file('c')
-              }
-              """
-          ),
-          buildGradleKts(
-            """
-              tasks.withType<DependencyReportTask>().configureEach {
-                  outputFile = file("a")
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                def outputFile = file('x')
+                                outputFile = file('y')
+                                tasks.register('a', DependencyReportTask) {
+                                    outputFile = file('a')
+                                }
+                                tasks.named('b') {
+                                    outputFile = file('b')
+                                }
+                                custom {
+                                    outputFile = file('c')
+                                }
+                                """
+                ),
+                buildGradleKts(
+                        """
+                                tasks.withType<DependencyReportTask>().configureEach {
+                                    outputFile = file("a")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeReads() {
         rewriteRun(
-          buildGradle(
-            """
-              tasks.register('a', WriteProperties) {
-                  destinationFile = file('a.properties')
-                  doLast {
-                      println outputFile
-                  }
-              }
-              """
-          )
+                buildGradle(
+                        """
+                                tasks.register('a', WriteProperties) {
+                                    destinationFile = file('a.properties')
+                                    doLast {
+                                        println outputFile
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

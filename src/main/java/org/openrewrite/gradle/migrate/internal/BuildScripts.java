@@ -60,7 +60,7 @@ public final class BuildScripts {
                 // The `id` and `version` invocations nested in `apply false` match too, but report the plugin as applied
                 String version = declared.get().getVersion();
                 if (version != null && (declared.get().isApplied() || !appliedOnly) && versions.isValid(null, version) &&
-                    (highest.get() == null || versions.compare(null, version, highest.get()) > 0)) {
+                        (highest.get() == null || versions.compare(null, version, highest.get()) > 0)) {
                     highest.set(version);
                 }
                 return method;
@@ -128,7 +128,7 @@ public final class BuildScripts {
         }
         J.MethodInvocation m = (J.MethodInvocation) statement;
         return blockName.equals(m.getSimpleName()) && m.getSelect() == null && m.getArguments().size() == 1 &&
-               m.getArguments().get(0) instanceof J.Lambda &&
-               ((J.Lambda) m.getArguments().get(0)).getBody() instanceof J.Block;
+                m.getArguments().get(0) instanceof J.Lambda &&
+                ((J.Lambda) m.getArguments().get(0)).getBody() instanceof J.Block;
     }
 }

@@ -35,93 +35,93 @@ class FindZipToAndUnzipToTest implements RewriteTest {
     @Test
     void importedFunctions() {
         rewriteRun(
-          buildGradleKts(
-            """
-              import org.gradle.kotlin.dsl.support.unzipTo
-              import org.gradle.kotlin.dsl.support.zipTo
+                buildGradleKts(
+                        """
+                                import org.gradle.kotlin.dsl.support.unzipTo
+                                import org.gradle.kotlin.dsl.support.zipTo
 
-              tasks.register("repack") {
-                  doLast {
-                      unzipTo(file("out"), file("in.zip"))
-                      zipTo(file("out.zip"), file("out"))
-                  }
-              }
-              """,
-            """
-              import org.gradle.kotlin.dsl.support.unzipTo
-              import org.gradle.kotlin.dsl.support.zipTo
+                                tasks.register("repack") {
+                                    doLast {
+                                        unzipTo(file("out"), file("in.zip"))
+                                        zipTo(file("out.zip"), file("out"))
+                                    }
+                                }
+                                """,
+                        """
+                                import org.gradle.kotlin.dsl.support.unzipTo
+                                import org.gradle.kotlin.dsl.support.zipTo
 
-              tasks.register("repack") {
-                  doLast {
-                      %sunzipTo(file("out"), file("in.zip"))
-                      %szipTo(file("out.zip"), file("out"))
-                  }
-              }
-              """.formatted(UNZIP, ZIP)
-          )
+                                tasks.register("repack") {
+                                    doLast {
+                                        %sunzipTo(file("out"), file("in.zip"))
+                                        %szipTo(file("out.zip"), file("out"))
+                                    }
+                                }
+                                """.formatted(UNZIP, ZIP)
+                )
         );
     }
 
     @Test
     void wildcardImportInSettings() {
         rewriteRun(
-          settingsGradleKts(
-            """
-              import org.gradle.kotlin.dsl.support.*
+                settingsGradleKts(
+                        """
+                                import org.gradle.kotlin.dsl.support.*
 
-              unzipTo(file("out"), file("in.zip"))
-              """,
-            """
-              import org.gradle.kotlin.dsl.support.*
+                                unzipTo(file("out"), file("in.zip"))
+                                """,
+                        """
+                                import org.gradle.kotlin.dsl.support.*
 
-              %sunzipTo(file("out"), file("in.zip"))
-              """.formatted(UNZIP)
-          )
+                                %sunzipTo(file("out"), file("in.zip"))
+                                """.formatted(UNZIP)
+                )
         );
     }
 
     @Test
     void fullyQualifiedCall() {
         rewriteRun(
-          buildGradleKts(
-            """
-              org.gradle.kotlin.dsl.support.zipTo(file("out.zip"), file("out"))
-              """,
-            """
-              %sorg.gradle.kotlin.dsl.support.zipTo(file("out.zip"), file("out"))
-              """.formatted(ZIP)
-          )
+                buildGradleKts(
+                        """
+                                org.gradle.kotlin.dsl.support.zipTo(file("out.zip"), file("out"))
+                                """,
+                        """
+                                %sorg.gradle.kotlin.dsl.support.zipTo(file("out.zip"), file("out"))
+                                """.formatted(ZIP)
+                )
         );
     }
 
     @Test
     void doNotMarkOtherPackageImport() {
         rewriteRun(
-          buildGradleKts(
-            """
-              import com.example.zipTo
+                buildGradleKts(
+                        """
+                                import com.example.zipTo
 
-              zipTo(file("out.zip"), file("out"))
-              """
-          )
+                                zipTo(file("out.zip"), file("out"))
+                                """
+                )
         );
     }
 
     @Test
     void doNotMarkWithoutImportOrInGroovy() {
         rewriteRun(
-          buildGradleKts(
-            """
-              fun zipTo(a: String, b: String) = a + b
+                buildGradleKts(
+                        """
+                                fun zipTo(a: String, b: String) = a + b
 
-              println(zipTo("a", "b"))
-              """
-          ),
-          buildGradle(
-            """
-              zipTo(file('out.zip'), file('out'))
-              """
-          )
+                                println(zipTo("a", "b"))
+                                """
+                ),
+                buildGradle(
+                        """
+                                zipTo(file('out.zip'), file('out'))
+                                """
+                )
         );
     }
 }
