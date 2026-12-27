@@ -35,7 +35,8 @@ import java.util.Set;
 @EqualsAndHashCode(callSuper = false)
 public class FindCustomTestTasksWithoutTestClasses extends Recipe {
 
-    private static final String MESSAGE = "Custom Test task without both testClassesDirs and classpath: on Gradle 9 it runs no tests and still succeeds";
+    private static final String MESSAGE = "This `Test` task doesn't set both `testClassesDirs` and `classpath` here. " +
+            "Unless they are set elsewhere, Gradle 9 runs no tests for it and the build still succeeds.";
     private static final Set<String> CREATORS = new HashSet<>(Arrays.asList("register", "create", "maybeCreate", "task"));
 
     String displayName = "Find custom `Test` tasks without `testClassesDirs` and `classpath`";

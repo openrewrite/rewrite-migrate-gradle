@@ -58,7 +58,8 @@ public class FindZipToAndUnzipTo extends Recipe {
                         String replacement = "zipTo".equals(function) ?
                                 "a `Zip` task" :
                                 "a `Copy` task with `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`";
-                        return SearchResult.found(m, "`" + function + "` is deprecated in Gradle 9.9 and removed in Gradle 10: use " + replacement);
+                        return SearchResult.found(m, "`" + function + "` is deprecated in Gradle 9.9 and will be removed in Gradle 10. " +
+                                "Use " + replacement + " instead.");
                     }
                 });
     }

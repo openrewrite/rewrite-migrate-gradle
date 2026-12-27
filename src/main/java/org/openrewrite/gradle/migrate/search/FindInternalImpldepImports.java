@@ -32,7 +32,8 @@ import org.openrewrite.marker.SearchResult;
 @EqualsAndHashCode(callSuper = false)
 public class FindInternalImpldepImports extends Recipe {
 
-    private static final String MESSAGE = "Gradle's relocated internal dependencies are not visible to Kotlin scripts on Gradle 9: add the original library to the build logic";
+    private static final String MESSAGE = "Kotlin scripts can't see Gradle's relocated internal dependencies on Gradle 9. " +
+            "Add the original library to the build logic instead.";
 
     String displayName = "Find `org.gradle.internal.impldep` imports in Kotlin scripts";
 

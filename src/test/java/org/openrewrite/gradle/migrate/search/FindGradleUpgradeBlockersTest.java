@@ -53,16 +53,16 @@ class FindGradleUpgradeBlockersTest {
                   """,
                 """
                   plugins {
-                      /*~~(`findbugs` was removed in Gradle 6: the guide suggests the `com.github.spotbugs` plugin)~~>*/id 'findbugs'
+                      /*~~(The `findbugs` plugin was removed in Gradle 6. The upgrade guide suggests the `com.github.spotbugs` plugin.)~~>*/id 'findbugs'
                   }
                   dependencies {
-                      /*~~(The `compile` configuration no longer exists: use `api` or `implementation`)~~>*/compile files('x')
+                      /*~~(The `compile` configuration no longer exists. Use `api` or `implementation` instead.)~~>*/compile files('x')
                   }
-                  /*~~(Custom Test task without both testClassesDirs and classpath: on Gradle 9 it runs no tests and still succeeds)~~>*/tasks.register('otherTest', Test)
-                  /*~~(`exec` is removed in Gradle 9: use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers.exec`)~~>*/project.exec {
+                  /*~~(This `Test` task doesn't set both `testClassesDirs` and `classpath` here. Unless they are set elsewhere, Gradle 9 runs no tests for it and the build still succeeds.)~~>*/tasks.register('otherTest', Test)
+                  /*~~(`exec` was removed in Gradle 9. Use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers.exec` instead.)~~>*/project.exec {
                       commandLine 'true'
                   }
-                  println /*~~(Starts a process at configuration time, deprecated since Gradle 9 and an error in Gradle 11: move it into a task or use `providers.exec`)~~>*/'git status'.execute().text
+                  println /*~~(This starts a process while the build is being configured, which is deprecated in Gradle 9 and an error in Gradle 11. Move it into a task or use `providers.exec`.)~~>*/'git status'.execute().text
                   """
               )
             );
@@ -91,7 +91,7 @@ class FindGradleUpgradeBlockersTest {
 
     @Nested
     class CustomTestTasks implements RewriteTest {
-        private static final String MARK = "/*~~(Custom Test task without both testClassesDirs and classpath: on Gradle 9 it runs no tests and still succeeds)~~>*/";
+        private static final String MARK = "/*~~(This `Test` task doesn't set both `testClassesDirs` and `classpath` here. Unless they are set elsewhere, Gradle 9 runs no tests for it and the build still succeeds.)~~>*/";
 
         @Override
         public void defaults(RecipeSpec spec) {
@@ -228,10 +228,10 @@ class FindGradleUpgradeBlockersTest {
                   """,
                 """
                   dependencies {
-                      /*~~(The `compile` configuration no longer exists: use `api` or `implementation`)~~>*/compile files('a')
-                      /*~~(The `runtime` configuration no longer exists: use `runtimeOnly`)~~>*/runtime 'g:a:1'
-                      /*~~(The `testCompile` configuration no longer exists: use `testImplementation`)~~>*/testCompile project(':b')
-                      /*~~(The `testRuntime` configuration no longer exists: use `testRuntimeOnly`)~~>*/testRuntime('g:c:1') {
+                      /*~~(The `compile` configuration no longer exists. Use `api` or `implementation` instead.)~~>*/compile files('a')
+                      /*~~(The `runtime` configuration no longer exists. Use `runtimeOnly` instead.)~~>*/runtime 'g:a:1'
+                      /*~~(The `testCompile` configuration no longer exists. Use `testImplementation` instead.)~~>*/testCompile project(':b')
+                      /*~~(The `testRuntime` configuration no longer exists. Use `testRuntimeOnly` instead.)~~>*/testRuntime('g:c:1') {
                           transitive = false
                       }
                   }
@@ -252,8 +252,8 @@ class FindGradleUpgradeBlockersTest {
                   """,
                 """
                   dependencies {
-                      /*~~(The `compile` configuration no longer exists: use `api` or `implementation`)~~>*/compile(files("a"))
-                      /*~~(The `runtime` configuration no longer exists: use `runtimeOnly`)~~>*/"runtime"(files("b"))
+                      /*~~(The `compile` configuration no longer exists. Use `api` or `implementation` instead.)~~>*/compile(files("a"))
+                      /*~~(The `runtime` configuration no longer exists. Use `runtimeOnly` instead.)~~>*/"runtime"(files("b"))
                   }
                   """
               )
@@ -289,8 +289,8 @@ class FindGradleUpgradeBlockersTest {
 
     @Nested
     class ProjectExec implements RewriteTest {
-        private static final String EXEC = "/*~~(`exec` is removed in Gradle 9: use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers.exec`)~~>*/";
-        private static final String JAVAEXEC = "/*~~(`javaexec` is removed in Gradle 9: use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers.javaexec`)~~>*/";
+        private static final String EXEC = "/*~~(`exec` was removed in Gradle 9. Use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers.exec` instead.)~~>*/";
+        private static final String JAVAEXEC = "/*~~(`javaexec` was removed in Gradle 9. Use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers.javaexec` instead.)~~>*/";
 
         @Override
         public void defaults(RecipeSpec spec) {
@@ -386,7 +386,7 @@ class FindGradleUpgradeBlockersTest {
 
     @Nested
     class ConfigurationTimeExecute implements RewriteTest {
-        private static final String MARK = "/*~~(Starts a process at configuration time, deprecated since Gradle 9 and an error in Gradle 11: move it into a task or use `providers.exec`)~~>*/";
+        private static final String MARK = "/*~~(This starts a process while the build is being configured, which is deprecated in Gradle 9 and an error in Gradle 11. Move it into a task or use `providers.exec`.)~~>*/";
 
         @Override
         public void defaults(RecipeSpec spec) {
@@ -466,7 +466,7 @@ class FindGradleUpgradeBlockersTest {
 
     @Nested
     class Impldep implements RewriteTest {
-        private static final String MARK = "/*~~(Gradle's relocated internal dependencies are not visible to Kotlin scripts on Gradle 9: add the original library to the build logic)~~>*/";
+        private static final String MARK = "/*~~(Kotlin scripts can't see Gradle's relocated internal dependencies on Gradle 9. Add the original library to the build logic instead.)~~>*/";
 
         @Override
         public void defaults(RecipeSpec spec) {
@@ -529,9 +529,9 @@ class FindGradleUpgradeBlockersTest {
                   """,
                 """
                   plugins {
-                      /*~~(`jdepend` was removed in Gradle 6: the guide suggests a community analysis plugin)~~>*/id 'jdepend'
+                      /*~~(The `jdepend` plugin was removed in Gradle 6. The upgrade guide suggests a community analysis plugin.)~~>*/id 'jdepend'
                   }
-                  /*~~(`osgi` was removed in Gradle 6: the guide suggests a community OSGi plugin)~~>*/apply plugin: 'osgi'
+                  /*~~(The `osgi` plugin was removed in Gradle 6. The upgrade guide suggests a community OSGi plugin.)~~>*/apply plugin: 'osgi'
                   """
               )
             );
@@ -549,9 +549,9 @@ class FindGradleUpgradeBlockersTest {
                   """,
                 """
                   plugins {
-                      /*~~(`play` was removed in Gradle 6: the guide suggests the Play Framework plugin on the plugin portal)~~>*/id("play")
+                      /*~~(The `play` plugin was removed in Gradle 6. The upgrade guide suggests the Play Framework plugin from the plugin portal.)~~>*/id("play")
                   }
-                  /*~~(`findbugs` was removed in Gradle 6: the guide suggests the `com.github.spotbugs` plugin)~~>*/apply(plugin = "findbugs")
+                  /*~~(The `findbugs` plugin was removed in Gradle 6. The upgrade guide suggests the `com.github.spotbugs` plugin.)~~>*/apply(plugin = "findbugs")
                   """
               )
             );
