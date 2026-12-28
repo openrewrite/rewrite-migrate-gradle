@@ -42,10 +42,10 @@ public class FindRemovedPlugins extends Recipe {
     private static final Map<String, String> REMOVED = new HashMap<>();
 
     static {
-        REMOVED.put("findbugs", "`findbugs` was removed in Gradle 6: the guide suggests the `com.github.spotbugs` plugin");
-        REMOVED.put("osgi", "`osgi` was removed in Gradle 6: the guide suggests a community OSGi plugin");
-        REMOVED.put("jdepend", "`jdepend` was removed in Gradle 6: the guide suggests a community analysis plugin");
-        REMOVED.put("play", "`play` was removed in Gradle 6: the guide suggests the Play Framework plugin on the plugin portal");
+        REMOVED.put("findbugs", "The `findbugs` plugin was removed in Gradle 6. The upgrade guide suggests the `com.github.spotbugs` plugin.");
+        REMOVED.put("osgi", "The `osgi` plugin was removed in Gradle 6. The upgrade guide suggests a community OSGi plugin.");
+        REMOVED.put("jdepend", "The `jdepend` plugin was removed in Gradle 6. The upgrade guide suggests a community analysis plugin.");
+        REMOVED.put("play", "The `play` plugin was removed in Gradle 6. The upgrade guide suggests the Play Framework plugin from the plugin portal.");
     }
 
     String displayName = "Find plugins Gradle has removed";

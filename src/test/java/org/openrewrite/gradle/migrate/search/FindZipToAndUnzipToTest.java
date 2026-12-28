@@ -23,8 +23,8 @@ import org.openrewrite.test.RewriteTest;
 import static org.openrewrite.gradle.Assertions.*;
 
 class FindZipToAndUnzipToTest implements RewriteTest {
-    private static final String ZIP = "/*~~(`zipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Zip` task)~~>*/";
-    private static final String UNZIP = "/*~~(`unzipTo` is deprecated in Gradle 9.9 and removed in Gradle 10: use a `Copy` task with `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations`)~~>*/";
+    private static final String ZIP = "/*~~(`zipTo` is deprecated in Gradle 9.9 and will be removed in Gradle 10. Use a `Zip` task instead.)~~>*/";
+    private static final String UNZIP = "/*~~(`unzipTo` is deprecated in Gradle 9.9 and will be removed in Gradle 10. Use a `Copy` task with `zipTree`, or an injected `ArchiveOperations` and `FileSystemOperations` instead.)~~>*/";
 
     @Override
     public void defaults(RecipeSpec spec) {

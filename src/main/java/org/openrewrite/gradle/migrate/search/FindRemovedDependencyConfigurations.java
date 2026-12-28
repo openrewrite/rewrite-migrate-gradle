@@ -75,7 +75,8 @@ public class FindRemovedDependencyConfigurations extends Recipe {
                 String configuration = configurationNamed(m);
                 if (configuration != null && REPLACEMENTS.containsKey(configuration) && !declared.contains(configuration) &&
                         ScriptSearch.isInside(getCursor(), singleton("dependencies"))) {
-                    return SearchResult.found(m, "The `" + configuration + "` configuration no longer exists: use " + REPLACEMENTS.get(configuration));
+                    return SearchResult.found(m, "The `" + configuration + "` configuration no longer exists. " +
+                            "Use " + REPLACEMENTS.get(configuration) + " instead.");
                 }
                 return m;
             }

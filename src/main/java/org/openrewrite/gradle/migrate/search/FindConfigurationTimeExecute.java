@@ -38,7 +38,8 @@ import java.util.Set;
 @EqualsAndHashCode(callSuper = false)
 public class FindConfigurationTimeExecute extends Recipe {
 
-    private static final String MESSAGE = "Starts a process at configuration time, deprecated since Gradle 9 and an error in Gradle 11: move it into a task or use `providers.exec`";
+    private static final String MESSAGE = "This starts a process while the build is being configured, which is deprecated in Gradle 9 and an error in Gradle 11. " +
+            "Move it into a task or use `providers.exec`.";
     private static final Set<String> TASK_ACTIONS = new HashSet<>(Arrays.asList("doFirst", "doLast"));
 
     String displayName = "Find `\"cmd\".execute()` at configuration time";

@@ -49,7 +49,8 @@ public class FindProjectExecCalls extends Recipe {
                 String name = m.getSimpleName();
                 if (("exec".equals(name) || "javaexec".equals(name)) && m.getArguments().size() == 1 &&
                         isProjectOrScript(m.getSelect(), m) && getCursor().firstEnclosing(J.ClassDeclaration.class) == null) {
-                    return SearchResult.found(m, "`" + name + "` is removed in Gradle 9: use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers." + name + "`");
+                    return SearchResult.found(m, "`" + name + "` was removed in Gradle 9. " +
+                            "Use an `Exec` or `JavaExec` task, an injected `ExecOperations`, or `providers." + name + "` instead.");
                 }
                 return m;
             }
