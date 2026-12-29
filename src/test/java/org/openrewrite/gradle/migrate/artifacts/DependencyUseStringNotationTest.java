@@ -638,11 +638,12 @@ class DependencyUseStringNotationTest implements RewriteTest {
       "versions.rewrite                | ${versions.rewrite}",
       "rootProject.ext.rewriteVersion  | ${rootProject.ext.rewriteVersion}",
       "project.'rewrite.version'       | ${project.'rewrite.version'}",
-      "\"${rewriteVersion}.RELEASE\"    | ${rewriteVersion}.RELEASE"
+      "\"${rewriteVersion}.RELEASE\"    | ${rewriteVersion}.RELEASE",
+      "\"$versions.rewrite\"            | $versions.rewrite"
     })
     @ParameterizedTest
     void keepsReferenceToProperty(String version, String expected) {
-        String build = """
+        var build = """
           plugins {
               id 'java-library'
           }
@@ -664,7 +665,7 @@ class DependencyUseStringNotationTest implements RewriteTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"'8.' + minor", "property('rewriteVersion')", "\"8.${minor()}\"", "8.1"})
+    @ValueSource(strings = {"'8.' + minor", "property('rewriteVersion')", "\"8.${minor()}\"", "8.1", "'''8.1\n'''"})
     void declinesAVersionItCannotSpell(String version) {
         rewriteRun(
           buildGradle(
@@ -685,9 +686,13 @@ class DependencyUseStringNotationTest implements RewriteTest {
         );
     }
 
-    @Test
-    void keepsReferenceToPropertyInKotlin() {
-        String build = """
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+      "Versions.rewrite  | ${Versions.rewrite}",
+      "`rewrite-version` | $`rewrite-version`"
+    })
+    @ParameterizedTest
+    void keepsReferenceToPropertyInKotlin(String version, String expected) {
+        var build = """
           plugins {
               `java-library`
           }
@@ -700,14 +705,16 @@ class DependencyUseStringNotationTest implements RewriteTest {
               const val rewrite = "latest.release"
           }
 
+          val `rewrite-version` = "latest.release"
+
           dependencies {
               implementation(%s)
           }
           """;
         rewriteRun(
           buildGradleKts(
-            build.formatted("group = \"org.openrewrite\", name = \"rewrite-core\", version = Versions.rewrite"),
-            build.formatted("\"org.openrewrite:rewrite-core:${Versions.rewrite}\""),
+            build.formatted("group = \"org.openrewrite\", name = \"rewrite-core\", version = " + version),
+            build.formatted("\"org.openrewrite:rewrite-core:" + expected + "\""),
             spec -> spec.markers(gradleProject())
           )
         );

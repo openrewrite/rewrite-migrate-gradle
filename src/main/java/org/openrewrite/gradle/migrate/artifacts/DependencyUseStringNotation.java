@@ -221,13 +221,13 @@ public class DependencyUseStringNotation extends Recipe {
 
             /**
              * Whether a fresh double quoted literal can hold {@code expression}, either as text or as a reference.
-             * A quote, backslash or dollar has to be escaped, which the rebuilt notation cannot do.
+             * A quote, backslash, dollar or line break has to be escaped, which the rebuilt notation cannot do.
              */
             private boolean isSpellableVerbatim(Expression expression) {
                 if (expression instanceof J.Literal) {
                     Object value = ((J.Literal) expression).getValue();
                     return value == null || value instanceof String &&
-                            ((String) value).chars().noneMatch(c -> c == '"' || c == '\\' || c == '$');
+                            ((String) value).chars().noneMatch(c -> c == '"' || c == '\\' || c == '$' || c == '\n' || c == '\r');
                 }
                 if (expression instanceof G.GString) {
                     for (J part : ((G.GString) expression).getStrings()) {
@@ -245,7 +245,7 @@ public class DependencyUseStringNotation extends Recipe {
                 if (expression instanceof J.Literal) {
                     return (String) ((J.Literal) expression).getValue();
                 } else if (expression instanceof J.Identifier) {
-                    return "$" + ((J.Identifier) expression).getSimpleName();
+                    return "$" + expression.printTrimmed(getCursor());
                 } else if (expression instanceof J.FieldAccess) {
                     return "${" + expression.printTrimmed(getCursor()) + "}";
                 } else if (expression instanceof G.GString) {
