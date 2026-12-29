@@ -254,15 +254,8 @@ public class DependencyUseStringNotation extends Recipe {
                     for (J valuePart : str) {
                         if (valuePart instanceof Expression) {
                             sb.append(coerceToStringNotation((Expression) valuePart));
-                        } else if (valuePart instanceof G.GString.Value) {
-                            J tree = ((G.GString.Value) valuePart).getTree();
-                            if (tree instanceof J.Identifier && ((G.GString.Value) valuePart).isEnclosedInBraces()) {
-                                // The text that follows could continue the name
-                                sb.append("${").append(((J.Identifier) tree).getSimpleName()).append('}');
-                            } else if (tree instanceof Expression) {
-                                sb.append(coerceToStringNotation((Expression) tree));
-                            }
-                            //Can it be something else? If so, what?
+                        } else {
+                            sb.append(valuePart.print(getCursor()));
                         }
                     }
                     return sb.toString();
