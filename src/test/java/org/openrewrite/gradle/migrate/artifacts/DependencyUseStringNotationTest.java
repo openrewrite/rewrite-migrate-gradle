@@ -665,7 +665,13 @@ class DependencyUseStringNotationTest implements RewriteTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"'8.' + minor", "property('rewriteVersion')", "\"8.${minor()}\"", "8.1", "'''8.1\n'''"})
+    @ValueSource(strings = {
+      "'8.' + minor",
+      "property('rewriteVersion')",
+      "\"8.${minor()}\"",
+      "8.1",
+      "'''8.1\n'''"
+    })
     void declinesAVersionItCannotSpell(String version) {
         rewriteRun(
           buildGradle(
