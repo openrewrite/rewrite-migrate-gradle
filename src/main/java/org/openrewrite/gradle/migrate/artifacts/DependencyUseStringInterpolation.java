@@ -29,20 +29,21 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.kotlin.tree.K;
 import org.openrewrite.marker.Markers;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import static org.openrewrite.Tree.randomId;
 
 public class DependencyUseStringInterpolation extends Recipe {
-    private static final Pattern COORDINATE_START = Pattern.compile("[^:\\s]+:[^:\\s]+(:.*)?");
-    private static final Pattern VARIABLE = Pattern.compile("\\w+");
+    private static final Pattern GROUP_AND_ARTIFACT = Pattern.compile("[^:\\s]+:[^:\\s]+:");
+    private static final Pattern WORD = Pattern.compile("\\w+");
     private static final Pattern VARIABLE_PATH = Pattern.compile("[\\w$]+(\\.[\\w$]+)*");
 
     @Getter
@@ -52,7 +53,7 @@ public class DependencyUseStringInterpolation extends Recipe {
     final String description = "Replace string concatenation in a dependency declaration, like `'group:artifact:' + version`, " +
             "with an interpolated string, like `\"group:artifact:$version\"`. That is the notation the Gradle documentation " +
             "uses, and recipes that change dependencies recognize it in more places than they do a concatenation. " +
-            "Only concatenations of string literals and variables are replaced, and only where they declare a dependency: " +
+            "Only a version that is a single variable is replaced, and only in a dependency declaration: " +
             "elsewhere in a Groovy script, an interpolated string is a `GString` that is not equal to the same `String`.";
 
     @Override
@@ -64,13 +65,14 @@ public class DependencyUseStringInterpolation extends Recipe {
                 if (!isStatement(getCursor()) || !GradleDependency.isDependencyDeclaration(getCursor())) {
                     return m;
                 }
-                return m.withArguments(ListUtils.map(m.getArguments(), arg -> {
+                J.MethodInvocation interpolated = m.withArguments(ListUtils.map(m.getArguments(), arg -> {
                     if (arg instanceof J.MethodInvocation && isPlatform((J.MethodInvocation) arg)) {
                         J.MethodInvocation platform = (J.MethodInvocation) arg;
                         return platform.withArguments(ListUtils.map(platform.getArguments(), a -> interpolate(a, getCursor())));
                     }
                     return interpolate(arg, getCursor());
                 }));
+                return interpolated == m || isDeclaredInScript(m.getSimpleName(), getCursor()) ? m : interpolated;
             }
         });
     }
@@ -81,6 +83,33 @@ public class DependencyUseStringInterpolation extends Recipe {
         return parent instanceof J.Block || parent instanceof J.Return || parent instanceof J.If || parent instanceof J.If.Else;
     }
 
+    /// The Gradle DSL also types a call to the script's own helper as a dependency declaration, but that helper can
+    /// compare or collect the notation, where a `GString` is not equal to the same `String`.
+    private static boolean isDeclaredInScript(String name, Cursor cursor) {
+        return new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, AtomicBoolean declared) {
+                if (name.equals(method.getSimpleName())) {
+                    declared.set(true);
+                }
+                return super.visitMethodDeclaration(method, declared);
+            }
+
+            @Override
+            public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean declared) {
+                if (assignment.getAssignment() instanceof J.Lambda && name.equals(assignedName(assignment.getVariable()))) {
+                    declared.set(true);
+                }
+                return super.visitAssignment(assignment, declared);
+            }
+        }.reduce(cursor.firstEnclosingOrThrow(JavaSourceFile.class), new AtomicBoolean()).get();
+    }
+
+    private static @Nullable String assignedName(Expression variable) {
+        return variable instanceof J.Identifier ? ((J.Identifier) variable).getSimpleName() :
+                variable instanceof J.FieldAccess ? ((J.FieldAccess) variable).getSimpleName() : null;
+    }
+
     private static boolean isPlatform(J.MethodInvocation method) {
         return "platform".equals(method.getSimpleName()) || "enforcedPlatform".equals(method.getSimpleName());
     }
@@ -89,61 +118,36 @@ public class DependencyUseStringInterpolation extends Recipe {
         if (!(notation instanceof J.Binary)) {
             return notation;
         }
-        List<Expression> operands = new ArrayList<>();
-        if (!collectOperands(notation, operands)) {
-            return notation;
-        }
-        String start = literalText(operands.get(0));
-        if (start == null || !COORDINATE_START.matcher(start).matches()) {
+        J.Binary concatenation = (J.Binary) notation;
+        boolean kotlin = cursor.firstEnclosing(K.CompilationUnit.class) != null;
+        String coordinate = literalText(concatenation.getLeft());
+        Expression version = concatenation.getRight();
+        if (concatenation.getOperator() != J.Binary.Type.Addition ||
+                coordinate == null || !GROUP_AND_ARTIFACT.matcher(coordinate).matches() ||
+                !isVersionVariable(version, kotlin, cursor) ||
+                !isInline(concatenation.getPadding().getOperator().getBefore()) ||
+                !isInline(version.getPrefix())) {
             return notation;
         }
 
-        boolean kotlin = cursor.firstEnclosing(K.CompilationUnit.class) != null;
-        List<J> parts = new ArrayList<>();
-        StringBuilder text = new StringBuilder();
-        boolean interpolated = false;
-        for (int i = 0; i < operands.size(); i++) {
-            Expression operand = operands.get(i);
-            String literal = literalText(operand);
-            if (literal != null) {
-                text.append(literal);
-                continue;
-            }
-            if (!isVariable(operand, cursor)) {
-                return notation;
-            }
-            addText(parts, text);
-            boolean braces = i < operands.size() - 1 ||
-                    !(operand instanceof J.Identifier && VARIABLE.matcher(((J.Identifier) operand).getSimpleName()).matches());
-            J variable = operand.withPrefix(Space.EMPTY);
-            parts.add(kotlin ?
-                    new K.StringTemplate.Expression(randomId(), Space.EMPTY, Markers.EMPTY, variable, Space.EMPTY, braces) :
-                    new G.GString.Value(randomId(), Markers.EMPTY, variable, Space.EMPTY, braces));
-            interpolated = true;
-        }
-        if (!interpolated) {
-            return notation;
-        }
-        addText(parts, text);
+        J variable = version.withPrefix(Space.EMPTY);
+        boolean braces = !(version instanceof J.Identifier && WORD.matcher(((J.Identifier) version).getSimpleName()).matches());
+        J.Literal text = new J.Literal(randomId(), Space.EMPTY, Markers.EMPTY, coordinate, coordinate, null, JavaType.Primitive.String);
 
         // The argument list finds the space after an argument by its id, and the markers of the first argument say
         // whether a Groovy call has parentheses
         return kotlin ?
-                new K.StringTemplate(notation.getId(), notation.getPrefix(), notation.getMarkers(), "\"", parts, notation.getType()) :
-                new G.GString(notation.getId(), notation.getPrefix(), notation.getMarkers(), "\"", parts, JavaType.buildType("groovy.lang.GString"));
+                new K.StringTemplate(notation.getId(), notation.getPrefix(), notation.getMarkers(), "\"", Arrays.asList(text,
+                        new K.StringTemplate.Expression(randomId(), Space.EMPTY, Markers.EMPTY, variable, Space.EMPTY, braces)), notation.getType()) :
+                new G.GString(notation.getId(), notation.getPrefix(), notation.getMarkers(), "\"", Arrays.asList(text,
+                        new G.GString.Value(randomId(), Markers.EMPTY, variable, Space.EMPTY, braces)), JavaType.buildType("groovy.lang.GString"));
     }
 
-    private static boolean collectOperands(Expression expression, List<Expression> operands) {
-        if (!(expression instanceof J.Binary)) {
-            return operands.add(expression);
-        }
-        J.Binary binary = (J.Binary) expression;
-        return binary.getOperator() == J.Binary.Type.Addition &&
-                isInline(binary.getLeft().getPrefix()) &&
-                isInline(binary.getPadding().getOperator().getBefore()) &&
-                isInline(binary.getRight().getPrefix()) &&
-                collectOperands(binary.getLeft(), operands) &&
-                operands.add(binary.getRight());
+    /// Only what `GradleDependency#getVersionVariable()` recognizes once interpolated: a recipe that sets the version of
+    /// any other interpolated notation can replace all that follows the coordinate, where it leaves a concatenation alone.
+    private static boolean isVersionVariable(Expression version, boolean kotlin, Cursor cursor) {
+        return (version instanceof J.Identifier || !kotlin && version instanceof J.FieldAccess) &&
+                VARIABLE_PATH.matcher(version.printTrimmed(cursor)).matches();
     }
 
     private static boolean isInline(Space space) {
@@ -161,17 +165,5 @@ public class DependencyUseStringInterpolation extends Recipe {
         }
         String text = source.substring(1, source.length() - 1);
         return text.contains("$") || text.contains("\\") || text.contains("\"") ? null : text;
-    }
-
-    private static boolean isVariable(Expression expression, Cursor cursor) {
-        return (expression instanceof J.Identifier || expression instanceof J.FieldAccess) &&
-                VARIABLE_PATH.matcher(expression.printTrimmed(cursor)).matches();
-    }
-
-    private static void addText(List<J> parts, StringBuilder text) {
-        if (text.length() > 0) {
-            parts.add(new J.Literal(randomId(), Space.EMPTY, Markers.EMPTY, text.toString(), text.toString(), null, JavaType.Primitive.String));
-            text.setLength(0);
-        }
     }
 }

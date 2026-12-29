@@ -75,16 +75,11 @@ class DependencyUseStringInterpolationTest implements RewriteTest {
       "implementation 'g:a:'+v                              | implementation \"g:a:$v\"",
       "implementation 'g:a:' + rootProject.ext.v            | implementation \"g:a:${rootProject.ext.v}\"",
       "implementation 'g:a:' + v$1                          | implementation \"g:a:${v$1}\"",
-      "implementation 'g:a:' + v + ':sources'               | implementation \"g:a:${v}:sources\"",
-      "implementation 'g:a:' + major + '.' + minor          | implementation \"g:a:${major}.$minor\"",
-      "implementation 'g:a:' + '1.' + minor                 | implementation \"g:a:1.$minor\"",
-      "implementation 'g:a_' + scala + ':1.0'               | implementation \"g:a_${scala}:1.0\"",
       "implementation('g:a:' + v) { transitive = false }    | implementation(\"g:a:$v\") { transitive = false }",
       "implementation 'g:a:' + v, 'g:b:' + v                | implementation \"g:a:$v\", \"g:b:$v\"",
       "implementation 'g:a:1.0', 'g:b:' + v                 | implementation 'g:a:1.0', \"g:b:$v\"",
       "customConfiguration 'g:a:' + v                       | customConfiguration \"g:a:$v\"",
       "if (legacy) implementation 'g:a:' + v                | if (legacy) implementation \"g:a:$v\"",
-      "['a', 'b'].each { implementation 'g:x-' + it + ':1' } | ['a', 'b'].each { implementation \"g:x-${it}:1\" }",
       "implementation platform('g:a:' + v)                  | implementation platform(\"g:a:$v\")",
       "implementation(enforcedPlatform('g:a:' + v))         | implementation(enforcedPlatform(\"g:a:$v\"))"
     })
@@ -97,8 +92,6 @@ class DependencyUseStringInterpolationTest implements RewriteTest {
 
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
       "implementation(\"g:a:\" + v)                          | implementation(\"g:a:$v\")",
-      "implementation(\"g:a:\" + v.w)                        | implementation(\"g:a:${v.w}\")",
-      "implementation(\"g:a:\" + v + \":sources\")           | implementation(\"g:a:${v}:sources\")",
       "implementation(\"g:a:\" + v) { isTransitive = false } | implementation(\"g:a:$v\") { isTransitive = false }",
       "implementation( \"g:a:\" + v )                        | implementation( \"g:a:$v\" )",
       "if (legacy) implementation(\"g:a:\" + v)              | if (legacy) implementation(\"g:a:$v\")",
@@ -188,8 +181,17 @@ class DependencyUseStringInterpolationTest implements RewriteTest {
       "implementation 'prefix-' + v",
       "implementation 'g:a:' + version('a')",
       "implementation 'g:a:' + versions['a']",
-      "implementation 'g:a:' + (release ? v : w)",
       "implementation 'g:a:' + versions?.a",
+      "implementation 'g:a:' + libs.versions.a.get()",
+      "implementation 'g:a:' + v + ':sources'",
+      "implementation 'g:a:' + v + '!!'",
+      "implementation 'g:a:' + major + '.' + minor",
+      "implementation 'g:a:' + '1.' + minor",
+      "implementation 'g:a:1.' + minor",
+      "implementation 'g:a_' + scala + ':1.0'",
+      "implementation 'g:a_' + scala + ':' + v",
+      "implementation 'g:' + a",
+      "implementation 'g:a:' + (release ? v : w)",
       "implementation 'g:a:' + 1",
       "implementation \"g:a:$major\" + minor",
       "implementation 'g:a:\\$' + v",
@@ -222,6 +224,11 @@ class DependencyUseStringInterpolationTest implements RewriteTest {
     @ParameterizedTest
     @ValueSource(strings = {
       "implementation(\"g:a:\" + version(\"a\"))",
+      "implementation(\"g:a:\" + versions.a)",
+      "implementation(\"g:a:\" + libs.versions.a.get())",
+      "implementation(\"g:a:\" + v + \":sources\")",
+      "implementation(\"g:a:\" + v!!)",
+      "implementation(\"g:a:\" + if (latest) \"2.+\" else \"2.6\")",
       "implementation(\"g:a:\\$\" + v)",
       "implementation(\"\"\"g:a:\"\"\" + v)",
       "implementation(\"g:a:\" + /* why */ v)",
@@ -230,6 +237,19 @@ class DependencyUseStringInterpolationTest implements RewriteTest {
     void unchangedInKotlin(String statement) {
         rewriteRun(
           buildGradleKts(inDependencies(statement))
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+      "def shade(notation) { shaded.add(notation) }",
+      "void shade(Object notation) { shaded.add(notation) }",
+      "ext.shade = { notation -> shaded.add(notation) }",
+      "ext {\n    shade = { notation -> shaded.add(notation) }\n}"
+    })
+    void unchangedInCallToHelperOfTheScript(String helper) {
+        rewriteRun(
+          buildGradle(helper + "\n" + inDependencies("shade 'g:a:' + v"))
         );
     }
 
