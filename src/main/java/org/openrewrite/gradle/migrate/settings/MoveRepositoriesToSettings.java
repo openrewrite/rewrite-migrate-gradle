@@ -224,8 +224,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
      * Leaves out `flatDir` and `ivy` repositories, which the `GradleProject` marker does not list.
      */
     private static int declaredMavenRepositories(J.MethodInvocation repositories) {
-        AtomicInteger declared = new AtomicInteger();
-        new JavaIsoVisitor<AtomicInteger>() {
+        return new JavaIsoVisitor<AtomicInteger>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicInteger count) {
                 if (method == repositories) {
@@ -236,8 +235,7 @@ public class MoveRepositoriesToSettings extends ScanningRecipe<MoveRepositoriesT
                 }
                 return method;
             }
-        }.visit(repositories, declared);
-        return declared.get();
+        }.reduce(repositories, new AtomicInteger()).get();
     }
 
     private static @Nullable Statement parseStatement(Path path, String source, ExecutionContext ctx) {
