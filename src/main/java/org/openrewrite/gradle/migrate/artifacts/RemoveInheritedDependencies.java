@@ -112,16 +112,10 @@ public class RemoveInheritedDependencies extends Recipe {
      * a test suite's, `implementation` names that suite's own configuration rather than the project's.
      */
     private static boolean inProjectDependencies(Cursor declaration) {
-        boolean inDependencies = false;
-        for (Cursor c = declaration.getParent(); c != null; c = c.getParent()) {
-            if (c.getValue() instanceof J.MethodInvocation) {
-                if (inDependencies || !"dependencies".equals(((J.MethodInvocation) c.getValue()).getSimpleName())) {
-                    return false;
-                }
-                inDependencies = true;
-            }
-        }
-        return inDependencies;
+        Iterator<Object> enclosingCalls = declaration.getParentOrThrow().getPath(J.MethodInvocation.class::isInstance);
+        return enclosingCalls.hasNext() &&
+               "dependencies".equals(((J.MethodInvocation) enclosingCalls.next()).getSimpleName()) &&
+               !enclosingCalls.hasNext();
     }
 
     /**
