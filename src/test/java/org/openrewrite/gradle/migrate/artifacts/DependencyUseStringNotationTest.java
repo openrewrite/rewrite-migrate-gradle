@@ -17,6 +17,7 @@ package org.openrewrite.gradle.migrate.artifacts;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -629,6 +630,85 @@ class DependencyUseStringNotationTest implements RewriteTest {
                   implementation group: 'org.openrewrite', name: 'rewrite-core', version: '$notAnInterpolation'
               }
               """
+          )
+        );
+    }
+
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+      "versions.rewrite                | ${versions.rewrite}",
+      "rootProject.ext.rewriteVersion  | ${rootProject.ext.rewriteVersion}",
+      "project.'rewrite.version'       | ${project.'rewrite.version'}",
+      "\"${rewriteVersion}.RELEASE\"    | ${rewriteVersion}.RELEASE"
+    })
+    @ParameterizedTest
+    void keepsReferenceToProperty(String version, String expected) {
+        String build = """
+          plugins {
+              id 'java-library'
+          }
+
+          repositories {
+              mavenCentral()
+          }
+
+          dependencies {
+              implementation %s
+          }
+          """;
+        rewriteRun(
+          buildGradle(
+            build.formatted("group: 'org.openrewrite', name: 'rewrite-core', version: " + version),
+            build.formatted("\"org.openrewrite:rewrite-core:" + expected + "\"")
+          )
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"'8.' + minor", "property('rewriteVersion')", "\"8.${minor()}\"", "8.1"})
+    void declinesAVersionItCannotSpell(String version) {
+        rewriteRun(
+          buildGradle(
+            """
+              plugins {
+                  id 'java-library'
+              }
+
+              repositories {
+                  mavenCentral()
+              }
+
+              dependencies {
+                  implementation group: 'org.openrewrite', name: 'rewrite-core', version: %s
+              }
+              """.formatted(version)
+          )
+        );
+    }
+
+    @Test
+    void keepsReferenceToPropertyInKotlin() {
+        String build = """
+          plugins {
+              `java-library`
+          }
+
+          repositories {
+              mavenCentral()
+          }
+
+          object Versions {
+              const val rewrite = "latest.release"
+          }
+
+          dependencies {
+              implementation(%s)
+          }
+          """;
+        rewriteRun(
+          buildGradleKts(
+            build.formatted("group = \"org.openrewrite\", name = \"rewrite-core\", version = Versions.rewrite"),
+            build.formatted("\"org.openrewrite:rewrite-core:${Versions.rewrite}\""),
+            spec -> spec.markers(gradleProject())
           )
         );
     }
