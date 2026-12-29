@@ -15,23 +15,18 @@
  */
 package org.openrewrite.gradle.migrate.tasks;
 
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
-import org.openrewrite.ExecutionContext;
-import org.openrewrite.SourceFile;
 import org.openrewrite.Tree;
-import org.openrewrite.TreeVisitor;
 import org.openrewrite.marker.BuildTool;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
-import static java.util.Objects.requireNonNull;
 import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.Assertions.buildGradleKts;
-import static org.openrewrite.properties.Assertions.properties;
-import static org.openrewrite.test.RewriteTest.toRecipe;
 
 class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
 
@@ -162,11 +157,12 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
             );
         }
 
-        @Test
-        void keepsOverridesOfAGradle9Build() {
+        @ParameterizedTest
+        @ValueSource(strings = {"9.0", "9.0.0", "9.9.1", "10.0.0"})
+        void keepsOverridesOfAGradle9Build(String version) {
             // On Gradle 9 archives are reproducible by default, so an override there is a choice made against that default
             rewriteRun(
-              spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "9.9.1"))),
+              spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, version))),
               buildGradleKts(
                 """
                   fun AbstractArchiveTask.keepModesAndTimes() {
@@ -181,87 +177,12 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
               )
             );
         }
-
-        @Test
-        void keepsOverridesWhenTheWrapperIsOnGradle9() {
-            rewriteRun(
-              properties(
-                "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
-                spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
-              ),
-              buildGradleKts(
-                """
-                  tasks.jar {
-                      isPreserveFileTimestamps = true
-                      isReproducibleFileOrder = false
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void nestedBuildFollowsItsOwnWrapper() {
-            rewriteRun(
-              properties(
-                "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip",
-                spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
-              ),
-              properties(
-                "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
-                spec -> spec.path("tools/gradle/wrapper/gradle-wrapper.properties")
-              ),
-              buildGradleKts(
-                """
-                  tasks.jar {
-                      isPreserveFileTimestamps = true
-                  }
-                  """,
-                spec -> spec.path("tools/build.gradle.kts")
-              )
-            );
-        }
     }
 
     @Test
-    void removesOverridesWhenTheSameRunMovesTheBuildToGradle9() {
+    void removesOverridesOfAGradle8Build() {
         rewriteRun(
-          spec -> spec
-            .recipes(
-              toRecipe(() -> new TreeVisitor<>() {
-                  @Override
-                  public Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
-                      SourceFile sourceFile = (SourceFile) requireNonNull(tree);
-                      return sourceFile.withMarkers(sourceFile.getMarkers().computeByType(
-                        new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "9.9.1"),
-                        (existing, updated) -> existing.withVersion("9.9.1")));
-                  }
-              }),
-              new RemoveNonReproducibleArchiveSettings())
-            .allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "8.14.3"))),
-          buildGradleKts(
-            """
-              tasks.jar {
-                  isPreserveFileTimestamps = true
-                  archiveBaseName = "app"
-              }
-              """,
-            """
-              tasks.jar {
-                  archiveBaseName = "app"
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void removesOverridesWhenTheWrapperIsOnGradle8() {
-        rewriteRun(
-          properties(
-            "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip",
-            spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
-          ),
+          spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "8.14.3"))),
           buildGradleKts(
             """
               tasks.jar {

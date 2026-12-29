@@ -17,9 +17,12 @@ package org.openrewrite.gradle.migrate;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.Tree;
+import org.openrewrite.marker.BuildTool;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.Assertions.buildGradleKts;
 import static org.openrewrite.gradle.Assertions.settingsGradle;
@@ -152,6 +155,50 @@ class GradleBestPracticesTest implements RewriteTest {
               org.gradle.tooling.parallel=true
               """,
             spec -> spec.path("gradle.properties")
+          )
+        );
+    }
+
+    @Test
+    void removesNonReproducibleArchiveSettingsOfABuildItMovesToGradle9() {
+        rewriteRun(
+          spec -> spec.allSources(source -> source.markers(
+            GradleProjectMarkers.project(),
+            new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "8.14.3"))),
+          properties(
+            """
+              distributionBase=GRADLE_USER_HOME
+              distributionPath=wrapper/dists
+              distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+              zipStoreBase=GRADLE_USER_HOME
+              zipStorePath=wrapper/dists
+              """,
+            spec -> spec.path("gradle/wrapper/gradle-wrapper.properties")
+              .after(actual -> assertThat(actual).contains("gradle-9.").actual())
+          ),
+          properties(
+            """
+              org.gradle.caching=true
+              org.gradle.jvmargs=-Dfile.encoding=UTF-8
+              org.gradle.parallel=true
+              org.gradle.tooling.parallel=true
+              """,
+            spec -> spec.path("gradle.properties")
+          ),
+          buildGradleKts(
+            """
+              tasks.jar {
+                  isPreserveFileTimestamps = true
+                  archiveBaseName = "app"
+              }
+              """,
+            """
+              tasks.jar {
+                  archiveBaseName = "app"
+              }
+              """,
+            spec -> spec.afterRecipe(cu -> assertThat(cu.getMarkers().findFirst(BuildTool.class))
+              .hasValueSatisfying(buildTool -> assertThat(buildTool.getVersion()).startsWith("9.")))
           )
         );
     }
