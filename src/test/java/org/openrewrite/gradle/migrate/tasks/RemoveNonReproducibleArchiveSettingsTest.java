@@ -17,7 +17,11 @@ package org.openrewrite.gradle.migrate.tasks;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.Tree;
+import org.openrewrite.marker.BuildTool;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -152,5 +156,46 @@ class RemoveNonReproducibleArchiveSettingsTest implements RewriteTest {
               )
             );
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"9.0", "9.0.0", "9.9.1", "10.0.0"})
+        void keepsOverridesOfAGradle9Build(String version) {
+            // On Gradle 9 archives are reproducible by default, so an override there is a choice made against that default
+            rewriteRun(
+              spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, version))),
+              buildGradleKts(
+                """
+                  fun AbstractArchiveTask.keepModesAndTimes() {
+                      useFileSystemPermissions()
+                      isPreserveFileTimestamps = true
+                  }
+
+                  tasks.named<Zip>("distZip") {
+                      isPreserveFileTimestamps = true
+                  }
+                  """
+              )
+            );
+        }
+    }
+
+    @Test
+    void removesOverridesOfAGradle8Build() {
+        rewriteRun(
+          spec -> spec.allSources(source -> source.markers(new BuildTool(Tree.randomId(), BuildTool.Type.Gradle, "8.14.3"))),
+          buildGradleKts(
+            """
+              tasks.jar {
+                  isPreserveFileTimestamps = true
+                  archiveBaseName = "app"
+              }
+              """,
+            """
+              tasks.jar {
+                  archiveBaseName = "app"
+              }
+              """
+          )
+        );
     }
 }

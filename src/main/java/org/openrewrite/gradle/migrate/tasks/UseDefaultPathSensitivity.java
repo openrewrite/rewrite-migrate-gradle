@@ -38,6 +38,12 @@ public class UseDefaultPathSensitivity extends Recipe {
     private static final String PATH_SENSITIVE = "org.gradle.api.tasks.PathSensitive";
     private static final String PATH_SENSITIVITY = "org.gradle.api.tasks.PathSensitivity";
 
+    // The Gradle API is not on the classpath of a recipe run, so the template is parsed against stubs of what it uses
+    private static final String[] GRADLE_PATH_SENSITIVITY_STUBS = {
+            "package org.gradle.api.tasks; public enum PathSensitivity { ABSOLUTE, RELATIVE, NAME_ONLY, NONE }",
+            "package org.gradle.api.tasks; public @interface PathSensitive { PathSensitivity value(); }"
+    };
+
     private static final AnnotationMatcher INPUT_FILE = new AnnotationMatcher("@org.gradle.api.tasks.InputFile");
     private static final AnnotationMatcher INPUT_DIRECTORY = new AnnotationMatcher("@org.gradle.api.tasks.InputDirectory");
     private static final AnnotationMatcher PATH_SENSITIVE_MATCHER = new AnnotationMatcher("@" + PATH_SENSITIVE);
@@ -110,7 +116,7 @@ public class UseDefaultPathSensitivity extends Recipe {
                     private JavaTemplate template() {
                         return JavaTemplate.builder("@PathSensitive(PathSensitivity.#{})")
                                 .imports(PATH_SENSITIVE, PATH_SENSITIVITY)
-                                .javaParser(JavaParser.fromJavaVersion().classpath("gradle-api"))
+                                .javaParser(JavaParser.fromJavaVersion().dependsOn(GRADLE_PATH_SENSITIVITY_STUBS))
                                 .build();
                     }
 

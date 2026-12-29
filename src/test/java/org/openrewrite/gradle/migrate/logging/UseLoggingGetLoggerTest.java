@@ -17,6 +17,7 @@ package org.openrewrite.gradle.migrate.logging;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
@@ -29,7 +30,7 @@ class UseLoggingGetLoggerTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         // Two passes that change the tree: the field is declared first, then the calls are pointed at it.
         spec.recipe(new UseLoggingGetLogger())
-                .parser(JavaParser.fromJavaVersion().classpath("gradle-api"))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "gradle-public-api-9."))
                 .cycles(2)
                 .expectedCyclesThatMakeChanges(2);
     }

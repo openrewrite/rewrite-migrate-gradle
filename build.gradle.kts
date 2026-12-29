@@ -6,6 +6,15 @@ plugins {
 group = "org.openrewrite.recipe"
 description = "Migrate to later Gradle versions. Automatically."
 
+repositories {
+    maven {
+        url = uri("https://repo.gradle.org/gradle/libs-releases/")
+        content {
+            includeModule("org.gradle", "gradle-tooling-api")
+        }
+    }
+}
+
 val rewriteVersion = rewriteRecipe.rewriteVersion.get()
 dependencies {
     implementation(platform("org.openrewrite:rewrite-bom:${rewriteVersion}"))
@@ -17,5 +26,7 @@ dependencies {
 
     testImplementation("org.openrewrite:rewrite-test")
     testImplementation("org.openrewrite.gradle.tooling:model:${rewriteVersion}")
-    testImplementation(gradleApi())
+    // The Tooling API the model's assertions drive, alone. gradleApi() and gradleTestKit() would also put the Gradle
+    // API on the test classpath, which is not on the classpath of a recipe run.
+    testRuntimeOnly("org.gradle:gradle-tooling-api:${gradle.gradleVersion}")
 }

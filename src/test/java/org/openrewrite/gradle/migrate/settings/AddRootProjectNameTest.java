@@ -51,7 +51,33 @@ class AddRootProjectNameTest implements RewriteTest {
           buildGradle("plugins { id 'java' }", named("my-service")),
           settingsGradle(
             "",
-            "rootProject.name = 'my-service'\n"
+            "rootProject.name = 'my-service'\n",
+            spec -> spec.noTrim()
+          )
+        );
+    }
+
+    /// A settings file with only a comment keeps it, above the name.
+    @Test
+    void keepsTheCommentOfASettingsFileWithoutStatements() {
+        rewriteRun(
+          buildGradle("plugins { id 'java' }", named("my-service")),
+          settingsGradle(
+            "// Settings for my-service\n",
+            "// Settings for my-service\nrootProject.name = 'my-service'\n",
+            spec -> spec.noTrim()
+          )
+        );
+    }
+
+    @Test
+    void keepsTheCommentOfAKotlinSettingsFileWithoutStatements() {
+        rewriteRun(
+          buildGradle("plugins { id 'java' }", named("my-service")),
+          settingsGradleKts(
+            "// Settings for my-service\n",
+            "// Settings for my-service\nrootProject.name = \"my-service\"\n",
+            spec -> spec.noTrim()
           )
         );
     }
@@ -62,7 +88,8 @@ class AddRootProjectNameTest implements RewriteTest {
           buildGradle("plugins { id 'java' }", named("my-service")),
           settingsGradleKts(
             "",
-            "rootProject.name = \"my-service\"\n"
+            "rootProject.name = \"my-service\"\n",
+            spec -> spec.noTrim()
           )
         );
     }
@@ -157,7 +184,8 @@ class AddRootProjectNameTest implements RewriteTest {
           buildGradle("plugins { id 'java' }", named("my-service")),
           settingsGradle(
             "",
-            "rootProject.name = 'chosen-name'\n"
+            "rootProject.name = 'chosen-name'\n",
+            spec -> spec.noTrim()
           )
         );
     }

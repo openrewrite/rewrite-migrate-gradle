@@ -30,6 +30,8 @@ recipeList:
   - org.openrewrite.gradle.EnableGradleParallelExecution
   # Before the recipes that change dependencies, which overlook some concatenated notations
   - org.openrewrite.gradle.migrate.artifacts.DependencyUseStringInterpolation
+  # Before `MigrateToGradle9`, which marks the build as Gradle 9, where these settings are kept as a deliberate opt-out
+  - org.openrewrite.gradle.migrate.tasks.RemoveNonReproducibleArchiveSettings
   - org.openrewrite.gradle.migrate.MigrateToGradle9
   - org.openrewrite.gradle.migrate.wrapper.AddGradleWrapperChecksum
   - org.openrewrite.gradle.migrate.properties.UseUtf8FileEncoding
@@ -37,7 +39,6 @@ recipeList:
   - org.openrewrite.gradle.migrate.settings.MoveRepositoriesToSettings
   - org.openrewrite.gradle.migrate.artifacts.RemoveInheritedDependencies
   - org.openrewrite.gradle.migrate.artifacts.RemoveExplicitKotlinStdlibDependency
-  - org.openrewrite.gradle.migrate.tasks.RemoveNonReproducibleArchiveSettings
   - org.openrewrite.gradle.migrate.logging.UseLoggingGetLogger
   - org.openrewrite.gradle.migrate.plugins.UsePluginsBlock
   - org.openrewrite.gradle.migrate.plugins.RemoveDuplicatePlugins

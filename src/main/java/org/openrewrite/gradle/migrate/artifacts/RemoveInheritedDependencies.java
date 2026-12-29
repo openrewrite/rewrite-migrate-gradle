@@ -80,7 +80,7 @@ public class RemoveInheritedDependencies extends Recipe {
                     J.MethodInvocation declaration = dependency.getTree();
                     String groupId = dependency.getDeclaredGroupId();
                     String artifactId = dependency.getDeclaredArtifactId();
-                    if (groupId != null && artifactId != null) {
+                    if (groupId != null && artifactId != null && inProjectDependencies(dependency.getCursor())) {
                         declarations.add(new Declaration(
                                 declaration.getId(),
                                 declaration.getSimpleName(),
@@ -105,6 +105,17 @@ public class RemoveInheritedDependencies extends Recipe {
                 }.visitNonNull(cu, ctx);
             }
         });
+    }
+
+    /**
+     * Whether the declaration is directly in the project's top-level `dependencies` block. In a nested one, such as
+     * a test suite's, `implementation` names that suite's own configuration rather than the project's.
+     */
+    private static boolean inProjectDependencies(Cursor declaration) {
+        Iterator<Object> enclosingCalls = declaration.getParentOrThrow().getPath(J.MethodInvocation.class::isInstance);
+        return enclosingCalls.hasNext() &&
+               "dependencies".equals(((J.MethodInvocation) enclosingCalls.next()).getSimpleName()) &&
+               !enclosingCalls.hasNext();
     }
 
     /**

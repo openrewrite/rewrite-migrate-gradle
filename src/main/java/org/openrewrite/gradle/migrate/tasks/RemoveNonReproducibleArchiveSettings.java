@@ -24,9 +24,11 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.gradle.IsBuildGradle;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.search.HasBuildToolVersion;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Statement;
+import org.openrewrite.marker.BuildTool;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -48,7 +50,8 @@ public class RemoveNonReproducibleArchiveSettings extends Recipe {
             "rebuild of its sources. The reproducible values written explicitly are left alone, since someone who " +
             "wrote them agrees with the default and said so deliberately. Gradle's own defaults only became the " +
             "reproducible ones in Gradle 9; on earlier versions removing these settings leaves the archive as it " +
-            "was. See the " +
+            "was. A build already on Gradle 9 keeps them, since there they opt out of a default the build " +
+            "already has. See the " +
             "[Gradle best practice](https://docs.gradle.org/current/userguide/best_practices_security.html#builds_should_be_reproducible).";
 
     @Getter
@@ -59,7 +62,10 @@ public class RemoveNonReproducibleArchiveSettings extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new IsBuildGradle<>(), new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(Preconditions.and(
+                new IsBuildGradle<>(),
+                Preconditions.not(new HasBuildToolVersion(BuildTool.Type.Gradle, "[9,)").getVisitor())
+        ), new JavaVisitor<ExecutionContext>() {
             @Override
             public J visitBlock(J.Block block, ExecutionContext ctx) {
                 J.Block b = (J.Block) super.visitBlock(block, ctx);
