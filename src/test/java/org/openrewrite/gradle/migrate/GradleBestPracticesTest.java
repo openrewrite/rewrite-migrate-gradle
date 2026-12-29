@@ -56,6 +56,7 @@ class GradleBestPracticesTest implements RewriteTest {
 
               dependencies {
                   api 'com.google.guava:guava:33.0.0-jre'
+                  implementation 'org.slf4j:slf4j-api:' + slf4jVersion
                   testImplementation 'com.google.guava:guava:33.0.0-jre'
               }
 
@@ -74,6 +75,7 @@ class GradleBestPracticesTest implements RewriteTest {
 
               dependencies {
                   api 'com.google.guava:guava:33.0.0-jre'
+                  implementation "org.slf4j:slf4j-api:$slf4jVersion"
                   testImplementation 'com.google.guava:guava:33.0.0-jre'
               }
 

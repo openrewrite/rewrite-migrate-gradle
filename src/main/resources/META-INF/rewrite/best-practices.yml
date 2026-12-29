@@ -28,6 +28,8 @@ description: >-
 recipeList:
   # Before `MigrateToGradle9`, whose `AddToolingParallelProperty` only acts where `org.gradle.parallel` is enabled
   - org.openrewrite.gradle.EnableGradleParallelExecution
+  # Before the recipes that change dependencies, which overlook some concatenated notations
+  - org.openrewrite.gradle.migrate.artifacts.DependencyUseStringInterpolation
   - org.openrewrite.gradle.migrate.MigrateToGradle9
   - org.openrewrite.gradle.migrate.wrapper.AddGradleWrapperChecksum
   - org.openrewrite.gradle.migrate.properties.UseUtf8FileEncoding
