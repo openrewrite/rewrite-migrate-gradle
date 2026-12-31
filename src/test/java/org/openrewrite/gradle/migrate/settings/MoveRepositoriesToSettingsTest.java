@@ -23,6 +23,7 @@ import org.openrewrite.gradle.marker.GradleProject;
 import org.openrewrite.maven.tree.MavenRepository;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.SourceSpec;
 
 import java.util.List;
 
@@ -166,7 +167,7 @@ class MoveRepositoriesToSettingsTest implements RewriteTest {
                   }
               }
               """,
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           ),
           buildGradleKts(
             """

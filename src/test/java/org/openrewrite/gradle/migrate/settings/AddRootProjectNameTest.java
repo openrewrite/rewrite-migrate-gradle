@@ -52,7 +52,7 @@ class AddRootProjectNameTest implements RewriteTest {
           settingsGradle(
             "",
             "rootProject.name = 'my-service'\n",
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           )
         );
     }
@@ -65,7 +65,7 @@ class AddRootProjectNameTest implements RewriteTest {
           settingsGradle(
             "// Settings for my-service\n",
             "// Settings for my-service\nrootProject.name = 'my-service'\n",
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           )
         );
     }
@@ -77,7 +77,7 @@ class AddRootProjectNameTest implements RewriteTest {
           settingsGradleKts(
             "// Settings for my-service\n",
             "// Settings for my-service\nrootProject.name = \"my-service\"\n",
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           )
         );
     }
@@ -89,7 +89,7 @@ class AddRootProjectNameTest implements RewriteTest {
           settingsGradleKts(
             "",
             "rootProject.name = \"my-service\"\n",
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           )
         );
     }
@@ -185,7 +185,7 @@ class AddRootProjectNameTest implements RewriteTest {
           settingsGradle(
             "",
             "rootProject.name = 'chosen-name'\n",
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           )
         );
     }

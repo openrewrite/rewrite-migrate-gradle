@@ -136,7 +136,7 @@ class UseProjectForSourceSetsTest implements RewriteTest {
     @Test
     void twoProjectFixture() throws Exception {
         try (var input = getClass().getResourceAsStream("/org/openrewrite/gradle/migrate/artifacts/project-source-sets/build.gradle")) {
-            assert input != null;
+            assertThat(input).isNotNull();
             var before = new String(input.readAllBytes(), StandardCharsets.UTF_8);
             rewriteRun(buildGradle(before, before.replace("compileOnly project(':core').sourceSets.main.runtimeClasspath",
                     """
