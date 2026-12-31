@@ -28,6 +28,7 @@ import static org.openrewrite.gradle.Assertions.buildGradleKts;
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
+import static org.openrewrite.ruby.Assertions.ruby;
 
 class UseObjectFactoryDomainObjectContainerTest implements RewriteTest {
 
@@ -438,5 +439,17 @@ class UseObjectFactoryDomainObjectContainerTest implements RewriteTest {
               )
             );
         }
+    }
+
+    @Test
+    void doNotChangeARubyFile() {
+        rewriteRun(
+          ruby(
+            """
+              shapes = project.container(Shape)
+              """,
+            spec -> spec.path("Dangerfile")
+          )
+        );
     }
 }
